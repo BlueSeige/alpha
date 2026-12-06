@@ -2317,8 +2317,8 @@ describe("reference catalog", () => {
     expect(CATALOG).toHaveLength(168);
     const count = (kind: string) => CATALOG.filter((a) => a.kind === kind).length;
     expect(count("FIAT")).toBe(11);
-    expect(count("CRYPTO")).toBe(65);
-    expect(count("STOCK")).toBe(92);
+    expect(count("CRYPTO")).toBe(66);
+    expect(count("STOCK")).toBe(91);
   });
 
   it("has unique symbols and a positive price on every asset", () => {

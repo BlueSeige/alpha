@@ -15,9 +15,10 @@ type HeaderProps = {
   mode: AccountMode;
   balances: AccountBalances;
   summary: AccountSummary;
+  unread: number;
 };
 
-export function Header({ user, mode, balances, summary }: HeaderProps) {
+export function Header({ user, mode, balances, summary, unread }: HeaderProps) {
   return (
     <header className="flex h-[72px] shrink-0 items-center justify-between gap-3 rounded-2xl bg-card px-4 sm:px-6">
       <div className="flex items-center gap-2">
@@ -29,7 +30,7 @@ export function Header({ user, mode, balances, summary }: HeaderProps) {
           <Globe className="size-5" />
         </Button>
         <AccountSwitcher mode={mode} balances={balances} />
-        <NotificationsBell count={0} />
+        <NotificationsBell count={unread} />
         <ProfilePopover user={user} summary={summary} />
       </div>
     </header>

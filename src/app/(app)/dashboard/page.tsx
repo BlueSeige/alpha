@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/shell/coming-soon";
+import { DashboardView } from "@/components/pages/dashboard-view";
+import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-export default function Page() {
-  return (
-    <ComingSoon
-      title="Dashboard"
-      phase={5}
-      description="Your balance, top assets and allocation will appear here."
-    />
-  );
+export default async function Page() {
+  const user = await requireUser();
+  return <DashboardView subject={{ userId: user.id }} />;
 }

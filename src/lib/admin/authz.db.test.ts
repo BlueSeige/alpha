@@ -9,6 +9,7 @@ import { clearUserAddress, listAddressSlots } from "@/lib/admin/wallets";
 import { NotAdminError } from "@/lib/ledger/errors";
 import { listBankDetails, saveBankDetail } from "@/lib/transfers/bank-details";
 import { approveWithdrawal, confirmDeposit, declineDeposit, declineWithdrawal } from "@/lib/transfers/decide";
+import { listQueue, pendingCounts } from "@/lib/transfers/queue";
 import { setDepositAddress } from "@/lib/wallets/deposit-address";
 import { db, resetDb } from "@/test/db";
 import { createUser, seedTestAssets } from "@/test/fixtures";
@@ -44,6 +45,8 @@ it("refuses a normal user and an unknown actor on every admin function and write
     declineDeposit: () => declineDeposit(db, { actorId, transferId: "t", reason: "x" }),
     approveWithdrawal: () => approveWithdrawal(db, { actorId, transferId: "t" }),
     declineWithdrawal: () => declineWithdrawal(db, { actorId, transferId: "t", reason: "x" }),
+    listQueue: () => listQueue(db, actorId, "DEPOSIT"),
+    pendingCounts: () => pendingCounts(db, actorId),
     sendNotification: () => sendNotification(db, { actorId, userId: target, title: "t", body: "b", popup: true }),
     sendUserEmail: () => sendUserEmail(db, { actorId, userId: target, subject: "s", body: "b" }, async () => {}),
     sendPasswordReset: () => sendPasswordReset(db, { actorId, userId: target }, async () => {}),

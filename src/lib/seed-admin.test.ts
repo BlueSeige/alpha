@@ -25,7 +25,17 @@ describe("ensureAdmin", () => {
 
     expect(result).toEqual({ created: true, email: "admin@example.com" });
     expect(user.create).toHaveBeenCalledTimes(1);
-    const data = (user.create.mock.calls[0] as unknown as [{ data: any }])[0].data;
+    type CreateArgs = {
+      data: {
+        id: string;
+        email: string;
+        role: string;
+        verificationStatus: string;
+        emailVerified: boolean;
+        accounts: { create: { providerId: string; accountId: string; password: string } };
+      };
+    };
+    const data = (user.create.mock.calls[0] as unknown as [CreateArgs])[0].data;
     expect(data.email).toBe("admin@example.com");
     expect(data.role).toBe("ADMIN");
     expect(data.verificationStatus).toBe("VERIFIED");

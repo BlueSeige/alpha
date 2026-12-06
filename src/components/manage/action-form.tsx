@@ -1,0 +1,71 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import type { ActionResult } from "@/lib/admin/action";
+import { cn } from "@/lib/utils";
+
+export type ActionFormProps = {
+  action: (formData: FormData) => Promise<ActionResult>;
+  submitLabel: string;
+  children?: ReactNode;
+  confirm?: (formData: FormData) => string | null;
+  variant?: "default" | "destructive" | "secondary";
+  resetOnSuccess?: boolean;
+  className?: string;
+  testId?: string;
+};
+
+export function ActionForm({ action, submitLabel, children, confirm, variant = "default", resetOnSuccess = true, className, testId }: ActionFormProps) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [result, setResult] = useState<ActionResult | null>(null);
+  const [armed, setArmed] = useState<string | null>(null);
+  // One key per use, minted at submit time. A double submit or a retry reuses it, so the server applies the change once; a success renews it.
+  const keyRef = useRef<string | null>(null);
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    keyRef.current ??= crypto.randomUUID();
+    data.set("idempotencyKey", keyRef.current);
+    const message = confirm?.(data) ?? null;
+    if (message && armed !== message) {
+      setArmed(message);
+      setResult(null);
+      return;
+    }
+    setArmed(null);
+    startTransition(async () => {
+      const outcome = await action(data);
+      setResult(outcome);
+      if (outcome.ok) {
+        if (resetOnSuccess) form.reset();
+        keyRef.current = null;
+        router.refresh();
+      }
+    });
+  }
+
+  return (
+    <form onSubmit={onSubmit} onChange={() => armed && setArmed(null)} className={cn("space-y-4", className)} data-testid={testId}>
+      {children}
+      {armed && (
+        <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+          {armed} Press the button again to confirm.
+        </p>
+      )}
+      {result &&
+        (result.ok ? (
+          <p role="status" className="text-sm text-emerald-400">{result.message}</p>
+        ) : (
+          <p role="alert" className="text-sm text-destructive">{result.error}</p>
+        ))}
+      <Button type="submit" size="lg" variant={variant} className="h-11 w-full" disabled={pending}>
+        {pending ? "Working…" : armed ? "Confirm" : submitLabel}
+      </Button>
+    </form>
+  );
+}

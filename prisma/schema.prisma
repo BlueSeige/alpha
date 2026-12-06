@@ -40,10 +40,13 @@ model User {
   verificationStatus VerificationStatus @default(UNVERIFIED)
   plan               Plan               @default(STARTER)
   suspendedAt        DateTime?
+  isSample           Boolean            @default(false)
   sessions           Session[]
   accounts           Account[]
   tradingAccounts    TradingAccount[]
   depositAddresses   DepositAddress[]
+  restrictions       UserRestriction[]
+  notifications      Notification[]
 
   @@map("user")
 }
@@ -207,4 +210,39 @@ model AuditLog {
 
   @@index([userId, createdAt(sort: Desc)])
   @@index([actorId, createdAt(sort: Desc)])
+}
+
+enum RestrictionKind {
+  SUSPENDED
+  WITHDRAWALS_LOCKED
+  TRADING_LOCKED
+}
+
+model UserRestriction {
+  id        String          @id @default(cuid())
+  userId    String
+  kind      RestrictionKind
+  reason    String
+  createdAt DateTime        @default(now())
+  createdBy String
+  liftedAt  DateTime?
+  liftedBy  String?
+  user      User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, kind])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  popup     Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  createdBy String
+  readAt    DateTime?
+  shownAt   DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt(sort: Desc)])
 }

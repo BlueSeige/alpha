@@ -111,7 +111,7 @@ function DepositFlow({ choices, start }: { choices: DepositChoices; start: Depos
     const ready = Number(amount) > 0 && fileName !== "";
     return (
       <>
-        <DialogTop title="Confirmation" onBack={() => setStep("options")} />
+        <DialogTop title="Confirmation" onBack={() => { setFileName(""); setStep("options"); }} />
         <DialogDescription>Enter the amount you sent and upload your payment proof.</DialogDescription>
         <ActionForm
           action={requestDepositAction}

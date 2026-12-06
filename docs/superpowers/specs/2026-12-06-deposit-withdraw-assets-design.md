@@ -19,15 +19,15 @@ A user can deposit and withdraw real-account funds through flows that follow the
 3. Deposits and withdrawals work on the REAL account only. In DEMO the buttons are disabled with "Switch to your real account".
 4. USD is the display currency. Fiat holdings can exist in any of the 11 catalog fiat assets; every total, limit and header figure is shown in USD.
 5. The bank-withdrawal dialog has a currency picker listing the enabled FIAT assets.
-6. The transaction proof is a text field (transaction hash or reference), not a file upload.
-7. Limits: deposit $10 minimum and $500,000 maximum, withdrawal $10 minimum, both measured as USD value. No fees. Constants live in one file.
+6. The payment proof is a file upload ("Click here to upload payment proof"), as in the reference, and is required to submit a deposit.
+7. In the deposit dialog, Continue stays disabled until the user has copied the place to send the money to (see "Copy gate").
+8. Limits: deposit $10 minimum and $500,000 maximum, withdrawal $10 minimum, both measured as USD value. No fees. Constants live in one file.
 
 ## Out of scope (rulings)
 
 - Gift-card deposits: gift card codes are unrecoverable once spent and a common fraud payment route.
 - Withdrawal code: no admin-controlled code. A user-set code may be added later.
 - Saved payout methods: every withdrawal enters the destination again, as in the reference.
-- File upload of a payment slip (needs storage; a hardening-pass item).
 - Integration with Changelly or Paybis: "Buy crypto" shows their steps and the user's deposit address only.
 - User cancelling a pending withdrawal, fees, automatic chain detection, STOCK assets on the Assets page (sub-project 4).
 - Trade, profit-and-loss and mining rows in recent activity: they appear when sub-projects 4 and 8 post them.
@@ -48,7 +48,7 @@ A user can deposit and withdraw real-account funds through flows that follow the
 | address | deposit: the address shown to the user (snapshot). withdrawal: the user's destination |
 | bankCountry | bank deposits only |
 | bankDetails | bank withdrawals only, free text, length limited |
-| txReference | the user's transaction hash or reference (deposits) |
+| proofKey, proofType, proofName | the uploaded payment proof (deposits): storage key, verified content type, original file name. Required for deposits, null for withdrawals |
 | reference | short human code shown in the Reference column, unique |
 | amount | what the user stated, `numeric(38,18)` |
 | creditedAmount | deposits: what the admin actually credited, null until decided |
@@ -69,7 +69,7 @@ Status only moves PENDING to COMPLETED or DECLINED. A decided transfer cannot be
 
 ### Deposit
 1. The user picks a method and sees admin-set details: the resolved address for crypto and buy-crypto (per-user override, then global), bank details for bank.
-2. They enter the amount (in the asset for crypto, in USD for bank) and the transaction reference, then press "I have made this deposit". A PENDING transfer is created, `usdValue` from `priceUsd`, limits checked. Nothing is credited.
+2. They enter the amount (in the asset for crypto, in USD for bank) and upload the payment proof, then press "I have made this deposit". The confirmation step shows the current balance of the asset, the minimum and maximum, and the total deposit value in USD, as in the reference. A PENDING transfer is created, `usdValue` from `priceUsd`, limits checked. Nothing is credited.
 3. Admin confirm: enters the amount actually received (prefilled with the claim). In one transaction the status becomes COMPLETED and the ledger credits the user's AVAILABLE balance (`DEPOSIT` entry, `reference` = the transfer reference). Admin decline: a reason is required, no ledger change.
 4. The user is notified in both cases.
 
@@ -83,7 +83,9 @@ The status change and its ledger posting commit together or not at all. Every ac
 
 ## User screens
 
-- **/deposit:** history table (Date, Reference, Method, Type, Amount, Total USD, Status), search, status filter, "Deposit now". The dialog is stepped as in the reference: method (Crypto, Bank transfer, Buy crypto), then token and network (or country, or provider and token), then details with copy buttons, then the amount and reference, then a submitted confirmation. Bank details include a "Download as PDF" action (a print-styled page).
+- **/deposit:** history table (Date, Reference, Method, Type, Amount, Total USD, Status), search, status filter, "Deposit now". The dialog is stepped as in the reference: method (Crypto, Bank transfer, Buy crypto), then token and network (or country, or provider and token), then details with copy buttons, then the amount and payment proof, then a submitted confirmation. Bank details include a "Download as PDF" action (a print-styled page).
+
+  **Copy gate.** Continue on the details step is disabled until the user has copied where to send the money: the address for crypto and buy-crypto, or any bank-detail field (or the PDF download) for bank. The gate resets when the token, network, country or provider changes. A copy counts when the user presses a copy button or copies the text by hand (a `copy` event on the details). If the browser blocks clipboard access, the click still counts and the dialog says "Could not copy automatically, select the text and copy it". This is a usability step, not a security control, and the server does not rely on it.
 - **/withdraw:** the same table. The dialog has a method step (Crypto, Bank transfer). Crypto: asset, network (the "Has network?" choice), address, amount, available balance and USD total. Bank: free-text bank details, amount with a currency picker over the enabled fiat assets, available balance in that currency and the USD total. `RestrictionBanner` stays.
 - **/assets:** total balance with a hide toggle, a crypto/fiat split bar from USD values (AVAILABLE plus LOCKED), a recent-activity panel (the last 10 user-visible ledger entries, internal hold and release moves excluded), and a searchable table of enabled FIAT and CRYPTO assets with a filter (All, Crypto, Fiat). Each row shows price, the holding with its USD value, and Deposit and Withdraw buttons that open the dialogs preselected for that asset.
 - **Dashboard:** the Move money dropdown with Deposit, Withdraw and Trade. Trade points to `/trade`.
@@ -99,6 +101,13 @@ All user pages follow the subject-aware convention: components take `subject: { 
 - The Manage navigation shows the pending count for Payments and Withdrawals.
 - Every action goes through `runAdminAction`, calls `assertAdmin`, writes the audit log and sends the notification, all in the same transaction as the change.
 
+## Payment proof storage
+
+- A small `ProofStore` interface (`put`, `read`) with two implementations chosen by environment: local disk under a git-ignored folder for development and tests, Vercel Blob for production (Vercel plus Neon is the agreed hosting). The Blob store is private; nothing is served from a public URL.
+- Accepted types: PNG, JPEG, WebP and PDF, up to 5 MB. The type is decided from the file's leading bytes, not the name or the browser's claim. Anything else is refused with a friendly message. The stored key is generated server-side, never derived from the file name.
+- The file is uploaded with the deposit submission, and a failed upload creates no transfer.
+- Proofs are read through an authenticated route: the owning user or an admin only. The admin queue shows a "View proof" link.
+
 ## Safety and errors
 
 - The user always comes from the session, never the form.
@@ -110,8 +119,9 @@ All user pages follow the subject-aware convention: components take `subject: { 
 ## Testing
 
 - **DB tests:** deposit confirm credits exactly the credited amount; decline changes no balance; withdrawal request locks funds; approve settles; decline releases; a second decision is refused; idempotent replay returns the same transfer; insufficient funds; suspended and withdrawals-locked users refused; DEMO refused; the authorization matrix for every new admin function; per-user address override honored in the deposit.
-- **Unit tests:** limits, USD value math, address and network validation, asset-table and split-bar numbers, activity filtering.
-- **e2e:** a deposit through admin confirm and the balance change; a withdrawal through approve; a withdrawal through decline and the balance restored; the restriction blocks a withdrawal request.
+- **Proof tests:** a PNG, JPEG, WebP and PDF are accepted; a file with a wrong extension but wrong bytes, an oversize file and a missing file are refused and create no transfer; another user cannot read a proof; an admin can; a path-like file name cannot escape the store.
+- **Unit tests:** limits, USD value math, address and network validation, asset-table and split-bar numbers, activity filtering, and the copy-gate logic (locked until a copy, reset on selection change, unlocked by a copy event, unlocked when the clipboard is blocked).
+- **e2e:** the Continue button is disabled until the address is copied; a deposit with an uploaded proof through admin confirm and the balance change; a withdrawal through approve; a withdrawal through decline and the balance restored; the restriction blocks a withdrawal request.
 - Existing gates stay green: typecheck, lint, unit, DB, build, e2e.
 
 ## Assumptions to confirm

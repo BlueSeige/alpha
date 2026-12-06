@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOCKED, copyText, isUnlocked, markCopied } from "@/lib/transfers/copy-gate";
+import { LOCKED, copyStatus, copyText, isUnlocked, markCopied } from "@/lib/transfers/copy-gate";
 
 describe("copy gate", () => {
   it("starts locked and unlocks only for the selection that was copied", () => {
@@ -18,6 +18,14 @@ describe("copy gate", () => {
   it("never unlocks without a selection", () => {
     expect(isUnlocked(markCopied(null), null)).toBe(false);
     expect(isUnlocked(markCopied("x"), null)).toBe(false);
+  });
+
+  it("shows copied or failed only for the value that was copied, never for a new address", () => {
+    expect(copyStatus(null, "0xabc")).toBe("idle");
+    expect(copyStatus({ value: "0xabc", ok: true }, "0xabc")).toBe("copied");
+    expect(copyStatus({ value: "0xabc", ok: false }, "0xabc")).toBe("failed");
+    expect(copyStatus({ value: "0xabc", ok: true }, "0xdef")).toBe("idle");
+    expect(copyStatus({ value: "0xabc", ok: false }, "0xdef")).toBe("idle");
   });
 
   it("reports a failed copy instead of throwing when the clipboard is unavailable", async () => {

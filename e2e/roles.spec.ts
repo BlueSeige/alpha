@@ -16,8 +16,8 @@ test("the seeded admin sees Manage and can open it", async ({ page }) => {
   await expect(page.getByText("Admin account").first()).toBeVisible();
   await expect(page.getByTestId("verified-badge").first()).toBeVisible();
   await page.getByRole("link", { name: "Manage", exact: true }).click();
-  await expect(page).toHaveURL(/\/manage$/);
-  await expect(page.getByRole("heading", { name: "Admin console" })).toBeVisible();
+  await expect(page).toHaveURL(/\/manage\/users$/);
+  await expect(page.getByRole("heading", { name: "Users", exact: true })).toBeVisible();
 });
 
 test("a new user is unverified, so no verified badge", async ({ page }) => {

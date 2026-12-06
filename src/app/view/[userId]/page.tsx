@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/session";
+import { loadViewSubject } from "@/app/view/[userId]/load";
 
 export default async function ViewIndex({ params }: { params: Promise<{ userId: string }> }) {
-  await requireAdmin();
-  redirect(`/view/${(await params).userId}/dashboard`);
+  const { subject } = await loadViewSubject((await params).userId);
+  redirect(`/view/${subject.id}/dashboard`);
 }

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { RestrictionKind, Role, VerificationStatus } from "@/generated/prisma/enums";
-import { loadUser, parseOrThrow } from "@/lib/admin/guard";
+import { assertNotTakeoverTarget, loadUser, parseOrThrow } from "@/lib/admin/guard";
 import { writeAudit } from "@/lib/audit";
 import { sendMail, type Mail } from "@/lib/email";
 import { requireReason } from "@/lib/ledger/admin";
@@ -191,6 +191,7 @@ export async function changeEmail(
   try {
     await db.$transaction(async (tx) => {
       const before = await loadUser(tx, input.userId);
+      assertNotTakeoverTarget(before, input.actorId);
       if (before.email === email) throw new ValidationError("That is already the user's email address");
       oldEmail = before.email;
       await tx.user.update({ where: { id: before.id }, data: { email } });

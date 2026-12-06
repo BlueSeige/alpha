@@ -144,3 +144,15 @@ describe("changeEmail", () => {
     expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).email).toBe("ok@example.com");
   });
 });
+
+describe("changeEmail protects accounts that must not be taken over", () => {
+  it("refuses another administrator and a sample user, and changes nothing", async () => {
+    const otherAdmin = (await createUser("ADMIN")).user;
+    const sample = await named("Sam", "Ple", "sample.sam@sample.invalid", { isSample: true });
+    await expect(changeEmail(db, { actorId: admin, userId: otherAdmin.id, email: "mine@example.com" }, async () => {})).rejects.toThrow(/Administrator/);
+    await expect(changeEmail(db, { actorId: admin, userId: sample, email: "real@example.com" }, async () => {})).rejects.toThrow(/sample/i);
+    expect((await db.user.findUniqueOrThrow({ where: { id: otherAdmin.id } })).email).toBe(otherAdmin.email);
+    expect((await db.user.findUniqueOrThrow({ where: { id: sample } })).email).toBe("sample.sam@sample.invalid");
+    expect(await db.auditLog.count()).toBe(0);
+  });
+});

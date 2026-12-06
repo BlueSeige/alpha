@@ -91,3 +91,17 @@ describe("sendPasswordReset", () => {
     await expect(sendPasswordReset(db, { actorId: user.id, userId: user.id }, async () => {})).rejects.toThrow(NotAdminError);
   });
 });
+
+describe("sendPasswordReset protects accounts that must not be taken over", () => {
+  it("refuses another administrator and a sample user without asking the auth system", async () => {
+    const otherAdmin = (await createUser("ADMIN")).user;
+    const sample = (await createUser()).user;
+    await db.user.update({ where: { id: sample.id }, data: { isSample: true } });
+    const asked: string[] = [];
+    const request = async (email: string) => void asked.push(email);
+    await expect(sendPasswordReset(db, { actorId: admin, userId: otherAdmin.id }, request)).rejects.toThrow(/Administrator/);
+    await expect(sendPasswordReset(db, { actorId: admin, userId: sample.id }, request)).rejects.toThrow(/sample/i);
+    expect(asked).toEqual([]);
+    expect(await db.auditLog.count()).toBe(0);
+  });
+});

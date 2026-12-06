@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { PrismaClient } from "@/generated/prisma/client";
-import { loadUser, parseOrThrow } from "@/lib/admin/guard";
+import { assertNotTakeoverTarget, loadUser, parseOrThrow } from "@/lib/admin/guard";
 import { writeAudit } from "@/lib/audit";
 import { auth } from "@/lib/auth";
 import { sendMail, type Mail } from "@/lib/email";
@@ -100,6 +100,7 @@ export async function sendPasswordReset(
 ): Promise<void> {
   await assertAdmin(db, input.actorId);
   const target = await loadUser(db, input.userId);
+  assertNotTakeoverTarget(target, input.actorId);
   await request(target.email);
   await writeAudit(db, { actorId: input.actorId, action: "user.reset_password_sent", targetType: "User", targetId: target.id, userId: target.id });
 }

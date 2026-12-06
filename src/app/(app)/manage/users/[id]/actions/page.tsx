@@ -91,7 +91,7 @@ export default async function ActionsPage({ params }: { params: Promise<{ id: st
             );
           })
         )}
-        <Link href={`/view/${detail.id}/dashboard`} className="flex h-10 items-center justify-between rounded-lg bg-secondary px-4 text-sm font-medium hover:bg-secondary/80">
+        <Link href={`/view/${detail.id}/dashboard`} prefetch={false} className="flex h-10 items-center justify-between rounded-lg bg-secondary px-4 text-sm font-medium hover:bg-secondary/80">
           View as user (read-only)
         </Link>
       </div>

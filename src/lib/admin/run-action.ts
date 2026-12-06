@@ -8,14 +8,21 @@ import { requireAdmin, type SessionUser } from "@/lib/session";
  */
 export async function runAdminAction(fn: (admin: SessionUser) => Promise<string>): Promise<ActionResult> {
   const admin = await requireAdmin();
+  let message: string;
   try {
-    const message = await fn(admin);
-    revalidatePath("/manage", "layout");
-    return { ok: true, message };
+    message = await fn(admin);
   } catch (error) {
     const friendly = toActionError(error);
     if (friendly) return { ok: false, error: friendly };
     console.error("[admin] action failed", error);
-    return { ok: false, error: "Something went wrong. Nothing was changed." };
+    // The failure may have happened after part of the work was done (for example after an email was sent), so do not promise otherwise.
+    return { ok: false, error: "Something went wrong. Check the audit log before trying again." };
   }
+  // The change has committed. A failed cache refresh must not turn that into a reported failure.
+  try {
+    revalidatePath("/manage", "layout");
+  } catch (error) {
+    console.error("[admin] could not refresh the cache", error);
+  }
+  return { ok: true, message };
 }

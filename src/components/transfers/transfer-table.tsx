@@ -1,0 +1,54 @@
+import { formatDateTime, formatUsd } from "@/lib/admin/format";
+import { METHOD_LABEL, PROVIDERS, STATUS_LABEL, isProvider } from "@/lib/transfers/labels";
+import type { TransferRow } from "@/lib/transfers/queries";
+import { cn } from "@/lib/utils";
+
+const STATUS_STYLE = { PENDING: "text-amber-400", COMPLETED: "text-emerald-400", DECLINED: "text-destructive" } as const;
+const th = "px-4 py-3 font-medium";
+
+function methodLabel(row: TransferRow): string {
+  const base = METHOD_LABEL[row.method];
+  return row.provider && isProvider(row.provider) ? `${base} (${PROVIDERS[row.provider].label})` : base;
+}
+
+export function TransferTable({ rows, kind, filtered }: { rows: TransferRow[]; kind: "DEPOSIT" | "WITHDRAWAL"; filtered: boolean }) {
+  const noun = kind === "DEPOSIT" ? "deposits" : "withdrawals";
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm" data-testid={`${noun}-table`}>
+        <thead className="text-xs text-muted-foreground">
+          <tr>
+            <th className={th}>Date</th>
+            <th className={th}>Reference</th>
+            <th className={th}>Method</th>
+            <th className={th}>Type</th>
+            <th className={`${th} text-right`}>Amount</th>
+            <th className={`${th} text-right`}>Total (USD)</th>
+            <th className={th}>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id} className="border-t border-border" data-testid={`transfer-${row.reference}`}>
+              <td className="px-4 py-3 text-muted-foreground">{formatDateTime(row.createdAt)}</td>
+              <td className="px-4 py-3 font-mono text-xs">{row.reference}</td>
+              <td className="px-4 py-3">{methodLabel(row)}</td>
+              <td className="px-4 py-3">{row.assetKind === "FIAT" ? "Fiat" : "Crypto"}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{row.amount} {row.symbol}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{formatUsd(row.usdValue)}</td>
+              <td className="px-4 py-3">
+                <span className={cn("font-medium", STATUS_STYLE[row.status])}>{STATUS_LABEL[row.status]}</span>
+                {row.status === "DECLINED" && row.declineReason && <p className="mt-0.5 max-w-xs text-xs text-muted-foreground">{row.declineReason}</p>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.length === 0 && (
+        <p className="px-4 py-10 text-sm text-muted-foreground">
+          {filtered ? `No ${noun} match your search.` : `You have not made any ${noun} yet.`}
+        </p>
+      )}
+    </div>
+  );
+}

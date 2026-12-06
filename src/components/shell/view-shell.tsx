@@ -23,6 +23,9 @@ export function ViewShell({ userId, name, balances, unread, children }: Props) {
           <div className="px-2 pt-2"><Logo markClassName="size-9" /></div>
           <nav aria-label="Viewed account" className="flex flex-col gap-1">
             <Link className={link} href={`/view/${userId}/dashboard`}>Dashboard</Link>
+            <Link className={link} href={`/view/${userId}/deposit`}>Deposit</Link>
+            <Link className={link} href={`/view/${userId}/withdraw`}>Withdraw</Link>
+            <Link className={link} href={`/view/${userId}/assets`}>Assets</Link>
             <Link className={link} href={`/view/${userId}/notifications`}>Notifications{unread > 0 ? ` (${unread})` : ""}</Link>
           </nav>
         </aside>

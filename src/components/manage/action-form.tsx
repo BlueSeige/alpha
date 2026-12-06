@@ -17,9 +17,10 @@ export type ActionFormProps = {
   className?: string;
   testId?: string;
   disabled?: boolean;
+  onSuccess?: (message: string) => void;
 };
 
-export function ActionForm({ action, submitLabel, children, confirm, variant = "default", resetOnSuccess = true, className, testId, disabled = false }: ActionFormProps) {
+export function ActionForm({ action, submitLabel, children, confirm, variant = "default", resetOnSuccess = true, className, testId, disabled = false, onSuccess }: ActionFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -47,6 +48,7 @@ export function ActionForm({ action, submitLabel, children, confirm, variant = "
         if (resetOnSuccess) form.reset();
         keyRef.current = null;
         router.refresh();
+        onSuccess?.(outcome.message);
       }
     });
   }

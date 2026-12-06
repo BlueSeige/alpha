@@ -48,7 +48,7 @@ A user can deposit and withdraw real-account funds through flows that follow the
 | address | deposit: the address shown to the user (snapshot). withdrawal: the user's destination |
 | bankCountry | bank deposits only |
 | bankDetails | bank withdrawals only, free text, length limited |
-| proofKey, proofType, proofName | the uploaded payment proof (deposits): storage key, verified content type, original file name. Required for deposits, null for withdrawals |
+| proof | the uploaded payment proof (deposits), stored in the `TransferProof` table (below). Required for deposits, absent for withdrawals |
 | reference | short human code shown in the Reference column, unique |
 | amount | what the user stated, `numeric(38,18)` |
 | creditedAmount | deposits: what the admin actually credited, null until decided |
@@ -103,9 +103,9 @@ All user pages follow the subject-aware convention: components take `subject: { 
 
 ## Payment proof storage
 
-- A small `ProofStore` interface (`put`, `read`) with two implementations chosen by environment: local disk under a git-ignored folder for development and tests, Vercel Blob for production (Vercel plus Neon is the agreed hosting). The Blob store is private; nothing is served from a public URL.
-- Accepted types: PNG, JPEG, WebP and PDF, up to 5 MB. The type is decided from the file's leading bytes, not the name or the browser's claim. Anything else is refused with a friendly message. The stored key is generated server-side, never derived from the file name.
-- The file is uploaded with the deposit submission, and a failed upload creates no transfer.
+- The proof is stored in Postgres, in a `TransferProof` table (`transferId`, `name`, `contentType`, `size`, `data` as bytea), created in the same transaction as the transfer. Nothing is stored on disk or served from a public URL, nothing extra needs configuring on Vercel and Neon, and a failed upload cannot leave a transfer without its proof. (Amended during planning from "Vercel Blob". If proofs grow large, moving the bytes to object storage later only touches this table and one read function.)
+- Accepted types: PNG, JPEG, WebP and PDF, up to 5 MB, enforced in the application and by a database CHECK. The type is decided from the file's leading bytes, not the name or the browser's claim. Anything else is refused with a friendly message. The stored file name is sanitised and never used as a path.
+- Server Actions are capped at 1 MB by default, so the limit is raised to 6 MB in `next.config.ts`.
 - Proofs are read through an authenticated route: the owning user or an admin only. The admin queue shows a "View proof" link.
 
 ## Safety and errors
@@ -119,7 +119,7 @@ All user pages follow the subject-aware convention: components take `subject: { 
 ## Testing
 
 - **DB tests:** deposit confirm credits exactly the credited amount; decline changes no balance; withdrawal request locks funds; approve settles; decline releases; a second decision is refused; idempotent replay returns the same transfer; insufficient funds; suspended and withdrawals-locked users refused; DEMO refused; the authorization matrix for every new admin function; per-user address override honored in the deposit.
-- **Proof tests:** a PNG, JPEG, WebP and PDF are accepted; a file with a wrong extension but wrong bytes, an oversize file and a missing file are refused and create no transfer; another user cannot read a proof; an admin can; a path-like file name cannot escape the store.
+- **Proof tests:** a PNG, JPEG, WebP and PDF are accepted; a file with a wrong extension but wrong bytes, an oversize file and a missing file are refused and create no transfer; another user cannot read a proof; an admin can; a path-like file name is reduced to a safe display name.
 - **Unit tests:** limits, USD value math, address and network validation, asset-table and split-bar numbers, activity filtering, and the copy-gate logic (locked until a copy, reset on selection change, unlocked by a copy event, unlocked when the clipboard is blocked).
 - **e2e:** the Continue button is disabled until the address is copied; a deposit with an uploaded proof through admin confirm and the balance change; a withdrawal through approve; a withdrawal through decline and the balance restored; the restriction blocks a withdrawal request.
 - Existing gates stay green: typecheck, lint, unit, DB, build, e2e.

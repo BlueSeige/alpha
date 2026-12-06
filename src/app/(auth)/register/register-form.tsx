@@ -9,12 +9,12 @@ import { SelectField } from "@/components/auth/select-field";
 import { TextField } from "@/components/auth/text-field";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
-import { COUNTRIES, DIAL_CODES, dialCodeFor } from "@/lib/countries";
+import { DIAL_CODES, type Country } from "@/lib/countries";
 import { CURRENCIES, firstErrors, registerSchema, toSignUpPayload } from "@/lib/validation/auth";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
 
-export function RegisterForm() {
+export function RegisterForm({ countries }: { countries: Country[] }) {
   const router = useRouter();
   const [country, setCountry] = useState("");
   const [dialCode, setDialCode] = useState("+1");
@@ -25,7 +25,7 @@ export function RegisterForm() {
 
   function onCountryChange(code: string) {
     setCountry(code);
-    const dial = dialCodeFor(code);
+    const dial = countries.find((c) => c.code === code)?.dialCode;
     if (dial) setDialCode(dial);
   }
 
@@ -83,7 +83,7 @@ export function RegisterForm() {
           error={errors.country}
         >
           <option value="">Select your country</option>
-          {COUNTRIES.map((c) => (
+          {countries.map((c) => (
             <option key={c.code} value={c.code}>
               {c.name}
             </option>

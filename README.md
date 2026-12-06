@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Primestone Capitals
 
-## Getting Started
+A multi-asset trading platform (crypto, stocks, fiat, real estate). This repository is built in phases; see
+`docs/superpowers/specs/` for the master design and each sub-project spec, and `docs/superpowers/plans/`
+for implementation plans.
 
-First, run the development server:
+## Requirements
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Node 20 or newer, pnpm 12
+- Docker Desktop (running) for the development database
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## First run
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+    pnpm install
+    cp .env.example .env        # then set BETTER_AUTH_SECRET to a random 32+ character string
+    pnpm db:up                  # Postgres 17 on localhost:5440
+    pnpm db:migrate             # apply the schema
+    pnpm db:seed                # create the first admin from ADMIN_EMAIL / ADMIN_PASSWORD
+    pnpm dev                    # http://localhost:3000
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Log in at `/login` with the admin from `.env`. Anyone can register at `/register`; new users are
+`USER`, unverified, in DEMO mode. There is no way to register as an admin.
 
-## Learn More
+## Password-reset emails in development
 
-To learn more about Next.js, take a look at the following resources:
+With no `RESEND_API_KEY`, outgoing mail is written to `.dev-mail/<address>.txt` and printed in the server
+console instead of being sent.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Command | What it does |
+|---|---|
+| `pnpm dev` / `pnpm build` | Next.js dev server / production build |
+| `pnpm test` | Vitest unit tests |
+| `pnpm e2e` | Playwright end-to-end tests (needs `pnpm db:up`; starts the dev server itself) |
+| `pnpm typecheck` / `pnpm lint` | TypeScript and ESLint |
+| `pnpm db:up` / `pnpm db:down` | Start / stop the dev database |
+| `pnpm db:migrate` / `pnpm db:deploy` | Create-and-apply (dev) / apply-only (CI, production) migrations |
+| `pnpm db:seed` | Idempotently create the first admin |
+| `pnpm icons` | Regenerate PWA icons from the logo source in `src/config/logo.ts` |
 
-## Deploy on Vercel
+## Notes for contributors
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Never run Better Auth's `auth generate` CLI (it does not run on Node 20); edit `prisma/schema.prisma` by hand.
+- Every admin page and server action must call `requireAdmin()` itself; layout checks are defence in depth.
+- Production hosting is Vercel plus Neon; the domain is bought at Namecheap and pointed at Vercel.

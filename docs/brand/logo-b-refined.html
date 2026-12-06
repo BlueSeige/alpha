@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Primestone Capitals — concept B refinements</title>
+<style>
+  :root { --bg:#070a0e; --panel:#0d1218; --line:#1b2430; --text:#eef3f8; --muted:#7f8da0; --blue:#2f9bff; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font-family:"Inter","Segoe UI",Arial,sans-serif; padding:40px; }
+  h1 { font-size:14px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); font-weight:600; margin-bottom:28px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:28px; }
+  .label { font-size:12px; color:var(--muted); letter-spacing:.12em; text-transform:uppercase; margin-bottom:6px; }
+  .name { font-size:15px; font-weight:600; margin-bottom:24px; }
+  .hero { display:flex; justify-content:center; padding:18px 0 26px; }
+  .hero svg { width:150px; height:150px; }
+  .lockup { display:flex; align-items:center; gap:12px; justify-content:center; padding:20px 0; border-top:1px solid var(--line); }
+  .lockup svg { width:44px; height:44px; flex:none; }
+  .wm { line-height:1; }
+  .wm b { display:block; font-size:22px; font-weight:700; letter-spacing:.09em; }
+  .wm i { display:block; font-style:normal; font-size:9.5px; font-weight:600; letter-spacing:.42em; color:var(--blue); margin-top:6px; padding-left:2px; }
+  .small { display:flex; gap:18px; align-items:center; justify-content:center; padding-top:20px; border-top:1px solid var(--line); }
+  .small svg.a { width:32px; height:32px; } .small svg.b { width:24px; height:24px; } .small svg.c { width:16px; height:16px; }
+  .tile { width:44px; height:44px; border-radius:11px; background:#0b1118; border:1px solid var(--line); display:grid; place-items:center; }
+  .tile svg { width:30px; height:30px; }
+</style>
+</head>
+<body>
+<h1>Primestone Capitals · concept B refinements</h1>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="dark" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0f45a8"/><stop offset="1" stop-color="#1f74f0"/></linearGradient>
+    <linearGradient id="light" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2a86f5"/><stop offset="1" stop-color="#7cc6ff"/></linearGradient>
+    <linearGradient id="orig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1558d6"/><stop offset="1" stop-color="#5cb8ff"/></linearGradient>
+
+    <!-- B (original) -->
+    <symbol id="b0" viewBox="0 0 64 64">
+      <path fill="url(#orig)" fill-rule="evenodd" d="M14 56V8H36C47.6 8 54 14.6 54 24S47.6 40 36 40H26V56ZM26 18V30H35C39.6 30 42 28 42 24S39.6 18 35 18Z"/>
+      <path fill="#8fd0ff" d="M44 58 58 44V58Z"/>
+    </symbol>
+
+    <!-- B2: angular, cut-stone P, two facets -->
+    <symbol id="b2" viewBox="0 0 64 64">
+      <path fill="url(#dark)" d="M12 58V6H28V58Z"/>
+      <path fill="url(#light)" fill-rule="evenodd" d="M27.6 6H38L56 22V28L42 42H27.6ZM27.6 18H36L42 24L36 30H27.6Z"/>
+    </symbol>
+
+    <!-- B3: angular P with an upward-arrow counter -->
+    <symbol id="b3" viewBox="0 0 64 64">
+      <path fill="url(#dark)" d="M12 58V6H28V58Z"/>
+      <path fill="url(#light)" fill-rule="evenodd" d="M27.6 6H38L56 22V28L42 42H27.6ZM38 14 47 31H29Z"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="grid">
+  <div class="card">
+    <div class="label">B · original</div><div class="name">Round P + triangle</div>
+    <div class="hero"><svg><use href="#b0"/></svg></div>
+    <div class="lockup"><svg><use href="#b0"/></svg><div class="wm"><b>PRIMESTONE</b><i>CAPITALS</i></div></div>
+    <div class="small"><svg class="a"><use href="#b0"/></svg><svg class="b"><use href="#b0"/></svg><svg class="c"><use href="#b0"/></svg><div class="tile"><svg><use href="#b0"/></svg></div></div>
+  </div>
+  <div class="card">
+    <div class="label">B2</div><div class="name">Cut-stone P</div>
+    <div class="hero"><svg><use href="#b2"/></svg></div>
+    <div class="lockup"><svg><use href="#b2"/></svg><div class="wm"><b>PRIMESTONE</b><i>CAPITALS</i></div></div>
+    <div class="small"><svg class="a"><use href="#b2"/></svg><svg class="b"><use href="#b2"/></svg><svg class="c"><use href="#b2"/></svg><div class="tile"><svg><use href="#b2"/></svg></div></div>
+  </div>
+  <div class="card">
+    <div class="label">B3</div><div class="name">Cut-stone P, arrow counter</div>
+    <div class="hero"><svg><use href="#b3"/></svg></div>
+    <div class="lockup"><svg><use href="#b3"/></svg><div class="wm"><b>PRIMESTONE</b><i>CAPITALS</i></div></div>
+    <div class="small"><svg class="a"><use href="#b3"/></svg><svg class="b"><use href="#b3"/></svg><svg class="c"><use href="#b3"/></svg><div class="tile"><svg><use href="#b3"/></svg></div></div>
+  </div>
+</div>
+</body>
+</html>

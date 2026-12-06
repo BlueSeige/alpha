@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Primestone Capitals — logo concepts</title>
+<style>
+  :root { --bg:#070a0e; --panel:#0d1218; --line:#1b2430; --text:#eef3f8; --muted:#7f8da0; --blue:#2f9bff; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font-family:"Inter","Segoe UI",Arial,sans-serif; padding:40px; }
+  h1 { font-size:14px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); font-weight:600; margin-bottom:28px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:28px; }
+  .label { font-size:12px; color:var(--muted); letter-spacing:.12em; text-transform:uppercase; margin-bottom:6px; }
+  .name { font-size:15px; font-weight:600; margin-bottom:24px; }
+  .hero { display:flex; justify-content:center; padding:18px 0 26px; }
+  .hero svg { width:150px; height:150px; }
+  .lockup { display:flex; align-items:center; gap:12px; justify-content:center; padding:20px 0; border-top:1px solid var(--line); }
+  .lockup svg { width:44px; height:44px; flex:none; }
+  .wm { line-height:1; }
+  .wm b { display:block; font-size:22px; font-weight:700; letter-spacing:.09em; }
+  .wm i { display:block; font-style:normal; font-size:9.5px; font-weight:600; letter-spacing:.42em; color:var(--blue); margin-top:6px; padding-left:2px; }
+  .small { display:flex; gap:18px; align-items:center; justify-content:center; padding-top:20px; border-top:1px solid var(--line); }
+  .small svg.a { width:32px; height:32px; } .small svg.b { width:24px; height:24px; } .small svg.c { width:16px; height:16px; }
+  .tile { width:44px; height:44px; border-radius:11px; background:#0b1118; border:1px solid var(--line); display:grid; place-items:center; }
+  .tile svg { width:30px; height:30px; }
+</style>
+</head>
+<body>
+<h1>Primestone Capitals · logo concepts</h1>
+<div class="grid">
+
+  <!-- A: Stone block -->
+  <div class="card">
+    <div class="label">Concept A</div><div class="name">Stone block</div>
+    <div class="hero">
+      <svg viewBox="0 0 64 64" aria-label="Stone block mark">
+        <defs>
+          <linearGradient id="aTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#3aa3ff"/></linearGradient>
+          <linearGradient id="aLeft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2380f0"/><stop offset="1" stop-color="#1250b8"/></linearGradient>
+          <linearGradient id="aRight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#145fd0"/><stop offset="1" stop-color="#0a2f7a"/></linearGradient>
+        </defs>
+        <path d="M32 4 56 18 32 32 8 18Z" fill="url(#aTop)"/>
+        <path d="M8 18 32 32V60L8 46Z" fill="url(#aLeft)"/>
+        <path d="M56 18 32 32V60L56 46Z" fill="url(#aRight)"/>
+      </svg>
+    </div>
+    <div class="lockup">
+      <svg viewBox="0 0 64 64"><path d="M32 4 56 18 32 32 8 18Z" fill="url(#aTop)"/><path d="M8 18 32 32V60L8 46Z" fill="url(#aLeft)"/><path d="M56 18 32 32V60L56 46Z" fill="url(#aRight)"/></svg>
+      <div class="wm"><b>PRIMESTONE</b><i>CAPITALS</i></div>
+    </div>
+    <div class="small">
+      <svg class="a" viewBox="0 0 64 64"><path d="M32 4 56 18 32 32 8 18Z" fill="url(#aTop)"/><path d="M8 18 32 32V60L8 46Z" fill="url(#aLeft)"/><path d="M56 18 32 32V60L56 46Z" fill="url(#aRight)"/></svg>
+      <svg class="b" viewBox="0 0 64 64"><path d="M32 4 56 18 32 32 8 18Z" fill="url(#aTop)"/><path d="M8 18 32 32V60L8 46Z" fill="url(#aLeft)"/><path d="M56 18 32 32V60L56 46Z" fill="url(#aRight)"/></svg>
+      <svg class="c" viewBox="0 0 64 64"><path d="M32 4 56 18 32 32 8 18Z" fill="url(#aTop)"/><path d="M8 18 32 32V60L8 46Z" fill="url(#aLeft)"/><path d="M56 18 32 32V60L56 46Z" fill="url(#aRight)"/></svg>
+      <div class="tile"><svg viewBox="0 0 64 64"><path d="M32 4 56 18 32 32 8 18Z" fill="url(#aTop)"/><path d="M8 18 32 32V60L8 46Z" fill="url(#aLeft)"/><path d="M56 18 32 32V60L56 46Z" fill="url(#aRight)"/></svg></div>
+    </div>
+  </div>
+
+  <!-- B: P monogram with rising arrow -->
+  <div class="card">
+    <div class="label">Concept B</div><div class="name">Rising P</div>
+    <div class="hero">
+      <svg viewBox="0 0 64 64" aria-label="Rising P mark">
+        <defs>
+          <linearGradient id="bG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1558d6"/><stop offset="1" stop-color="#5cb8ff"/></linearGradient>
+        </defs>
+        <path fill="url(#bG)" fill-rule="evenodd" d="M14 56V8H36C47.6 8 54 14.6 54 24S47.6 40 36 40H26V56ZM26 18V30H35C39.6 30 42 28 42 24S39.6 18 35 18Z"/>
+        <path fill="#eaf6ff" d="M40 56 56 40V52L52 56Z" opacity="0"/>
+        <path d="M38 56 58 36" stroke="#8fd0ff" stroke-width="0"/>
+        <path fill="#8fd0ff" d="M44 58 58 44V58Z"/>
+      </svg>
+    </div>
+    <div class="lockup">
+      <svg viewBox="0 0 64 64"><path fill="url(#bG)" fill-rule="evenodd" d="M14 56V8H36C47.6 8 54 14.6 54 24S47.6 40 36 40H26V56ZM26 18V30H35C39.6 30 42 28 42 24S39.6 18 35 18Z"/><path fill="#8fd0ff" d="M44 58 58 44V58Z"/></svg>
+      <div class="wm"><b>PRIMESTONE</b><i>CAPITALS</i></div>
+    </div>
+    <div class="small">
+      <svg class="a" viewBox="0 0 64 64"><path fill="url(#bG)" fill-rule="evenodd" d="M14 56V8H36C47.6 8 54 14.6 54 24S47.6 40 36 40H26V56ZM26 18V30H35C39.6 30 42 28 42 24S39.6 18 35 18Z"/><path fill="#8fd0ff" d="M44 58 58 44V58Z"/></svg>
+      <svg class="b" viewBox="0 0 64 64"><path fill="url(#bG)" fill-rule="evenodd" d="M14 56V8H36C47.6 8 54 14.6 54 24S47.6 40 36 40H26V56ZM26 18V30H35C39.6 30 42 28 42 24S39.6 18 35 18Z"/><path fill="#8fd0ff" d="M44 58 58 44V58Z"/></svg>
+      <svg class="c" viewBox="0 0 64 64"><path fill="url(#bG)" fill-rule="evenodd" d="M14 56V8H36C47.6 8 54 14.6 54 24S47.6 40 36 40H26V56ZM26 18V30H35C39.6 30 42 28 42 24S39.6 18 35 18Z"/><path fill="#8fd0ff" d="M44 58 58 44V58Z"/></svg>
+      <div class="tile"><svg viewBox="0 0 64 64"><path fill="url(#bG)" fill-rule="evenodd" d="M14 56V8H36C47.6 8 54 14.6 54 24S47.6 40 36 40H26V56ZM26 18V30H35C39.6 30 42 28 42 24S39.6 18 35 18Z"/><path fill="#8fd0ff" d="M44 58 58 44V58Z"/></svg></div>
+    </div>
+  </div>
+
+  <!-- C: Ascending monoliths -->
+  <div class="card">
+    <div class="label">Concept C</div><div class="name">Ascending monoliths</div>
+    <div class="hero">
+      <svg viewBox="0 0 64 64" aria-label="Monoliths mark">
+        <defs>
+          <linearGradient id="cG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1250b8"/><stop offset="1" stop-color="#55b4ff"/></linearGradient>
+        </defs>
+        <path fill="url(#cG)" opacity=".55" d="M8 58V38L20 30V58Z"/>
+        <path fill="url(#cG)" opacity=".8" d="M24 58V24L36 16V58Z"/>
+        <path fill="url(#cG)" d="M40 58V8L56 2V58Z"/>
+      </svg>
+    </div>
+    <div class="lockup">
+      <svg viewBox="0 0 64 64"><path fill="url(#cG)" opacity=".55" d="M8 58V38L20 30V58Z"/><path fill="url(#cG)" opacity=".8" d="M24 58V24L36 16V58Z"/><path fill="url(#cG)" d="M40 58V8L56 2V58Z"/></svg>
+      <div class="wm"><b>PRIMESTONE</b><i>CAPITALS</i></div>
+    </div>
+    <div class="small">
+      <svg class="a" viewBox="0 0 64 64"><path fill="url(#cG)" opacity=".55" d="M8 58V38L20 30V58Z"/><path fill="url(#cG)" opacity=".8" d="M24 58V24L36 16V58Z"/><path fill="url(#cG)" d="M40 58V8L56 2V58Z"/></svg>
+      <svg class="b" viewBox="0 0 64 64"><path fill="url(#cG)" opacity=".55" d="M8 58V38L20 30V58Z"/><path fill="url(#cG)" opacity=".8" d="M24 58V24L36 16V58Z"/><path fill="url(#cG)" d="M40 58V8L56 2V58Z"/></svg>
+      <svg class="c" viewBox="0 0 64 64"><path fill="url(#cG)" opacity=".55" d="M8 58V38L20 30V58Z"/><path fill="url(#cG)" opacity=".8" d="M24 58V24L36 16V58Z"/><path fill="url(#cG)" d="M40 58V8L56 2V58Z"/></svg>
+      <div class="tile"><svg viewBox="0 0 64 64"><path fill="url(#cG)" opacity=".55" d="M8 58V38L20 30V58Z"/><path fill="url(#cG)" opacity=".8" d="M24 58V24L36 16V58Z"/><path fill="url(#cG)" d="M40 58V8L56 2V58Z"/></svg></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

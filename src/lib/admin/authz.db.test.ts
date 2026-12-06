@@ -8,6 +8,7 @@ import { changeEmail, getUserDetail, listUsers, setVerification, updateProfile }
 import { clearUserAddress, listAddressSlots } from "@/lib/admin/wallets";
 import { NotAdminError } from "@/lib/ledger/errors";
 import { listBankDetails, saveBankDetail } from "@/lib/transfers/bank-details";
+import { approveWithdrawal, confirmDeposit, declineDeposit, declineWithdrawal } from "@/lib/transfers/decide";
 import { setDepositAddress } from "@/lib/wallets/deposit-address";
 import { db, resetDb } from "@/test/db";
 import { createUser, seedTestAssets } from "@/test/fixtures";
@@ -39,6 +40,10 @@ it("refuses a normal user and an unknown actor on every admin function and write
     setDepositAddress: () => setDepositAddress(db, { actorId, symbol: "ETH", network: "ERC20", mode: "REAL", address: "0x" + "a".repeat(40) }),
     saveBankDetail: () => saveBankDetail(db, { actorId, country: "DE", recipientName: "R", recipientAddress: "A", accountNumber: "1", routingNumber: "2", bankName: "B", enabled: true }),
     listBankDetails: () => listBankDetails(db, actorId),
+    confirmDeposit: () => confirmDeposit(db, { actorId, transferId: "t", receivedAmount: "1" }),
+    declineDeposit: () => declineDeposit(db, { actorId, transferId: "t", reason: "x" }),
+    approveWithdrawal: () => approveWithdrawal(db, { actorId, transferId: "t" }),
+    declineWithdrawal: () => declineWithdrawal(db, { actorId, transferId: "t", reason: "x" }),
     sendNotification: () => sendNotification(db, { actorId, userId: target, title: "t", body: "b", popup: true }),
     sendUserEmail: () => sendUserEmail(db, { actorId, userId: target, subject: "s", body: "b" }, async () => {}),
     sendPasswordReset: () => sendPasswordReset(db, { actorId, userId: target }, async () => {}),

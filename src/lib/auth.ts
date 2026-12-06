@@ -3,6 +3,7 @@ import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { brand } from "@/config/brand";
+import { provisionAccountsSafely } from "@/lib/accounts";
 import { prisma } from "@/lib/db";
 import { sendMail } from "@/lib/email";
 import { serverFieldValidators as v } from "@/lib/validation/auth";
@@ -46,6 +47,12 @@ export const auth = betterAuth({
   },
   databaseHooks: {
     user: {
+      create: {
+        // Every user gets a DEMO and a REAL account. A failure is logged, not fatal: the shell creates missing accounts lazily.
+        after: async (user) => {
+          await provisionAccountsSafely(prisma, user.id);
+        },
+      },
       update: {
         // Currency and referral attribution are fixed at sign-up. Only the public update-user endpoint is
         // blocked, so an admin tool using the adapter directly can still correct them later.

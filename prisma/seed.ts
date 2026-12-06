@@ -1,5 +1,7 @@
 import "dotenv/config";
 import { prisma } from "../src/lib/db";
+import { ensureTradingAccounts } from "../src/lib/accounts";
+import { seedCatalog } from "../src/lib/catalog-seed";
 import { ensureAdmin } from "../src/lib/seed-admin";
 
 async function main() {
@@ -14,6 +16,12 @@ async function main() {
       ? `Created admin ${result.email}`
       : `Admin ${result.email} already exists (role ensured)`,
   );
+
+  const admin = await prisma.user.findUniqueOrThrow({ where: { email: result.email } });
+  await ensureTradingAccounts(prisma, admin.id);
+
+  const assets = await seedCatalog(prisma);
+  console.log(`Asset catalog ready (${assets} assets)`);
 }
 
 main()

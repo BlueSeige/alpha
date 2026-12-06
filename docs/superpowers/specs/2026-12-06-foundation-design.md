@@ -23,7 +23,7 @@ Deliver the skeleton every later sub-project builds on: a running Next.js app wi
 
 - Next.js App Router, TypeScript strict, server actions for mutations.
 - Route groups:
-  - `src/app/(auth)/` — `/login`, `/register`, `/reset-password`, `/reset-password/[token]`
+  - `src/app/(auth)/` — `/login`, `/register`, `/reset-password`, `/reset-password/confirm?token=…` (Better Auth redirects the emailed link to the configured `redirectTo` with the token as a query parameter)
   - `src/app/(app)/` — shell layout and every user page
   - `src/app/(app)/manage/` — admin pages; its layout calls `requireAdmin()`
 - Code layout: `src/lib/` (auth, db, roles), `src/components/ui/` (shadcn), `src/components/shell/`, `src/config/brand.ts`, `prisma/schema.prisma`, `prisma/seed.ts`.

@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { setAccountMode } from "@/actions/mode";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { AccountBalances } from "@/lib/balances";
-import { formatMoney } from "@/lib/money";
+import { DISPLAY_CURRENCY, formatMoney } from "@/lib/money";
 import type { AccountMode } from "@/lib/mode";
 import { cn } from "@/lib/utils";
 
@@ -14,9 +14,9 @@ const OPTIONS: { mode: AccountMode; label: string; icon: LucideIcon }[] = [
   { mode: "DEMO", label: "Demo account", icon: Clock },
 ];
 
-type AccountSwitcherProps = { mode: AccountMode; balances: AccountBalances; currency: string };
+type AccountSwitcherProps = { mode: AccountMode; balances: AccountBalances };
 
-export function AccountSwitcher({ mode, balances, currency }: AccountSwitcherProps) {
+export function AccountSwitcher({ mode, balances }: AccountSwitcherProps) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -35,7 +35,7 @@ export function AccountSwitcher({ mode, balances, currency }: AccountSwitcherPro
           data-testid="account-switcher"
           className="flex h-11 items-center gap-2 rounded-xl bg-secondary px-4 text-sm font-semibold transition-colors hover:bg-secondary/80"
         >
-          <span>{formatMoney(balances[mode], currency)}</span>
+          <span>{formatMoney(balances[mode], DISPLAY_CURRENCY)}</span>
           <span data-testid="active-mode" className="text-primary">
             {mode}
           </span>
@@ -55,7 +55,7 @@ export function AccountSwitcher({ mode, balances, currency }: AccountSwitcherPro
           >
             <span>
               <span className="block text-sm font-medium text-primary">{label}</span>
-              <span className="mt-1 block text-lg font-bold">{formatMoney(balances[optionMode], currency)}</span>
+              <span className="mt-1 block text-lg font-bold">{formatMoney(balances[optionMode], DISPLAY_CURRENCY)}</span>
             </span>
             <span
               className={cn(

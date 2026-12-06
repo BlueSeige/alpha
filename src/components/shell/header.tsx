@@ -28,7 +28,7 @@ export function Header({ user, mode, balances, summary }: HeaderProps) {
         <Button variant="ghost" size="icon" disabled aria-label="Language (coming soon)" title="Language (coming soon)" className="size-11">
           <Globe className="size-5" />
         </Button>
-        <AccountSwitcher mode={mode} balances={balances} currency={user.accountCurrency} />
+        <AccountSwitcher mode={mode} balances={balances} />
         <NotificationsBell count={0} />
         <ProfilePopover user={user} summary={summary} />
       </div>

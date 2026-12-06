@@ -9,7 +9,7 @@ import { UserAvatar } from "@/components/shell/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { authClient } from "@/lib/auth-client";
-import { formatMoney } from "@/lib/money";
+import { DISPLAY_CURRENCY, formatMoney } from "@/lib/money";
 import type { AccountSummary } from "@/lib/summary";
 import { fullName, planLabel, showVerifiedBadge, type ShellUser } from "@/lib/user-display";
 
@@ -24,7 +24,7 @@ export function ProfilePopover({ user, summary }: { user: ShellUser; summary: Ac
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const verified = showVerifiedBadge(user.verificationStatus);
-  const money = (value: number) => formatMoney(value, user.accountCurrency);
+  const money = (value: number) => formatMoney(value, DISPLAY_CURRENCY);
 
   async function logOut() {
     await authClient.signOut();

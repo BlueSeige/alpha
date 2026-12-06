@@ -20,6 +20,7 @@
     "e2e": "playwright test",
     "icons": "tsx scripts/generate-icons.ts",
     "ledger:credit": "tsx scripts/ledger-credit.ts",
+    "seed:sample": "tsx scripts/seed-sample.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

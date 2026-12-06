@@ -16,9 +16,10 @@ export type ActionFormProps = {
   resetOnSuccess?: boolean;
   className?: string;
   testId?: string;
+  disabled?: boolean;
 };
 
-export function ActionForm({ action, submitLabel, children, confirm, variant = "default", resetOnSuccess = true, className, testId }: ActionFormProps) {
+export function ActionForm({ action, submitLabel, children, confirm, variant = "default", resetOnSuccess = true, className, testId, disabled = false }: ActionFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -64,7 +65,7 @@ export function ActionForm({ action, submitLabel, children, confirm, variant = "
         ) : (
           <p role="alert" className="text-sm text-destructive">{result.error}</p>
         ))}
-      <Button type="submit" size="lg" variant={variant} className="h-11 w-full" disabled={pending}>
+      <Button type="submit" size="lg" variant={variant} className="h-11 w-full" disabled={pending || disabled}>
         {pending ? "Working…" : armed ? "Confirm" : submitLabel}
       </Button>
     </form>

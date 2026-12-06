@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/shell/coming-soon";
+import { AssetsView } from "@/components/pages/assets-view";
+import { getAccountMode } from "@/lib/mode-server";
+import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Assets" };
 
-export default function Page() {
-  return (
-    <ComingSoon
-      title="Assets"
-      phase={3}
-      description="All of your assets in one place."
-    />
-  );
+export default async function Page() {
+  const user = await requireUser();
+  return <AssetsView subject={{ userId: user.id }} mode={await getAccountMode()} />;
 }

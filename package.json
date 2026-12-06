@@ -19,6 +19,7 @@
     "db:seed": "prisma db seed",
     "e2e": "playwright test",
     "icons": "tsx scripts/generate-icons.ts",
+    "ledger:credit": "tsx scripts/ledger-credit.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

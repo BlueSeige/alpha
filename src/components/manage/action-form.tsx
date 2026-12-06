@@ -4,13 +4,14 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/admin/action";
+import { confirmMessage, type ConfirmSpec } from "@/lib/admin/form";
 import { cn } from "@/lib/utils";
 
 export type ActionFormProps = {
   action: (formData: FormData) => Promise<ActionResult>;
   submitLabel: string;
   children?: ReactNode;
-  confirm?: (formData: FormData) => string | null;
+  confirm?: ConfirmSpec;
   variant?: "default" | "destructive" | "secondary";
   resetOnSuccess?: boolean;
   className?: string;
@@ -31,7 +32,7 @@ export function ActionForm({ action, submitLabel, children, confirm, variant = "
     const data = new FormData(form);
     keyRef.current ??= crypto.randomUUID();
     data.set("idempotencyKey", keyRef.current);
-    const message = confirm?.(data) ?? null;
+    const message = confirmMessage(confirm, data);
     if (message && armed !== message) {
       setArmed(message);
       setResult(null);

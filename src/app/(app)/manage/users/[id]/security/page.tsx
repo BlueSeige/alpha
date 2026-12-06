@@ -30,7 +30,7 @@ export default async function SecurityPage({ params }: { params: Promise<{ id: s
           action={changeEmailAction}
           submitLabel="Change email"
           resetOnSuccess={false}
-          confirm={(fd) => `Change the email address to ${String(fd.get("email") ?? "")}?`}
+          confirm={{ message: "Change the email address to {email}?" }}
         >
           <input type="hidden" name="userId" value={detail.id} />
           <TextField label="New email address" name="email" type="email" defaultValue={detail.email} />

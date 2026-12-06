@@ -49,6 +49,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 export async function requireUser(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect("/login");
+  if (user.suspendedAt) redirect("/suspended");
   return user;
 }
 

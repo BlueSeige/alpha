@@ -4,6 +4,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { brand } from "@/config/brand";
 import { provisionAccountsSafely } from "@/lib/accounts";
+import { suspensionMessage } from "@/lib/admin/restrictions";
 import { prisma } from "@/lib/db";
 import { sendMail } from "@/lib/email";
 import { serverFieldValidators as v } from "@/lib/validation/auth";
@@ -60,6 +61,15 @@ export const auth = betterAuth({
           if (context?.path === "/update-user" && ("accountCurrency" in data || "referredByCode" in data)) {
             throw new APIError("BAD_REQUEST", { message: "This field cannot be changed" });
           }
+        },
+      },
+    },
+    session: {
+      create: {
+        // A suspended user cannot start a session. Suspending also deletes existing sessions.
+        before: async (session) => {
+          const message = await suspensionMessage(prisma, session.userId);
+          if (message) throw new APIError("FORBIDDEN", { message });
         },
       },
     },

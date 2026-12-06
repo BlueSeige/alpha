@@ -1,0 +1,55 @@
+// Every admin domain function, called by a normal user or an unknown actor, must refuse and write nothing.
+import { beforeEach, expect, it } from "vitest";
+import { listAudit } from "@/lib/admin/audit-read";
+import { fundUser, getUserFinancials, listUserHistory, resetDemo } from "@/lib/admin/funding";
+import { sendNotification, sendPasswordReset, sendUserEmail } from "@/lib/admin/notify";
+import { liftRestriction, restrictUser } from "@/lib/admin/restrictions";
+import { changeEmail, getUserDetail, listUsers, setVerification, updateProfile } from "@/lib/admin/users";
+import { clearUserAddress, listAddressSlots } from "@/lib/admin/wallets";
+import { NotAdminError } from "@/lib/ledger/errors";
+import { setDepositAddress } from "@/lib/wallets/deposit-address";
+import { db, resetDb } from "@/test/db";
+import { createUser, seedTestAssets } from "@/test/fixtures";
+
+let target: string;
+let normal: string;
+beforeEach(async () => {
+  await resetDb();
+  await seedTestAssets();
+  target = (await createUser()).user.id;
+  normal = (await createUser()).user.id;
+});
+
+it("refuses a normal user and an unknown actor on every admin function and writes nothing", async () => {
+  const calls = (actorId: string): Record<string, () => Promise<unknown>> => ({
+    listUsers: () => listUsers(db, actorId),
+    getUserDetail: () => getUserDetail(db, actorId, target),
+    updateProfile: () => updateProfile(db, { actorId, userId: target, firstName: "A", lastName: "B", country: "GB", phone: "+442071234567" }),
+    setVerification: () => setVerification(db, { actorId, userId: target, status: "VERIFIED", reason: "x" }),
+    changeEmail: () => changeEmail(db, { actorId, userId: target, email: "x@example.com" }, async () => {}),
+    restrictUser: () => restrictUser(db, { actorId, userId: target, kind: "SUSPENDED", reason: "x" }),
+    liftRestriction: () => liftRestriction(db, { actorId, userId: target, kind: "SUSPENDED", reason: "x" }),
+    fundUser: () => fundUser(db, { actorId, userId: target, mode: "REAL", symbol: "USD", action: "ADD", amount: "1", reason: "x" }),
+    resetDemo: () => resetDemo(db, { actorId, userId: target, reason: "x" }),
+    getUserFinancials: () => getUserFinancials(db, actorId, target),
+    listUserHistory: () => listUserHistory(db, actorId, target, "REAL"),
+    listAddressSlots: () => listAddressSlots(db, actorId, { mode: "REAL" }),
+    clearUserAddress: () => clearUserAddress(db, { actorId, userId: target, symbol: "ETH", network: "ERC20", mode: "REAL" }),
+    setDepositAddress: () => setDepositAddress(db, { actorId, symbol: "ETH", network: "ERC20", mode: "REAL", address: "0x" + "a".repeat(40) }),
+    sendNotification: () => sendNotification(db, { actorId, userId: target, title: "t", body: "b", popup: true }),
+    sendUserEmail: () => sendUserEmail(db, { actorId, userId: target, subject: "s", body: "b" }, async () => {}),
+    sendPasswordReset: () => sendPasswordReset(db, { actorId, userId: target }, async () => {}),
+    listAudit: () => listAudit(db, actorId),
+  });
+  for (const actorId of [normal, "ghost"]) {
+    for (const [name, call] of Object.entries(calls(actorId))) {
+      await expect(call(), `${name} as ${actorId}`).rejects.toThrow(NotAdminError);
+    }
+  }
+  expect(await db.auditLog.count()).toBe(0);
+  expect(await db.ledgerEntry.count()).toBe(0);
+  expect(await db.notification.count()).toBe(0);
+  expect(await db.userRestriction.count()).toBe(0);
+  expect(await db.depositAddress.count()).toBe(0);
+  expect((await db.user.findUniqueOrThrow({ where: { id: target } })).email).toContain("@example.com");
+});

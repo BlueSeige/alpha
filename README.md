@@ -44,3 +44,12 @@ console instead of being sent.
 - Never run Better Auth's `auth generate` CLI (it does not run on Node 20); edit `prisma/schema.prisma` by hand.
 - Every admin page and server action must call `requireAdmin()` itself; layout checks are defence in depth.
 - Production hosting is Vercel plus Neon; the domain is bought at Namecheap and pointed at Vercel.
+
+## Ledger and wallets (sub-project 1)
+
+- `pnpm db:deploy && pnpm db:seed` applies migrations, creates the admin and loads the 168-asset catalog.
+- `pnpm test:db` runs the database integration tests against a separate `primestone_test` database (created automatically on the same Postgres server).
+- Fund a user before the admin console exists:
+  `pnpm ledger:credit --email user@example.com --mode REAL --asset USD --amount 1000 --reason "demo funding"`
+  Every credit is an audited `ADMIN_ADJUSTMENT` made by the `ADMIN_EMAIL` user.
+- Deposit addresses are not seeded. The admin sets them (admin console arrives in sub-project 2; the functions are in `src/lib/wallets/deposit-address.ts`).

@@ -8,7 +8,7 @@ test("a user can reset a forgotten password with the emailed link", async ({ pag
   await page.goto("/reset-password");
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send reset link" }).click();
-  await expect(page.getByRole("status")).toContainText("If an account exists");
+  await expect(page.locator("p[role='status']")).toContainText("If an account exists");
 
   await page.goto(await readResetLink(email));
   await expect(page).toHaveURL(/\/reset-password\/confirm\?token=/);
@@ -18,7 +18,7 @@ test("a user can reset a forgotten password with the emailed link", async ({ pag
   await page.getByLabel("Repeat new password", { exact: true }).fill(newPassword);
   await page.getByRole("button", { name: "Reset password" }).click();
   await expect(page).toHaveURL(/\/login\?reset=1/);
-  await expect(page.getByRole("status")).toContainText("Your password has been reset");
+  await expect(page.locator("p[role='status']")).toContainText("Your password has been reset");
 
   await login(page, email, PASSWORD);
   await expect(errorText(page)).toContainText(/invalid email or password/i);
@@ -38,7 +38,7 @@ test("asking for a reset for an unknown email looks the same and sends nothing",
   await page.goto("/reset-password");
   await page.getByLabel("Email address").fill(unknown);
   await page.getByRole("button", { name: "Send reset link" }).click();
-  await expect(page.getByRole("status")).toContainText("If an account exists");
+  await expect(page.locator("p[role='status']")).toContainText("If an account exists");
   await page.waitForTimeout(1500);
   expect(resetMailExists(unknown)).toBe(false);
 });

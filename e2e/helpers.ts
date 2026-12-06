@@ -16,7 +16,7 @@ export function uniqueEmail(prefix = "e2e") {
 /** Fill and submit the register form. By default waits until the dashboard is showing. */
 export async function register(
   page: Page,
-  options: { email?: string; password?: string; waitForDashboard?: boolean } = {},
+  options: { email?: string; password?: string; waitForDashboard?: boolean; currency?: string } = {},
 ) {
   const email = options.email ?? uniqueEmail();
   const password = options.password ?? PASSWORD;
@@ -25,6 +25,7 @@ export async function register(
   await page.getByLabel("Last name").fill("Lovelace");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Country").selectOption("GB");
+  if (options.currency) await page.getByLabel("Account currency").selectOption(options.currency);
   await page.getByLabel("Phone number").fill("2071234567");
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByLabel("Repeat password", { exact: true }).fill(password);

@@ -1,10 +1,10 @@
-import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import type { PrismaClient } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit";
 import { getAsset } from "@/lib/catalog";
-import { toDecimal, requirePositive, type Amount } from "@/lib/ledger/decimal";
+import { dec, toDecimal, requirePositive, type Amount } from "@/lib/ledger/decimal";
 import { NotFoundError, ValidationError } from "@/lib/ledger/errors";
 import { assertAdmin } from "@/lib/ledger/guard";
-import { post, runInTx, runPosting, type PostResult } from "@/lib/ledger/post";
+import { assertReplayMatches, loadGroupByKey, post, runInTx, runPosting, type PostResult, type ReplayExpectation } from "@/lib/ledger/post";
 import type { Db } from "@/lib/ledger/types";
 
 type AdjustInput = {
@@ -27,6 +27,15 @@ async function loadAccount(db: Db, accountId: string) {
   const account = await db.tradingAccount.findUnique({ where: { id: accountId } });
   if (!account) throw new NotFoundError("Unknown trading account");
   return account;
+}
+
+/** An operation that decides its legs from the current state looks up its key first, so a replay never recomputes. */
+async function replayOf(tx: Db, key: string | null | undefined, expected: ReplayExpectation): Promise<PostResult | null> {
+  if (!key) return null;
+  const existing = await loadGroupByKey(tx, key);
+  if (!existing) return null;
+  await assertReplayMatches(tx, existing, expected);
+  return existing;
 }
 
 async function adjust(db: PrismaClient, input: AdjustInput, direction: 1 | -1): Promise<PostResult> {
@@ -68,7 +77,14 @@ export async function adminSet(
   const target = toDecimal(input.target);
   if (target.isNegative()) throw new ValidationError("The target balance cannot be negative");
 
+  const expected: ReplayExpectation = {
+    type: "ADMIN_ADJUSTMENT",
+    legs: [{ accountId: input.accountId, symbol: input.symbol }],
+    exact: false,
+  };
   return runInTx(db, input.idempotencyKey, async (tx) => {
+    const replay = await replayOf(tx, input.idempotencyKey, expected);
+    if (replay) return replay;
     const account = await loadAccount(tx, input.accountId);
     const asset = await getAsset(tx, input.symbol);
     await tx.$executeRaw`
@@ -79,7 +95,7 @@ export async function adminSet(
       SELECT "amount"::text AS amount FROM "Balance"
       WHERE "accountId" = ${account.id} AND "assetId" = ${asset.id} AND "bucket" = 'AVAILABLE'::"Bucket"
       FOR UPDATE`;
-    const current = new Prisma.Decimal(rows[0]?.amount ?? "0");
+    const current = dec(rows[0]?.amount ?? "0");
     const delta = target.minus(current);
     if (delta.isZero()) return { groupId: null, entries: [], replayed: false };
 
@@ -101,7 +117,7 @@ export async function adminSet(
       });
     }
     return result;
-  });
+  }, expected);
 }
 
 /** Zeroes every available balance of a DEMO account. REAL accounts and accounts with locked funds are refused. */
@@ -112,7 +128,10 @@ export async function resetDemoAccount(
   await assertAdmin(db, input.actorId);
   const reason = requireReason(input.reason);
 
+  const expected: ReplayExpectation = { type: "DEMO_RESET", legs: [{ accountId: input.accountId }], exact: false };
   return runInTx(db, input.idempotencyKey, async (tx) => {
+    const replay = await replayOf(tx, input.idempotencyKey, expected);
+    if (replay) return replay;
     const account = await loadAccount(tx, input.accountId);
     if (account.mode !== "DEMO") throw new ValidationError("Only a DEMO account can be reset");
 
@@ -131,7 +150,7 @@ export async function resetDemoAccount(
         accountId: account.id,
         symbol: row.symbol,
         bucket: "AVAILABLE" as const,
-        amount: new Prisma.Decimal(row.amount).neg(),
+        amount: dec(row.amount).neg(),
       })),
       type: "DEMO_RESET",
       actorId: input.actorId,
@@ -149,5 +168,5 @@ export async function resetDemoAccount(
       });
     }
     return result;
-  });
+  }, expected);
 }

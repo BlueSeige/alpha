@@ -94,6 +94,34 @@ describe("post", () => {
     expect(await available()).toBe("100");
   });
 
+  it("refuses to replay a key for a different request and leaves the first posting alone", async () => {
+    const other = (await createUser()).accountIds.REAL;
+    const first = await credit("100", { idempotencyKey: "mix" });
+    const different = [
+      () => credit("500", { idempotencyKey: "mix" }),
+      () => credit("100", { idempotencyKey: "mix" }, "BTC"),
+      () => credit("100", { idempotencyKey: "mix", type: "DEPOSIT" }),
+      () => runPosting(db, { legs: [{ accountId: other, symbol: "USD", bucket: "AVAILABLE", amount: "100" }], type: "ADMIN_ADJUSTMENT", idempotencyKey: "mix" }),
+      () => runPosting(db, { legs: [{ accountId, symbol: "USD", bucket: "LOCKED", amount: "100" }], type: "ADMIN_ADJUSTMENT", idempotencyKey: "mix" }),
+      () =>
+        runPosting(db, {
+          legs: [
+            { accountId, symbol: "USD", bucket: "AVAILABLE", amount: "100" },
+            { accountId, symbol: "USD", bucket: "AVAILABLE", amount: "1" },
+          ],
+          type: "ADMIN_ADJUSTMENT",
+          idempotencyKey: "mix",
+        }),
+    ];
+    for (const attempt of different) await expect(attempt()).rejects.toThrow(/idempotency key/i);
+    // an identical request, even with the amount written differently, still replays
+    const same = await credit("100.00", { idempotencyKey: "mix" });
+    expect(same.replayed).toBe(true);
+    expect(same.groupId).toBe(first.groupId);
+    expect(await db.ledgerEntry.count()).toBe(1);
+    expect(await available()).toBe("100");
+  });
+
   it("credits exactly once when the same key is submitted concurrently", async () => {
     const results = await Promise.all([credit("100", { idempotencyKey: "race" }), credit("100", { idempotencyKey: "race" })]);
     expect(new Set(results.map((r) => r.groupId)).size).toBe(1);

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma, type LedgerEntry, type PrismaClient } from "@/generated/prisma/client";
 import type { Bucket, LedgerEntryType } from "@/generated/prisma/enums";
-import { parseAmount, type Amount } from "@/lib/ledger/decimal";
+import { parseAmount, toDecimal, type Amount } from "@/lib/ledger/decimal";
 import { InsufficientFundsError, NotFoundError, ValidationError } from "@/lib/ledger/errors";
 import type { Db } from "@/lib/ledger/types";
 
@@ -32,6 +32,45 @@ export async function loadGroupByKey(db: Db, key: string): Promise<PostResult | 
   return entries.length > 0 ? { groupId: entries[0].groupId, entries, replayed: true } : null;
 }
 
+/** What a replayed idempotency key must still match. With `exact`, every leg is compared; otherwise only type, accounts and symbols. */
+export type ReplayExpectation = {
+  type: LedgerEntryType;
+  legs: { accountId: string; symbol?: string; bucket?: Bucket; amount?: Amount }[];
+  exact: boolean;
+};
+
+const REUSED_KEY = "This idempotency key was already used for a different request";
+
+/** A key replays only its own request: otherwise the second caller would be handed someone else's entries. */
+export async function assertReplayMatches(db: Db, existing: PostResult, expected: ReplayExpectation): Promise<void> {
+  const { entries } = existing;
+  if (entries.some((entry) => entry.type !== expected.type)) throw new ValidationError(REUSED_KEY);
+  const assets = await db.asset.findMany({ where: { id: { in: [...new Set(entries.map((entry) => entry.assetId))] } } });
+  const symbolOf = new Map(assets.map((asset) => [asset.id, asset.symbol]));
+
+  if (expected.exact) {
+    if (entries.length !== expected.legs.length) throw new ValidationError(REUSED_KEY);
+    const same = entries.every((entry, index) => {
+      const leg = expected.legs[index];
+      return (
+        entry.accountId === leg.accountId &&
+        symbolOf.get(entry.assetId) === leg.symbol &&
+        entry.bucket === leg.bucket &&
+        leg.amount !== undefined &&
+        entry.amount.eq(toDecimal(leg.amount))
+      );
+    });
+    if (!same) throw new ValidationError(REUSED_KEY);
+    return;
+  }
+  const accounts = new Set(expected.legs.map((leg) => leg.accountId));
+  const symbols = new Set(expected.legs.flatMap((leg) => (leg.symbol ? [leg.symbol] : [])));
+  const same = entries.every(
+    (entry) => accounts.has(entry.accountId) && (symbols.size === 0 || symbols.has(symbolOf.get(entry.assetId) ?? "")),
+  );
+  if (!same) throw new ValidationError(REUSED_KEY);
+}
+
 /**
  * The only function that writes LedgerEntry and Balance. Must run inside a transaction (use runPosting/runInTx).
  * Postgres enforces the no-overdraft rule through the Balance CHECK constraint.
@@ -41,7 +80,10 @@ export async function post(tx: Prisma.TransactionClient, input: PostInput): Prom
   const key = input.idempotencyKey ?? null;
   if (key) {
     const existing = await loadGroupByKey(tx, key);
-    if (existing) return existing;
+    if (existing) {
+      await assertReplayMatches(tx, existing, { type: input.type, legs: input.legs, exact: true });
+      return existing;
+    }
   }
 
   const symbols = [...new Set(input.legs.map((leg) => leg.symbol))];
@@ -116,13 +158,17 @@ export async function runInTx(
   db: PrismaClient,
   idempotencyKey: string | null | undefined,
   fn: (tx: Prisma.TransactionClient) => Promise<PostResult>,
+  expected: ReplayExpectation,
 ): Promise<PostResult> {
   try {
     return await db.$transaction(fn, TX_OPTIONS);
   } catch (error) {
     if (idempotencyKey && isUniqueViolation(error)) {
       const existing = await loadGroupByKey(db, idempotencyKey);
-      if (existing) return existing;
+      if (existing) {
+        await assertReplayMatches(db, existing, expected);
+        return existing;
+      }
     }
     throw error;
   }
@@ -138,5 +184,5 @@ export function runPosting(
     const result = await post(tx, input);
     if (!result.replayed && afterPost) await afterPost(tx, result);
     return result;
-  });
+  }, { type: input.type, legs: input.legs, exact: true });
 }

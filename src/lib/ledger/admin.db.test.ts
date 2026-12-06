@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { adminCredit, adminDebit, adminSet, resetDemoAccount } from "@/lib/ledger/admin";
 import { InsufficientFundsError, NotAdminError, ValidationError } from "@/lib/ledger/errors";
+import { reconcile } from "@/lib/ledger/reconcile";
 import { runPosting } from "@/lib/ledger/post";
 import { db, resetDb } from "@/test/db";
 import { createUser, seedTestAssets } from "@/test/fixtures";
@@ -98,9 +99,45 @@ describe("adminSet", () => {
   it("refuses non-admins", async () => {
     await expect(adminSet(db, { actorId: normal, accountId: real, symbol: "USD", target: "5", reason: "x" })).rejects.toThrow(NotAdminError);
   });
+
+  it("sets exactly, with no rounding, on balances of more than 20 significant digits", async () => {
+    const base = { actorId: admin, accountId: real, symbol: "BTC", reason: "x" };
+    await adminCredit(db, { ...base, amount: "123456789012345.12345678" });
+    await adminSet(db, { ...base, target: "0.00000001" });
+    expect(await bal(real, "BTC")).toBe("0.00000001");
+    await adminSet(db, { ...base, target: "123456789012345.12345679" });
+    expect(await bal(real, "BTC")).toBe("123456789012345.12345679");
+    expect(await reconcile(db, real)).toEqual([]);
+  });
+
+  it("replays its own idempotency key even after the balance has moved on", async () => {
+    const base = { actorId: admin, accountId: real, symbol: "USD", reason: "x", idempotencyKey: "set-1" };
+    const first = await adminSet(db, { ...base, target: "100" });
+    await adminCredit(db, { actorId: admin, accountId: real, symbol: "USD", amount: "5", reason: "later" });
+    const again = await adminSet(db, { ...base, target: "100" });
+    expect(again.replayed).toBe(true);
+    expect(again.groupId).toBe(first.groupId);
+    expect(await bal(real, "USD")).toBe("105");
+    expect(await db.auditLog.count({ where: { action: "balance.set" } })).toBe(1);
+  });
+
+  it("refuses an idempotency key that was used for a different account", async () => {
+    const other = (await createUser("USER")).accountIds.REAL;
+    const key = { idempotencyKey: "set-2" };
+    await adminSet(db, { actorId: admin, accountId: real, symbol: "USD", target: "100", reason: "x", ...key });
+    await expect(adminSet(db, { actorId: admin, accountId: other, symbol: "USD", target: "100", reason: "x", ...key })).rejects.toThrow(ValidationError);
+    expect(await bal(other, "USD")).toBe("0");
+  });
 });
 
 describe("resetDemoAccount", () => {
+  it("zeroes a balance of more than 20 significant digits exactly", async () => {
+    await adminCredit(db, { actorId: admin, accountId: demo, symbol: "BTC", amount: "123456789012345.12345678", reason: "x" });
+    await resetDemoAccount(db, { actorId: admin, accountId: demo, reason: "reset" });
+    expect(await bal(demo, "BTC")).toBe("0");
+    expect(await reconcile(db, demo)).toEqual([]);
+  });
+
   it("zeroes every available balance of a DEMO account in one group", async () => {
     await adminCredit(db, { actorId: admin, accountId: demo, symbol: "USD", amount: "100", reason: "x" });
     await adminCredit(db, { actorId: admin, accountId: demo, symbol: "BTC", amount: "0.25", reason: "x" });

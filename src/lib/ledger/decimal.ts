@@ -3,7 +3,14 @@ import { ValidationError } from "@/lib/ledger/errors";
 
 export type Amount = string | Prisma.Decimal;
 
-export const ZERO = new Prisma.Decimal(0);
+/**
+ * Prisma.Decimal rounds the result of every operation (minus, plus, neg, abs ...) to 20 significant digits, but a balance
+ * is numeric(38,18). All ledger arithmetic goes through this wider class so no amount is ever silently rounded.
+ */
+export const Dec = Prisma.Decimal.clone({ precision: 60 });
+export const dec = (value: string | number | Prisma.Decimal) => new Dec(value);
+
+export const ZERO = dec(0);
 const PLAIN = /^-?\d+(\.\d+)?$/;
 const LIMIT = new Prisma.Decimal("1e18");
 
@@ -12,9 +19,9 @@ export function toDecimal(value: Amount): Prisma.Decimal {
   let decimal: Prisma.Decimal;
   if (typeof value === "string") {
     if (!PLAIN.test(value)) throw new ValidationError(`Invalid amount "${value}"`);
-    decimal = new Prisma.Decimal(value);
+    decimal = dec(value);
   } else {
-    decimal = value;
+    decimal = dec(value);
     if (!decimal.isFinite()) throw new ValidationError("Invalid amount");
   }
   if (decimal.abs().gte(LIMIT)) throw new ValidationError("Amount is too large");

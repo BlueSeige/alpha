@@ -69,6 +69,27 @@ export const resetConfirmSchema = z
     message: "Passwords do not match",
   });
 
+const referralCodeField = z
+  .string()
+  .trim()
+  .max(32, "Referral code is too long")
+  .regex(/^[A-Za-z0-9_-]*$/, "Referral code can only contain letters, numbers, - and _");
+
+/**
+ * Server-side validators for the extra sign-up fields (wired into Better Auth in src/lib/auth.ts).
+ * The browser form validates too, but a direct POST to /api/auth/sign-up/email skips it.
+ */
+export const serverFieldValidators = {
+  firstName: nameField("First name"),
+  lastName: nameField("Last name"),
+  country: z.string().refine(isCountryCode, "Select your country"),
+  phone: z
+    .string()
+    .refine((value) => value.startsWith("+") && parsePhoneNumberFromString(value)?.isValid() === true, "Enter a valid phone number"),
+  accountCurrency: z.enum(CURRENCIES, { error: "Select an account currency" }),
+  referredByCode: referralCodeField,
+};
+
 /** The body sent to Better Auth's sign-up. It never contains a role: roles are not client-settable. */
 export function toSignUpPayload(input: RegisterInput) {
   const phone = normalizePhone(input.dialCode, input.phone);

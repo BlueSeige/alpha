@@ -42,6 +42,8 @@ model User {
   suspendedAt        DateTime?
   sessions           Session[]
   accounts           Account[]
+  tradingAccounts    TradingAccount[]
+  depositAddresses   DepositAddress[]
 
   @@map("user")
 }
@@ -91,4 +93,118 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+enum AssetKind {
+  FIAT
+  CRYPTO
+  STOCK
+}
+
+enum AccountMode {
+  DEMO
+  REAL
+}
+
+enum Bucket {
+  AVAILABLE
+  LOCKED
+}
+
+enum LedgerEntryType {
+  DEPOSIT
+  WITHDRAWAL
+  ADMIN_ADJUSTMENT
+  DEMO_RESET
+  HOLD
+  RELEASE
+}
+
+model Asset {
+  id               String           @id @default(cuid())
+  symbol           String           @unique
+  name             String
+  kind             AssetKind
+  scale            Int
+  priceUsd         Decimal          @db.Decimal(38, 18)
+  priceSource      String           @default("SEED")
+  priceUpdatedAt   DateTime         @default(now())
+  enabled          Boolean          @default(true)
+  sortOrder        Int              @default(0)
+  entries          LedgerEntry[]
+  balances         Balance[]
+  depositAddresses DepositAddress[]
+}
+
+model TradingAccount {
+  id        String        @id @default(cuid())
+  userId    String
+  mode      AccountMode
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  entries   LedgerEntry[]
+  balances  Balance[]
+
+  @@unique([userId, mode])
+}
+
+model LedgerEntry {
+  id             String          @id @default(cuid())
+  accountId      String
+  assetId        String
+  bucket         Bucket
+  amount         Decimal         @db.Decimal(38, 18)
+  usdPrice       Decimal         @db.Decimal(38, 18)
+  type           LedgerEntryType
+  groupId        String
+  idempotencyKey String?
+  legIndex       Int             @default(0)
+  actorId        String?
+  reason         String?
+  reference      String?
+  createdAt      DateTime        @default(now())
+  account        TradingAccount  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  asset          Asset           @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@unique([idempotencyKey, legIndex])
+  @@index([accountId, createdAt(sort: Desc)])
+  @@index([groupId])
+}
+
+model Balance {
+  accountId String
+  assetId   String
+  bucket    Bucket
+  amount    Decimal        @db.Decimal(38, 18)
+  account   TradingAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  asset     Asset          @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@id([accountId, assetId, bucket])
+}
+
+model DepositAddress {
+  id        String      @id @default(cuid())
+  assetId   String
+  network   String
+  mode      AccountMode
+  userId    String?
+  address   String
+  enabled   Boolean     @default(true)
+  updatedAt DateTime    @updatedAt
+  asset     Asset       @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  user      User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String
+  userId     String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
 }

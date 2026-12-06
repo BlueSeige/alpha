@@ -16,7 +16,7 @@ type AdjustInput = {
   idempotencyKey?: string | null;
 };
 
-function requireReason(reason: string): string {
+export function requireReason(reason: string): string {
   const trimmed = reason.trim();
   if (!trimmed) throw new ValidationError("A reason is required");
   if (trimmed.length > 500) throw new ValidationError("The reason is too long (maximum 500 characters)");

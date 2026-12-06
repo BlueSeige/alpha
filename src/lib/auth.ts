@@ -1,0 +1,61 @@
+import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { nextCookies } from "better-auth/next-js";
+import { brand } from "@/config/brand";
+import { prisma } from "@/lib/db";
+import { sendMail } from "@/lib/email";
+import { serverFieldValidators as v } from "@/lib/validation/auth";
+
+export const auth = betterAuth({
+  appName: brand.name,
+  database: prismaAdapter(prisma, { provider: "postgresql" }),
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 8,
+    autoSignIn: true,
+    // A reset is what users do when they fear someone else has access: end every other session.
+    revokeSessionsOnPasswordReset: true,
+    resetPasswordTokenExpiresIn: 60 * 60,
+    sendResetPassword: async ({ user, url }) => {
+      // Deliberately not awaited: awaiting would make response time reveal whether the email exists.
+      // Sub-project 10 revisits this for serverless (use waitUntil so the send is not cut off).
+      void sendMail({
+        to: user.email,
+        subject: `Reset your ${brand.name} password`,
+        text:
+          `Hi ${user.name},\n\nUse the link below to choose a new password. ` +
+          `It expires in 1 hour. If you did not ask for this, ignore this email.\n\n${url}\n`,
+      }).catch((error) => console.error("[mail] could not send reset email", error));
+    },
+  },
+  user: {
+    additionalFields: {
+      firstName: { type: "string", required: true, validator: { input: v.firstName } },
+      lastName: { type: "string", required: true, validator: { input: v.lastName } },
+      country: { type: "string", required: true, validator: { input: v.country } },
+      phone: { type: "string", required: true, validator: { input: v.phone } },
+      accountCurrency: { type: "string", required: true, defaultValue: "USD", validator: { input: v.accountCurrency } },
+      referredByCode: { type: "string", required: false, validator: { input: v.referredByCode } },
+      // input: false means a sign-up request can never set these; they come from DB defaults / admins.
+      role: { type: "string", required: false, defaultValue: "USER", input: false },
+      verificationStatus: { type: "string", required: false, defaultValue: "UNVERIFIED", input: false },
+      plan: { type: "string", required: false, defaultValue: "STARTER", input: false },
+      suspendedAt: { type: "date", required: false, input: false },
+    },
+  },
+  databaseHooks: {
+    user: {
+      update: {
+        // Currency and referral attribution are fixed at sign-up. Only the public update-user endpoint is
+        // blocked, so an admin tool using the adapter directly can still correct them later.
+        before: async (data, context) => {
+          if (context?.path === "/update-user" && ("accountCurrency" in data || "referredByCode" in data)) {
+            throw new APIError("BAD_REQUEST", { message: "This field cannot be changed" });
+          }
+        },
+      },
+    },
+  },
+  plugins: [nextCookies()], // must stay last
+});

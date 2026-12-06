@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: primestone-db
+    environment:
+      POSTGRES_USER: primestone
+      POSTGRES_PASSWORD: primestone
+      POSTGRES_DB: primestone
+    ports:
+      - "5440:5432"
+    volumes:
+      - primestone-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U primestone -d primestone"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  primestone-db-data:

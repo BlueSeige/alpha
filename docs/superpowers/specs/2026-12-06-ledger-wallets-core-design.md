@@ -21,7 +21,7 @@ Success looks like:
 Taken from the screenshots and the asset lists you supplied.
 
 - **Holdings per asset.** The REAL account holds USD 40,495.6203, XRP 555, GBP 531.8028, AAPL 0.3069, BTC 0.1831 and values them at live prices: total $49,996.70. DEMO shows the same catalog, all at zero.
-- **Catalog.** About 190 assets of three kinds: Fiat, Crypto, Stocks. Prices are quoted in USD. Real estate is not in the list. It is an Earn product, and the reference's own balance note says the total "does not account for real estate, subscriptions, referral, signal or other balances".
+- **Catalog.** 168 assets of three kinds: Fiat, Crypto, Stocks. Prices are quoted in USD. Real estate is not in the list. It is an Earn product, and the reference's own balance note says the total "does not account for real estate, subscriptions, referral, signal or other balances".
 - **Admin funding is not a deposit.** The REAL account holds $40k, yet the Deposits page reads "You have not made any deposits yet". So admin credits are a separate ledger type from user deposits.
 - **Admin "Edit Balance"** (user detail, Balances tab): Account type (Live or Demo), amount with asset picker, the current balance of that asset, an action (Add to balance and others), and a list of the user's live assets.
 - **Crypto deposit.** Token (ETH, BTC, USDT, USDC), then network (for example Erc20), then a copyable address.
@@ -165,7 +165,7 @@ Notes:
 2. If `idempotencyKey` is given and entries for it exist, return the original group unchanged. A concurrent duplicate that hits the unique index is caught and resolved the same way.
 3. Sort legs by `(accountId, assetId, bucket)` so concurrent transactions lock in a fixed order and cannot deadlock.
 4. Insert the `LedgerEntry` rows with the current `priceUsd` snapshot.
-5. Upsert each `Balance` row by increment. A negative result trips the CHECK, and the error maps to `InsufficientFundsError` with the asset, bucket and shortfall.
+5. Upsert each `Balance` row by increment. A negative result trips the CHECK, and the error maps to `InsufficientFundsError` with the asset, bucket and requested amount.
 
 Nothing else writes `LedgerEntry` or `Balance`.
 
@@ -242,7 +242,7 @@ scripts/ledger-credit.ts
   - demo reset zeroes a DEMO account and refuses REAL or locked accounts;
   - `reconcile` is empty after a mixed sequence of operations;
   - a non-admin actor is rejected by every admin function;
-  - the backfill gives pre-existing users two accounts.
+  - the backfill is verified against the dev database's existing users (every user has two accounts after the migration).
 - **E2E (Playwright):** fund a REAL account through the CLI, sign in, and see the header balance and the switcher reflect it; switching to DEMO shows `$0.00`.
 - The existing 94 unit and 25 e2e tests stay green.
 
@@ -262,7 +262,7 @@ scripts/ledger-credit.ts
 So nothing from the screenshots is lost.
 
 - **Deposit (3):** history table (Date, Reference, Method, Type, Amount, Total USD, Status) with search and a status filter. "Make a deposit" has four methods: Crypto, Bank transfer, Buy crypto, Gift card. Crypto uses token, network, address (step 4 is a confirmation). Bank transfer has a country selector, bank details (recipient name and address, account number, routing number, bank name) with copy buttons and a PDF download, set per country by the admin. Buy crypto offers Changelly or Paybis, token choice, the user's address and five instruction steps. Gift card asks for card type (for example Steam), claim code, PIN, amount and a slip upload. Confirmation shows current balance, minimum deposit $10, maximum $500,000, a transaction-slip upload, total value and "I have made this deposit", which creates a pending notice.
-- **Withdraw (3):** methods are Crypto and Bank transfer. Crypto: asset (Bitcoin, Ethereum), address, a "Has network?" option, amount, available balance and a **withdrawal code** field. Bank: free-text bank details, amount with currency, withdrawal code. We still need to decide what the withdrawal code is (an admin-issued per-user code?).
+- **Withdraw (3):** methods are Crypto and Bank transfer. Crypto: asset (Bitcoin, Ethereum), address, a "Has network?" option, amount, available balance and a **withdrawal code** field. Bank: free-text bank details, amount with currency, withdrawal code. Decided: the withdrawal code is a code the admin assigns to each user (a per-user field the admin sets and the user must enter to withdraw; built in sub-projects 2 and 3).
 - **Assets (3):** total balance with a hide toggle, a Crypto or Fiat percentage bar, a panel (your red box) for recent activity such as "your EURUSD trade ended with a profit of X" and other user events, and the table (asset, type, price, wallet balance with USD value, Deposit and Withdraw actions) with search and an All assets filter. Ledger `type`, `reason` and `reference` are the data source for the activity feed, together with trade results from sub-project 4.
 - **Admin console (2 and 9):** tabs Users, Payments, Verifications, Withdrawals, Experts, Trades, Signals, Card Requests, Cards, Subscriptions, Copy Trading, Investments, Stakings. Users table: user, ID (copyable), currency, last login, registered, verification, status, with search and a filter. User detail tabs: Profile, Payments, Trades, Verifications, Withdrawals, Signals, Subscriptions, Copy Trading, Investments, Stakings, with a side menu of Profile, Security, Actions, Balances, Referrals. Profile includes a photo upload. "Last login" needs login tracking, which does not exist yet.
 - **Trade (4):** Buy, Sell and Convert; trade type; amount with asset; leverage up to 100x; TP/SL with "Set with AI"; duration (for example 2 minutes); My trades All, Swaps, Auto with Open and Closed lists; admin can edit a trade; "Auto" trades from named bots such as CRYPTO PRO BOT. The chart is a TradingView-style widget.

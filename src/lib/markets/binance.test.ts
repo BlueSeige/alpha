@@ -43,10 +43,10 @@ describe("tickers", () => {
   it("reads the batch from the first host and drops malformed, zero, negative, huge and unnamed rows", async () => {
     const { fn, calls } = fakeFetch(() => json(ticker24hr));
     const feed = createBinanceFeed(fn);
-    const tickers = await feed.tickers(["BTCUSDT", "ETHUSDT", "BADUSDT"]);
+    const tickers = await feed.tickers(["BTCUSDT", "ETHUSDT", "BADUSDT", "NOPCTUSDT"]);
     expect(calls).toHaveLength(1);
     expect(calls[0].startsWith(`${BINANCE_HOSTS[0]}/api/v3/ticker/24hr?symbols=`)).toBe(true);
-    expect(decodeURIComponent(calls[0])).toContain('["BTCUSDT","ETHUSDT","BADUSDT"]');
+    expect(decodeURIComponent(calls[0])).toContain('["BTCUSDT","ETHUSDT","BADUSDT","NOPCTUSDT"]');
     expect([...tickers.keys()].sort()).toEqual(["BTCUSDT", "ETHUSDT", "NOPCTUSDT"]);
     expect(tickers.get("BTCUSDT")?.price.toFixed()).toBe("50000.01");
     expect(tickers.get("BTCUSDT")?.change24h?.toFixed()).toBe("1.25");
@@ -65,15 +65,101 @@ describe("tickers", () => {
     expect((await feed.tickers([])).size).toBe(0);
     expect(calls).toHaveLength(0);
     expect((await feed.tickers(["BTCUSDT"])).size).toBe(0);
+    expect(calls).toHaveLength(1);
   });
 
   it("falls back to the second host on a network error, a timeout, 451 or a 5xx", async () => {
-    for (const first of [new TypeError("fetch failed"), json({}, 451), json({}, 503), json({}, 429)]) {
+    for (const first of [
+      new TypeError("fetch failed"),
+      json({}, 451),
+      json({}, 503),
+      json({}, 429),
+      json({}, 403),
+      json({}, 401),
+      json({}, 404),
+      new Response("<html>maintenance</html>", { status: 200 }),
+    ]) {
       const { fn, calls } = fakeFetch((url) => (url.startsWith(BINANCE_HOSTS[0]) ? first : json(ticker24hr)));
       const tickers = await createBinanceFeed(fn).tickers(["BTCUSDT"]);
       expect(tickers.get("BTCUSDT")?.price.toFixed()).toBe("50000.01");
       expect(calls[1].startsWith(BINANCE_HOSTS[1])).toBe(true);
     }
+  });
+
+  it("tries the second host when the first answers 200 with a page that is not JSON", async () => {
+    const { fn, calls } = fakeFetch((url) => (url.startsWith(BINANCE_HOSTS[0]) ? new Response("<html>cdn</html>", { status: 200 }) : json(ticker24hr)));
+    const tickers = await createBinanceFeed(fn).tickers(["BTCUSDT"]);
+    expect(tickers.get("BTCUSDT")?.price.toFixed()).toBe("50000.01");
+    expect(calls).toHaveLength(2);
+    expect(calls[0].startsWith(BINANCE_HOSTS[0])).toBe(true);
+    expect(calls[1].startsWith(BINANCE_HOSTS[1])).toBe(true);
+  });
+
+  it("gives up on a host that never answers, tries the next one, and throws FeedError when both hang", async () => {
+    const calls: string[] = [];
+    const hangs = (answerFor: (url: string) => Response | null) =>
+      (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        calls.push(url);
+        const answer = answerFor(url);
+        if (answer) return answer;
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason ?? new Error("aborted")));
+        });
+      }) as typeof fetch;
+    const viaSecond = await createBinanceFeed(hangs((url) => (url.startsWith(BINANCE_HOSTS[0]) ? null : json(ticker24hr))), 20).tickers(["BTCUSDT"]);
+    expect(viaSecond.get("BTCUSDT")?.price.toFixed()).toBe("50000.01");
+    expect(calls.map((url) => url.startsWith(BINANCE_HOSTS[0]))).toEqual([true, false]);
+    await expect(createBinanceFeed(hangs(() => null), 20).tickers(["BTCUSDT"])).rejects.toThrow(FeedError);
+  });
+
+  it("splits a long list into batches of at most 100 symbols", async () => {
+    const symbols = Array.from({ length: 250 }, (_, i) => `A${String(i).padStart(3, "0")}USDT`);
+    const { fn, calls } = fakeFetch(() => json([]));
+    await createBinanceFeed(fn).tickers(symbols);
+    const sizes = calls.map((url) => (JSON.parse(new URL(url).searchParams.get("symbols") ?? "[]") as string[]).length);
+    expect(sizes).toEqual([100, 100, 50]);
+  });
+
+  it("keeps the symbols that answered when another one fails on both hosts, and treats an unknown one as absent", async () => {
+    const { fn } = fakeFetch((url) => {
+      if (url.includes("symbols=")) return json(invalidSymbol, 400);
+      if (url.includes("symbol=EURUSDT")) return json(tickerEur);
+      if (url.includes("symbol=FLAKYUSDT")) return json({}, 429);
+      return json(invalidSymbol, 400);
+    });
+    const tickers = await createBinanceFeed(fn).tickers(["EURUSDT", "FLAKYUSDT", "GBPUSDT"]);
+    expect([...tickers.keys()]).toEqual(["EURUSDT"]);
+  });
+
+  it("throws FeedError when the per-symbol retry gets nothing and at least one symbol failed", async () => {
+    const { fn } = fakeFetch((url) => (url.includes("symbols=") ? json(invalidSymbol, 400) : json({}, 429)));
+    await expect(createBinanceFeed(fn).tickers(["EURUSDT", "GBPUSDT"])).rejects.toThrow(FeedError);
+    const mixed = fakeFetch((url) => (url.includes("symbols=") ? json(invalidSymbol, 400) : url.includes("symbol=FLAKYUSDT") ? json({}, 429) : json(invalidSymbol, 400)));
+    await expect(createBinanceFeed(mixed.fn).tickers(["FLAKYUSDT", "GBPUSDT"])).rejects.toThrow(FeedError);
+  });
+
+  it("returns an empty map when every symbol is simply unknown", async () => {
+    const { fn } = fakeFetch(() => json(invalidSymbol, 400));
+    expect((await createBinanceFeed(fn).tickers(["GBPUSDT", "XYZUSDT"])).size).toBe(0);
+  });
+
+  it("asks at most 5 symbols at a time in the per-symbol retry", async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const fn = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("symbols=")) return json(invalidSymbol, 400);
+      inFlight++;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      inFlight--;
+      return json(invalidSymbol, 400);
+    }) as typeof fetch;
+    const symbols = Array.from({ length: 12 }, (_, i) => `B${String(i).padStart(2, "0")}USDT`);
+    await createBinanceFeed(fn).tickers(symbols);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(5);
   });
 
   it("throws FeedError when both hosts fail, or a host answers something that is not a list", async () => {
@@ -103,8 +189,28 @@ describe("candles", () => {
     expect(calls[0]).toContain("/api/v3/klines?symbol=BTCUSDT&interval=1m&startTime=1796637600000&endTime=1796637719999&limit=1000");
     expect(candles.map((candle) => candle.openTime)).toEqual([T0, T0 + 60_000]);
     expect(candles[1]).toMatchObject({ openTime: T0 + 60_000 });
+    expect(candles[0].open.toFixed()).toBe("50000");
+    expect(candles[0].close.toFixed()).toBe("50100");
+    expect(candles[1].open.toFixed()).toBe("50100");
+    expect(candles[1].close.toFixed()).toBe("50550");
     expect(candles[1].high.toFixed()).toBe("50600");
     expect(candles[1].low.toFixed()).toBe("50050");
+  });
+
+  it("asks for 1s candles with the 1s interval, an inclusive end one millisecond before the window end and the page limit", async () => {
+    const { fn, calls } = fakeFetch(() => json([[T0, "1", "2", "0.5", "1.5", "0", T0 + 999, "0", 0, "0", "0", "0"]]));
+    const candles = await createBinanceFeed(fn).candles("BTCUSDT", "1s", T0, T0 + 1_000);
+    expect(calls[0]).toContain(`/api/v3/klines?symbol=BTCUSDT&interval=1s&startTime=${T0}&endTime=${T0 + 999}&limit=1000`);
+    expect(candles).toHaveLength(1);
+  });
+
+  it("falls back to the second host for candles", async () => {
+    for (const first of [new TypeError("fetch failed"), json({}, 503), json({}, 403), new Response("<html>cdn</html>", { status: 200 })]) {
+      const { fn, calls } = fakeFetch((url) => (url.startsWith(BINANCE_HOSTS[0]) ? first : json(klines1m)));
+      const candles = await createBinanceFeed(fn).candles("BTCUSDT", "1m", T0, T0 + 120_000);
+      expect(candles).toHaveLength(2);
+      expect(calls[1].startsWith(BINANCE_HOSTS[1])).toBe(true);
+    }
   });
 
   it("pages through more than 1000 candles", async () => {
@@ -126,9 +232,18 @@ describe("candles", () => {
     await expect(createBinanceFeed(fakeFetch(() => json({})).fn).candles("BTCUSDT", "1s", T0, T0 + 1_000)).rejects.toThrow(FeedError);
   });
 
-  it("asks nothing for an empty window", async () => {
+  it("refuses an empty, reversed or non-finite window instead of answering with an empty list", async () => {
     const { fn, calls } = fakeFetch(() => json([]));
-    expect(await createBinanceFeed(fn).candles("BTCUSDT", "1s", T0, T0)).toEqual([]);
+    const feed = createBinanceFeed(fn);
+    for (const [start, end] of [[T0, T0], [T0 + 1_000, T0], [Number.NaN, T0], [T0, Number.NaN], [T0, Number.POSITIVE_INFINITY]]) {
+      await expect(feed.candles("BTCUSDT", "1s", start, end), `${start}..${end}`).rejects.toThrow(FeedError);
+    }
     expect(calls).toHaveLength(0);
+  });
+
+  it("returns an empty list when the feed has no candles in a valid window, after asking one host", async () => {
+    const { fn, calls } = fakeFetch(() => json([]));
+    expect(await createBinanceFeed(fn).candles("BTCUSDT", "1m", T0, T0 + 60_000)).toEqual([]);
+    expect(calls).toHaveLength(1);
   });
 });

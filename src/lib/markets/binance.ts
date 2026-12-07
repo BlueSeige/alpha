@@ -7,13 +7,15 @@ export const BINANCE_HOSTS = ["https://data-api.binance.vision", "https://api.bi
 
 const TIMEOUT_MS = 4_000;
 const PAGE_SIZE = 1000;
+/** Pages per candles() call, so at most 5000 candles: about 83 minutes of 1s candles or about 3.4 days of 1m candles. Callers choose windows to fit. */
 const MAX_PAGES = 5;
+/** Binance accepts many symbols in one ticker request; stay well inside its URL and weight limits. */
+const TICKER_BATCH = 100;
+const SINGLE_CONCURRENCY = 5;
 const SYMBOL = /^[A-Z0-9]{2,20}$/;
 const PRICE = /^\d+(\.\d+)?$/;
 const PERCENT = /^-?\d+(\.\d+)?$/;
 const MAX_PRICE = dec("1000000000000");
-/** Statuses that say "this host, not this request": try the other host. */
-const TRY_NEXT_HOST = new Set([403, 418, 429, 451]);
 
 /** A plain positive decimal below a trillion, or null. Zero, negatives, exponents and junk are not prices. */
 export function parseFeedPrice(raw: unknown): Prisma.Decimal | null {
@@ -28,18 +30,25 @@ export function parseFeedPercent(raw: unknown): Prisma.Decimal | null {
   return value.abs().lt(1_000_000) ? value : null;
 }
 
+/** `status` is 400 (Binance's own "bad request", a definitive answer) or 2xx with a JSON body. Everything else tries the next host. */
 type Answer = { status: number; body: unknown };
 
-async function getJson(fetchImpl: typeof fetch, path: string): Promise<Answer> {
+async function getJson(fetchImpl: typeof fetch, path: string, timeoutMs: number): Promise<Answer> {
   let lastProblem = "no host tried";
   for (const host of BINANCE_HOSTS) {
     try {
-      const response = await fetchImpl(`${host}${path}`, { signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
-      if (response.status >= 500 || TRY_NEXT_HOST.has(response.status)) {
+      const response = await fetchImpl(`${host}${path}`, { signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
+      if (response.status === 400) return { status: 400, body: await response.json().catch(() => null) };
+      if (!response.ok) {
         lastProblem = `${host} answered ${response.status}`;
         continue;
       }
-      const body: unknown = await response.json().catch(() => null);
+      // A 200 that is not JSON is a CDN or maintenance page: the other host may still answer properly.
+      const body: unknown = await response.json().catch(() => undefined);
+      if (body === undefined) {
+        lastProblem = `${host} answered something that is not JSON`;
+        continue;
+      }
       return { status: response.status, body };
     } catch (error) {
       lastProblem = `${host}: ${error instanceof Error ? error.message : String(error)}`;
@@ -73,28 +82,62 @@ function parseKlines(body: unknown): Candle[] {
   });
 }
 
-export function createBinanceFeed(fetchImpl: typeof fetch = fetch): PriceFeed {
+/** Runs `task` over `items` with at most `limit` in flight and collects every outcome, so one failure cannot discard the others. */
+async function settleLimited<T, R>(items: T[], limit: number, task: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+  const results = new Array<PromiseSettledResult<R>>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = (await Promise.allSettled([task(items[index])]))[0];
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+export function createBinanceFeed(fetchImpl: typeof fetch = fetch, timeoutMs: number = TIMEOUT_MS): PriceFeed {
   return {
     name: "binance",
 
     async tickers(symbols) {
       const wanted = [...new Set(symbols)].filter((symbol) => SYMBOL.test(symbol));
       if (wanted.length === 0) return new Map();
-      const batch = await getJson(fetchImpl, `/api/v3/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(wanted))}`);
-      if (batch.status === 200) return parseTickers(batch.body);
-      if (batch.status !== 400) throw new FeedError(`Ticker request failed (${batch.status})`);
-      // One unknown symbol fails the whole batch: ask one by one so the others still get a price.
-      const singles = await Promise.all(
-        wanted.map(async (symbol) => {
-          const one = await getJson(fetchImpl, `/api/v3/ticker/24hr?symbol=${symbol}`);
-          return one.status === 200 ? parseTickers([one.body]) : new Map<string, Ticker>();
-        }),
-      );
-      return new Map(singles.flatMap((map) => [...map]));
+      const chunks: string[][] = [];
+      for (let i = 0; i < wanted.length; i += TICKER_BATCH) chunks.push(wanted.slice(i, i + TICKER_BATCH));
+
+      const found = new Map<string, Ticker>();
+      let failures = 0;
+      const retry: string[] = [];
+      const batches = await settleLimited(chunks, SINGLE_CONCURRENCY, async (chunk) => {
+        const answer = await getJson(fetchImpl, `/api/v3/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(chunk))}`, timeoutMs);
+        return answer.status === 400 ? null : parseTickers(answer.body);
+      });
+      batches.forEach((outcome, index) => {
+        if (outcome.status === "rejected") failures++;
+        else if (outcome.value === null) retry.push(...chunks[index]);
+        else for (const [symbol, ticker] of outcome.value) found.set(symbol, ticker);
+      });
+
+      // One unknown symbol fails its whole batch: ask one by one so the others still get a price.
+      const singles = await settleLimited(retry, SINGLE_CONCURRENCY, async (symbol) => {
+        const answer = await getJson(fetchImpl, `/api/v3/ticker/24hr?symbol=${symbol}`, timeoutMs);
+        return answer.status === 400 ? new Map<string, Ticker>() : parseTickers([answer.body]);
+      });
+      for (const outcome of singles) {
+        if (outcome.status === "rejected") failures++;
+        else for (const [symbol, ticker] of outcome.value) found.set(symbol, ticker);
+      }
+
+      // Partial answers are fine (a missing symbol is "unknown"); an answer that could be nothing but failures is not.
+      if (failures > 0 && found.size === 0) throw new FeedError("Binance tickers could not be read");
+      return found;
     },
 
     async candles(symbol, interval: Interval, startMs, endMs) {
       if (!SYMBOL.test(symbol)) throw new FeedError("Invalid symbol");
+      // An empty list would read as "the price never moved": a bad window is an error, not "no candles".
+      if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs >= endMs) throw new FeedError("invalid candle window");
       const step = INTERVAL_MS[interval];
       const out: Candle[] = [];
       let from = startMs;
@@ -102,8 +145,9 @@ export function createBinanceFeed(fetchImpl: typeof fetch = fetch): PriceFeed {
         const answer = await getJson(
           fetchImpl,
           `/api/v3/klines?symbol=${symbol}&interval=${interval}&startTime=${from}&endTime=${endMs - 1}&limit=${PAGE_SIZE}`,
+          timeoutMs,
         );
-        if (answer.status !== 200) throw new FeedError(`Candle request failed (${answer.status})`);
+        if (answer.status === 400) throw new FeedError("Candle request refused (400)");
         const rows = parseKlines(answer.body);
         for (const candle of rows) if (candle.openTime >= startMs && candle.openTime + step <= endMs) out.push(candle);
         if (rows.length < PAGE_SIZE) return out;

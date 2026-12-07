@@ -22,6 +22,7 @@ export async function TradeView({ subject, mode, symbol, readOnly = false, simul
     const [trades, swaps] = await Promise.all([listMyTrades(prisma, subject.userId, mode), listSwaps(prisma, subject.userId, mode)]);
     return (
       <section className="space-y-6" data-subject={subject.userId}>
+        <RestrictionBanner userId={subject.userId} kind="TRADING_LOCKED" />
         <h1 className="text-xl font-semibold">Trades ({mode === "DEMO" ? "demo" : "real"} account)</h1>
         <div className="rounded-2xl bg-background p-5">
           <MyTrades open={trades.open} closed={trades.closed} swaps={swaps} live={null} readOnly />

@@ -18,7 +18,7 @@ describe("admin pages guard themselves", () => {
   const files = roots.flatMap(pages);
 
   it("finds the pages to check", () => {
-    expect(files.length).toBeGreaterThanOrEqual(10);
+    expect(files.length).toBeGreaterThanOrEqual(21);
   });
 
   it.each(files)("%s checks the admin role", (file) => {

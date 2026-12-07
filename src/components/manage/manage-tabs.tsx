@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-export type PendingCounts = { deposits: number; withdrawals: number };
+export type PendingCounts = { deposits: number; withdrawals: number; openTrades: number };
 
 export function ManageTabs({ counts, simulation }: { counts: PendingCounts; simulation: boolean }) {
   const pathname = usePathname();
@@ -12,6 +12,7 @@ export function ManageTabs({ counts, simulation }: { counts: PendingCounts; simu
     { label: "Users", href: "/manage/users", count: 0, id: "users" },
     { label: "Payments", href: "/manage/payments", count: counts.deposits, id: "payments" },
     { label: "Withdrawals", href: "/manage/withdrawals", count: counts.withdrawals, id: "withdrawals" },
+    { label: "Trades", href: "/manage/trades", count: counts.openTrades, id: "trades" },
     { label: "Wallets", href: "/manage/wallets", count: 0, id: "wallets" },
     { label: "Bank details", href: "/manage/bank-details", count: 0, id: "bank-details" },
     ...(simulation ? [{ label: "Prices", href: "/manage/prices", count: 0, id: "prices" }] : []),

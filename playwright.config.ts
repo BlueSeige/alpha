@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./e2e",
+  // The simulation suite needs a server with SIMULATION_MODE=true: pnpm e2e:sim.
+  testIgnore: /simulation.spec.ts$/,
   globalSetup: "./e2e/global-setup.ts",
   fullyParallel: false,
   workers: 1,
@@ -29,6 +31,7 @@ export default defineConfig({
     url: "http://localhost:3000/login",
     reuseExistingServer: true,
     timeout: 180_000,
-    env: { SIMULATION_MODE: "false" },
+    // Deterministic prices: no e2e test touches the network. A server you started yourself must have PRICE_FEED=stub too.
+    env: { PRICE_FEED: "stub", SIMULATION_MODE: "false" },
   },
 });

@@ -168,36 +168,64 @@ export async function settleTrade(db: PrismaClient, feed: PriceFeed, tradeId: st
   return settleWith(db, trade, decision);
 }
 
-/** Every open trade that may have closed: expired ones and ones with a take-profit or stop-loss. Used by the cron and the lazy hooks. */
+/** How long past expiry a trade may stay unsettleable before the sweep complains (once per sweep, with a count only). */
+const STUCK_AFTER_MS = 3_600_000;
+const SWEEP_LIMIT = 100;
+const SWEEP_POOL = 500;
+const LAZY_LIMIT = 25;
+const LAZY_POOL = 100;
+
+/** Fisher-Yates. `random` returns a number in [0, 1); injectable so tests are deterministic. */
+export function shuffled<T>(items: readonly T[], random: () => number = Math.random): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor(random() * (i + 1)));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/**
+ * Every open trade that may have closed: expired ones and ones with a take-profit or stop-loss. Used by the cron and the lazy hooks.
+ * A trade that cannot be settled (no candles, a delisted pair) must not starve the rest, so the sweep takes a larger pool of due
+ * trades, shuffles it and settles the first `limit`: stuck trades use only a fraction of each sweep.
+ */
 export async function settleDue(
   db: PrismaClient,
   feed: PriceFeed,
-  options: { userId?: string; now?: Date; limit?: number } = {},
+  options: { userId?: string; now?: Date; limit?: number; pool?: number; random?: () => number } = {},
 ): Promise<{ checked: number; closed: number; pending: number }> {
   const now = options.now ?? new Date();
-  const trades = await db.trade.findMany({
+  const limit = options.limit ?? SWEEP_LIMIT;
+  const candidates = await db.trade.findMany({
     where: {
       status: "OPEN",
       ...(options.userId ? { userId: options.userId } : {}),
       OR: [{ expiresAt: { lte: now } }, { takeProfit: { not: null } }, { stopLoss: { not: null } }],
     },
     orderBy: { expiresAt: "asc" },
-    take: options.limit ?? 100,
-    select: { id: true },
+    take: Math.max(options.pool ?? SWEEP_POOL, limit),
+    select: { id: true, expiresAt: true },
   });
+  const batch = shuffled(candidates, options.random).slice(0, limit);
   let closed = 0;
   let pending = 0;
-  for (const { id } of trades) {
+  let stuck = 0;
+  for (const { id, expiresAt } of batch) {
     try {
       const result = await settleTrade(db, feed, id, now);
       if (result === "closed") closed += 1;
-      else if (result === "wait" || result === "unavailable") pending += 1;
+      else if (result === "wait" || result === "unavailable") {
+        pending += 1;
+        if (result === "unavailable" && now.getTime() - expiresAt.getTime() > STUCK_AFTER_MS) stuck += 1;
+      }
     } catch (error) {
       pending += 1;
       console.error(`[trades] settlement of ${id} failed`, error);
     }
   }
-  return { checked: trades.length, closed, pending };
+  if (stuck > 0) console.warn(`[trades] ${stuck} trade(s) expired more than an hour ago still cannot be settled`);
+  return { checked: batch.length, closed, pending };
 }
 
 const lastLazyRun = new Map<string, number>();
@@ -209,7 +237,7 @@ export async function settleUserLazily(db: PrismaClient, feed: PriceFeed, userId
   if (lastLazyRun.size > 10_000) lastLazyRun.clear();
   lastLazyRun.set(userId, now.getTime());
   try {
-    await settleDue(db, feed, { userId, now, limit: 25 });
+    await settleDue(db, feed, { userId, now, limit: LAZY_LIMIT, pool: LAZY_POOL });
   } catch (error) {
     console.error("[trades] lazy settlement failed", error);
   }

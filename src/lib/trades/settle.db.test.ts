@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { restrictUser } from "@/lib/admin/restrictions";
 import { NotFoundError } from "@/lib/ledger/errors";
 import { reconcile } from "@/lib/ledger/reconcile";
@@ -265,7 +265,10 @@ describe("candle windows and stale history", () => {
       await settleDue(db, strict, { now: at(seconds) });
     }
     expect(windows.length).toBeGreaterThan(5);
-    for (const window of windows) expect(window.start).toBeLessThan(window.end);
+    for (const window of windows) {
+      expect(window.start).toBeLessThan(window.end);
+      expect(Math.ceil((window.end - window.start) / INTERVAL_MS[window.interval])).toBeLessThanOrEqual(5000);
+    }
     expect((await reload(day.id)).status).toBe("OPEN");
     expect((await reload(short.id)).status).toBe("OPEN");
     expect(await usd("LOCKED")).toBe("200");
@@ -285,5 +288,64 @@ describe("candle windows and stale history", () => {
     feed.candle("BTCUSDT", "1m", T0 + 60_000, "50700", "50800", "50600", "50750"); // the minute before expiry
     expect(await settleTrade(db, feed, trade.id, at(130))).toBe("closed");
     expect((await reload(trade.id)).exitPrice?.toFixed()).toBe("50750");
+  });
+});
+
+describe("an expired trade with a stop-loss", () => {
+  it("stays open with its stake locked while the candle history is down, never settled at expiry", async () => {
+    const trade = await openBuy({ stopLoss: "49000" });
+    feed.failCandles = true;
+    expect(await settleTrade(db, feed, trade.id, at(130))).toBe("unavailable");
+    expect(await settleDue(db, feed, { now: at(130) })).toEqual({ checked: 1, closed: 0, pending: 1 });
+    expect((await reload(trade.id)).status).toBe("OPEN");
+    expect(await usd("LOCKED")).toBe("100");
+    expect(await closeLegs(trade.id)).toHaveLength(0);
+  });
+});
+
+/** A small seeded generator, so a "random" sweep order is the same on every run. */
+function seeded(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+describe("a sweep cannot be starved by trades that never settle", () => {
+  it("reaches a settleable trade behind 120 older unsettleable ones, and warns once per sweep with a count", async () => {
+    const ghost = await db.instrument.create({ data: { symbol: "GHOST", name: "Ghost", category: "CRYPTO", feedSymbol: null } });
+    const stuckUser = await createUser();
+    await db.trade.createMany({
+      data: Array.from({ length: 120 }, (_, i) => ({
+        reference: `STUCK-${i}`, userId: stuckUser.user.id, accountId: stuckUser.accountIds.DEMO, instrumentId: ghost.id, direction: "BUY" as const, stake: "1", leverage: 5,
+        durationSeconds: 120, entryPrice: "1", openedAt: at(-10), expiresAt: at(110), idempotencyKey: `stuck-${i}`,
+      })),
+    });
+    const good = await openBuy(); // expires after all the stuck ones, so it is last in due order
+    feed.candle("BTCUSDT", "1s", T0 + 120_000, "51000");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const random = seeded(7);
+      const now = at(7_200); // all of them expired more than an hour ago
+      let sweeps = 0;
+      let first: { checked: number } | null = null;
+      while ((await reload(good.id)).status === "OPEN" && sweeps < 6) {
+        const result = await settleDue(db, feed, { now, random });
+        first ??= result;
+        sweeps += 1;
+      }
+      expect((await reload(good.id)).status).toBe("CLOSED");
+      expect(first?.checked).toBe(100);
+      const warnings = warn.mock.calls.filter(([message]) => String(message).includes("still cannot be settled"));
+      expect(warnings).toHaveLength(sweeps);
+      expect(String(warnings[0][0])).toMatch(/^\[trades\] \d+ trade\(s\)/);
+    } finally {
+      warn.mockRestore();
+    }
+    expect(await db.trade.count({ where: { status: "OPEN" } })).toBe(120);
+    expect(await reconcile(db, demo)).toEqual([]);
   });
 });

@@ -34,6 +34,7 @@ const make = (extra: TradeExtra = {}) => {
 };
 const closed: TradeExtra = { status: "CLOSED", closeReason: "USER", exitPrice: "50100", pnl: "1", closedAt: new Date() };
 const adminResult: TradeExtra = { status: "CLOSED", closeReason: "ADMIN_RESULT", pnl: "5", closedAt: new Date(), closedBy: "admin", simulated: true };
+const adminPrice: TradeExtra = { status: "CLOSED", closeReason: "ADMIN_PRICE", exitPrice: "50100", pnl: "1", closedAt: new Date(), closedBy: "admin", simulated: true };
 
 // Each row provokes exactly one CHECK constraint; the name is asserted so a different violation cannot pass for it.
 const violations: [title: string, extra: TradeExtra, constraint: string][] = [
@@ -60,6 +61,10 @@ const violations: [title: string, extra: TradeExtra, constraint: string][] = [
   ["a simulated trade that is not an admin result", { ...closed, simulated: true }, "Trade_simulated_only_admin_result"],
   ["an admin result without an actor", { ...adminResult, closedBy: null }, "Trade_admin_close_has_actor"],
   ["an admin live close without an actor", { ...closed, closeReason: "ADMIN_LIVE", closedBy: null }, "Trade_admin_close_has_actor"],
+  ["an admin price close that is not marked simulated", { ...adminPrice, simulated: false }, "Trade_simulated_only_admin_result"],
+  ["an admin live close marked simulated", { ...closed, closeReason: "ADMIN_LIVE", closedBy: "admin", simulated: true }, "Trade_simulated_only_admin_result"],
+  ["an admin price close without an actor", { ...adminPrice, closedBy: null }, "Trade_admin_close_has_actor"],
+  ["an admin price close without an exit price", { ...adminPrice, exitPrice: null }, "Trade_exit_price"],
 ];
 
 describe("Trade constraints", () => {
@@ -84,6 +89,10 @@ describe("Trade constraints", () => {
     expect(await make(adminResult)).toMatchObject({ simulated: true, exitPrice: null });
   });
 
+  it("accepts an admin price close", async () => {
+    expect(await make(adminPrice)).toMatchObject({ simulated: true, closeReason: "ADMIN_PRICE", closedBy: "admin" });
+  });
+
   it("moves from OPEN to CLOSED once and is never changed after", async () => {
     const t = await make();
     await db.trade.update({ where: { id: t.id }, data: { status: "CLOSED", closeReason: "USER", exitPrice: "50100", pnl: "1", closedAt: new Date() } });
@@ -102,6 +111,32 @@ describe("Trade constraints", () => {
     await make({ reference: "TRD-SAME", idempotencyKey: "a" });
     await expect(make({ reference: "TRD-SAME", idempotencyKey: "b" })).rejects.toThrow(/Trade_reference_key/);
     await expect(make({ reference: "TRD-OTHER", idempotencyKey: "a" })).rejects.toThrow(/Trade_idempotencyKey_key/);
+  });
+});
+
+describe("InstrumentPriceChange", () => {
+  const change = (extra: Partial<Prisma.InstrumentPriceChangeUncheckedCreateInput> = {}) =>
+    db.instrumentPriceChange.create({ data: { instrumentId, oldPrice: "50000", newPrice: "51000", source: "ADMIN", actorId: "admin", reason: "demo", ...extra } });
+
+  it("accepts a change, and a first price with no old one", async () => {
+    await change();
+    await change({ oldPrice: null });
+    expect(await db.instrumentPriceChange.count()).toBe(2);
+  });
+
+  it.each([
+    ["a zero new price", { newPrice: "0" }, "InstrumentPriceChange_new_positive"],
+    ["a negative old price", { oldPrice: "-1" }, "InstrumentPriceChange_old_positive"],
+    ["an unchanged price", { oldPrice: "51000", newPrice: "51000" }, "InstrumentPriceChange_changed"],
+    ["a blank reason", { reason: "   " }, "InstrumentPriceChange_reason_present"],
+  ] as const)("refuses %s (%s)", async (_title, extra, constraint) => {
+    await expect(change(extra)).rejects.toThrow(new RegExp(`violates check constraint "${constraint}"`));
+  });
+
+  it("refuses UPDATE and DELETE", async () => {
+    const row = await change();
+    await expect(db.instrumentPriceChange.update({ where: { id: row.id }, data: { reason: "x" } })).rejects.toThrow(/is not allowed: the table is append-only/);
+    await expect(db.instrumentPriceChange.delete({ where: { id: row.id } })).rejects.toThrow(/is not allowed: the table is append-only/);
   });
 });
 

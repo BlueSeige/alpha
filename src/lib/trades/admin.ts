@@ -5,7 +5,7 @@ import { requireReason } from "@/lib/ledger/admin";
 import { dec } from "@/lib/ledger/decimal";
 import { NotFoundError, ValidationError } from "@/lib/ledger/errors";
 import { assertAdmin } from "@/lib/ledger/guard";
-import { isFresh, refreshQuotes } from "@/lib/markets/prices";
+import { isUsable, refreshQuotes } from "@/lib/markets/prices";
 import type { PriceFeed } from "@/lib/markets/types";
 import { ALREADY_CLOSED, RESULT_DEMO_ONLY } from "@/lib/trades/labels";
 import { computePnl, parseResult } from "@/lib/trades/math";
@@ -125,7 +125,7 @@ const include = {
 
 function toRow(row: Prisma.TradeGetPayload<{ include: typeof include }>, now: Date): QueueTrade {
   const price = row.instrument.price;
-  const live = row.status === "OPEN" && price && isFresh(row.instrument.priceUpdatedAt, now)
+  const live = row.status === "OPEN" && price && isUsable(row.instrument.priceUpdatedAt, now)
     ? computePnl({ stake: row.stake, leverage: row.leverage, direction: row.direction, entry: row.entryPrice, exit: price }).toFixed()
     : null;
   return {

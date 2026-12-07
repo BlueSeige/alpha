@@ -9,6 +9,8 @@ import { FeedError, INTERVAL_MS, type Candle, type Interval, type PriceFeed } fr
 import { firstTouch, priceAt, scanWindows } from "@/lib/trades/candles";
 import { ALREADY_CLOSED, CLOSE_REASON_LABEL } from "@/lib/trades/labels";
 import { computePnl } from "@/lib/trades/math";
+import { resolveSimulatedClose } from "@/lib/trades/simulation";
+import { isSimulation } from "@/lib/simulation";
 
 type Tx = Prisma.TransactionClient;
 export type TradeWithInstrument = Trade & { instrument: Instrument };
@@ -112,6 +114,7 @@ async function expiryPrice(feed: PriceFeed, instrument: Instrument, expiresMs: n
  * the grace period has passed) the price at the expiry moment. Reads candles only for trades that can have closed.
  */
 export async function resolveSystemClose(feed: PriceFeed, trade: TradeWithInstrument, now: Date): Promise<SystemDecision> {
+  if (isSimulation()) return resolveSimulatedClose(trade, now);
   const expiresMs = trade.expiresAt.getTime();
   const nowMs = now.getTime();
   const expired = nowMs >= expiresMs;

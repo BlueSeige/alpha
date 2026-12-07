@@ -25,6 +25,7 @@ export const CLOSE_REASON_LABEL: Record<TradeCloseReason, string> = {
   USER: "Closed by you",
   ADMIN_LIVE: "Closed by admin",
   ADMIN_RESULT: "Simulated result",
+  ADMIN_PRICE: "Closed by admin at a set price",
 };
 
 export const CATEGORY_LABEL: Record<InstrumentCategory, string> = { CRYPTO: "Crypto", STOCK: "Stock", FOREX: "Forex", COMMODITY: "Commodities" };

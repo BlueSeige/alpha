@@ -10,7 +10,7 @@ export type Ticker = { price: Prisma.Decimal; change24h: Prisma.Decimal | null }
 export type Candle = { openTime: number; open: Prisma.Decimal; high: Prisma.Decimal; low: Prisma.Decimal; close: Prisma.Decimal };
 
 export interface PriceFeed {
-  readonly name: "binance" | "stub" | "test";
+  readonly name: "binance" | "stub" | "test" | "simulation";
   /** Tickers by feed symbol. A symbol the feed does not know is absent. Throws FeedError when the feed cannot be read at all. */
   tickers(symbols: string[]): Promise<Map<string, Ticker>>;
   /** Every candle whose open time is in [startMs, endMs) and which has closed by endMs, oldest first. Throws FeedError when unreadable. */

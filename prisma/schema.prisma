@@ -351,6 +351,12 @@ enum TradeCloseReason {
   USER
   ADMIN_LIVE
   ADMIN_RESULT
+  ADMIN_PRICE
+}
+
+enum PriceChangeSource {
+  ADMIN
+  LOAD
 }
 
 model Instrument {
@@ -370,8 +376,24 @@ model Instrument {
   asset          Asset?             @relation(fields: [assetId], references: [id], onDelete: Restrict)
   watchers       Watchlist[]
   trades         Trade[]
+  priceChanges   InstrumentPriceChange[]
 
   @@index([category, sortOrder])
+}
+
+/// Append-only history of admin-set (Simulation mode) instrument prices.
+model InstrumentPriceChange {
+  id           String            @id @default(cuid())
+  instrumentId String
+  oldPrice     Decimal?          @db.Decimal(38, 18)
+  newPrice     Decimal           @db.Decimal(38, 18)
+  source       PriceChangeSource
+  actorId      String
+  reason       String
+  createdAt    DateTime          @default(now())
+  instrument   Instrument        @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+
+  @@index([instrumentId, createdAt(sort: Desc)])
 }
 
 model Watchlist {

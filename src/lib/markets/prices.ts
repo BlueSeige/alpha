@@ -4,6 +4,7 @@ import { NotFoundError, ValidationError } from "@/lib/ledger/errors";
 import type { Db } from "@/lib/ledger/types";
 import { PriceUnavailableError } from "@/lib/markets/errors";
 import { FeedError, type Candle, type Interval, type PriceFeed, type Ticker } from "@/lib/markets/types";
+import { isSimulation } from "@/lib/simulation";
 
 /** A fill needs a price read at most this long ago. */
 export const FILL_MAX_AGE_MS = 15_000;
@@ -32,6 +33,14 @@ export function isFresh(at: Date | null, now: Date, maxAgeMs: number = FILL_MAX_
   return age <= maxAgeMs && age >= -5_000; // a little clock skew between server instances is tolerated
 }
 
+/**
+ * Whether a stored price may be shown and used for a fill. Live: it was read at most FILL_MAX_AGE_MS ago. Simulation mode: an
+ * admin price does not tick, so any stored price is usable; only a missing one is not.
+ */
+export function isUsable(at: Date | null, now: Date): boolean {
+  return isSimulation() ? at !== null : isFresh(at, now);
+}
+
 /** The instrument's price in USD. A feed quoted as units per USD is inverted, and so is its 24-hour change. */
 export function toInstrumentQuote(ticker: Ticker, invert: boolean): Ticker {
   if (!invert) return ticker;
@@ -47,6 +56,7 @@ export function toInstrumentQuote(ticker: Ticker, invert: boolean): Ticker {
  * prices stay, and go stale after FILL_MAX_AGE_MS.
  */
 export async function refreshQuotes(db: Db, feed: PriceFeed, now: Date = new Date()): Promise<boolean> {
+  if (isSimulation()) return true; // admin prices never come from the feed
   const instruments = await db.instrument.findMany({ where: { feedSymbol: { not: null } }, select: { id: true, feedSymbol: true, invert: true } });
   if (instruments.length === 0) return true;
   const entry = cachedTickers(feed, instruments.map((instrument) => instrument.feedSymbol as string), now.getTime());
@@ -95,10 +105,10 @@ async function persistQuotes(
     WHERE i."assetId" = a."id" AND i."feedSymbol" IS NOT NULL AND i."price" IS NOT NULL AND i."priceUpdatedAt" = ${readAt}`;
 }
 
-/** The stored price, if it was read at most FILL_MAX_AGE_MS before `now`. Otherwise "Price unavailable". */
+/** The stored price, if it was read at most FILL_MAX_AGE_MS before `now` (any age in Simulation mode). Otherwise "Price unavailable". */
 export async function freshInstrumentPrice(db: Db, instrumentId: string, now: Date): Promise<Prisma.Decimal> {
   const instrument = await db.instrument.findUnique({ where: { id: instrumentId } });
-  if (!instrument || !instrument.price || !isFresh(instrument.priceUpdatedAt, now)) throw new PriceUnavailableError();
+  if (!instrument || !instrument.price || !isUsable(instrument.priceUpdatedAt, now)) throw new PriceUnavailableError();
   return dec(instrument.price);
 }
 

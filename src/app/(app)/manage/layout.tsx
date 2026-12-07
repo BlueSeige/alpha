@@ -1,6 +1,7 @@
 import { ManageTabs } from "@/components/manage/manage-tabs";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
+import { isSimulation } from "@/lib/simulation";
 import { pendingCounts } from "@/lib/transfers/queue";
 
 export default async function ManageLayout({ children }: { children: React.ReactNode }) {
@@ -12,7 +13,7 @@ export default async function ManageLayout({ children }: { children: React.React
   });
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <ManageTabs counts={counts} />
+      <ManageTabs counts={counts} simulation={isSimulation()} />
       {children}
     </div>
   );

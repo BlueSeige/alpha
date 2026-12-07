@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 export type PendingCounts = { deposits: number; withdrawals: number };
 
-export function ManageTabs({ counts }: { counts: PendingCounts }) {
+export function ManageTabs({ counts, simulation }: { counts: PendingCounts; simulation: boolean }) {
   const pathname = usePathname();
   const tabs = [
     { label: "Users", href: "/manage/users", count: 0, id: "users" },
@@ -14,6 +14,7 @@ export function ManageTabs({ counts }: { counts: PendingCounts }) {
     { label: "Withdrawals", href: "/manage/withdrawals", count: counts.withdrawals, id: "withdrawals" },
     { label: "Wallets", href: "/manage/wallets", count: 0, id: "wallets" },
     { label: "Bank details", href: "/manage/bank-details", count: 0, id: "bank-details" },
+    ...(simulation ? [{ label: "Prices", href: "/manage/prices", count: 0, id: "prices" }] : []),
     { label: "Audit", href: "/manage/audit", count: 0, id: "audit" },
   ];
   return (

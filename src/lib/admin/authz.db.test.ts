@@ -10,8 +10,10 @@ import { NotAdminError } from "@/lib/ledger/errors";
 import { listBankDetails, saveBankDetail } from "@/lib/transfers/bank-details";
 import { approveWithdrawal, confirmDeposit, declineDeposit, declineWithdrawal } from "@/lib/transfers/decide";
 import { listQueue, pendingCounts } from "@/lib/transfers/queue";
+import { closeTradeAtLivePrice, closeTradeWithResult, listTradeQueue, openTradeCount } from "@/lib/trades/admin";
 import { setDepositAddress } from "@/lib/wallets/deposit-address";
 import { db, resetDb } from "@/test/db";
+import { createFakeFeed } from "@/test/fake-feed";
 import { createUser, seedTestAssets } from "@/test/fixtures";
 
 let target: string;
@@ -47,6 +49,10 @@ it("refuses a normal user and an unknown actor on every admin function and write
     declineWithdrawal: () => declineWithdrawal(db, { actorId, transferId: "t", reason: "x" }),
     listQueue: () => listQueue(db, actorId, "DEPOSIT"),
     pendingCounts: () => pendingCounts(db, actorId),
+    closeTradeAtLivePrice: () => closeTradeAtLivePrice(db, createFakeFeed(), { actorId, tradeId: "t" }),
+    closeTradeWithResult: () => closeTradeWithResult(db, { actorId, tradeId: "t", pnl: "1", reason: "x" }),
+    listTradeQueue: () => listTradeQueue(db, actorId),
+    openTradeCount: () => openTradeCount(db, actorId),
     sendNotification: () => sendNotification(db, { actorId, userId: target, title: "t", body: "b", popup: true }),
     sendUserEmail: () => sendUserEmail(db, { actorId, userId: target, subject: "s", body: "b" }, async () => {}),
     sendPasswordReset: () => sendPasswordReset(db, { actorId, userId: target }, async () => {}),
@@ -63,5 +69,6 @@ it("refuses a normal user and an unknown actor on every admin function and write
   expect(await db.userRestriction.count()).toBe(0);
   expect(await db.depositAddress.count()).toBe(0);
   expect(await db.bankDetail.count()).toBe(0);
+  expect(await db.trade.count()).toBe(0);
   expect((await db.user.findUniqueOrThrow({ where: { id: target } })).email).toContain("@example.com");
 });

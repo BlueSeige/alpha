@@ -253,7 +253,12 @@ export async function closeAtLive(
   db: PrismaClient,
   feed: PriceFeed,
   trade: TradeWithInstrument,
-  options: { reason: "USER" | "ADMIN_LIVE"; actorId: string; now: Date; after?: (tx: Tx, closed: Trade) => Promise<void> },
+  options: {
+    reason: "USER" | "ADMIN_LIVE";
+    actorId: string;
+    now: Date;
+    after?: (tx: Tx, closed: Trade, info: { expiryPriceUnavailable: boolean }) => Promise<void>;
+  },
 ): Promise<Trade> {
   if (trade.status !== "OPEN") throw new ValidationError(ALREADY_CLOSED);
   const decision = await resolveSystemClose(feed, trade, options.now);
@@ -262,7 +267,13 @@ export async function closeAtLive(
     throw new ValidationError(result === "closed" ? `This trade had already closed (${CLOSE_REASON_LABEL[decision.reason]})` : ALREADY_CLOSED);
   }
   if (decision.kind === "wait") throw new ValidationError("This trade has expired and is being settled. Refresh in a moment");
-  if (decision.kind === "unavailable") throw new PriceUnavailableError();
+  // An expired trade whose expiry price can never be found would keep its stake locked for ever. Only an administrator may close
+  // it at the live price instead (never the owner), and only when the instrument has a feed to give that price.
+  const expiryPriceUnavailable = decision.kind === "unavailable";
+  if (expiryPriceUnavailable) {
+    const expired = options.now.getTime() >= trade.expiresAt.getTime();
+    if (options.reason !== "ADMIN_LIVE" || !expired || !trade.instrument.feedSymbol) throw new PriceUnavailableError();
+  }
 
   await refreshQuotes(db, feed, options.now);
   const price = await freshInstrumentPrice(db, trade.instrumentId, options.now);
@@ -272,7 +283,7 @@ export async function closeAtLive(
       reason: options.reason, exitPrice: price, pnl, at: options.now,
       closedBy: options.reason === "ADMIN_LIVE" ? options.actorId : null, actorId: options.actorId, simulated: false,
     });
-    if (options.after) await options.after(tx, closed);
+    if (options.after) await options.after(tx, closed, { expiryPriceUnavailable });
     return closed;
   }, TX);
 }

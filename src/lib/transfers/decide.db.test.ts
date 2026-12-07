@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { liftRestriction, restrictUser } from "@/lib/admin/restrictions";
 import { adminCredit } from "@/lib/ledger/admin";
 import { NotFoundError, ValidationError } from "@/lib/ledger/errors";
 import { loadAccountSummary } from "@/lib/summary";
@@ -78,6 +79,8 @@ describe("confirmDeposit", () => {
     await adminCredit(db, { actorId: admin, accountId: realAccount, symbol: "USD", amount: "100", reason: "x" });
     const w = await withdrawal();
     await expect(confirmDeposit(db, { actorId: admin, transferId: w.id, receivedAmount: "1" })).rejects.toThrow("That is not a deposit");
+    await expect(declineDeposit(db, { actorId: admin, transferId: w.id, reason: "x" })).rejects.toThrow("That is not a deposit");
+    expect(await statusOf(w.id)).toBe("PENDING");
     await expect(confirmDeposit(db, { actorId: admin, transferId: "nope", receivedAmount: "1" })).rejects.toThrow(NotFoundError);
   });
 });
@@ -107,6 +110,52 @@ describe("approveWithdrawal", () => {
     expect(entry.amount.toFixed()).toBe("-60");
     expect((await db.notification.findFirstOrThrow({ where: { userId } })).title).toBe("Withdrawal approved");
     expect((await loadAccountSummary(db, userId)).totalWithdrawals).toBe(60);
+  });
+
+  it("refuses a deposit id", async () => {
+    const t = await deposit();
+    await expect(approveWithdrawal(db, { actorId: admin, transferId: t.id })).rejects.toThrow("That is not a withdrawal");
+    await expect(declineWithdrawal(db, { actorId: admin, transferId: t.id, reason: "x" })).rejects.toThrow("That is not a withdrawal");
+    expect(await statusOf(t.id)).toBe("PENDING");
+  });
+
+  it("a second, sequential approval fails and only one WITHDRAWAL entry exists", async () => {
+    await adminCredit(db, { actorId: admin, accountId: realAccount, symbol: "USD", amount: "100", reason: "x" });
+    const w = await withdrawal("60");
+    await approveWithdrawal(db, { actorId: admin, transferId: w.id });
+    await expect(approveWithdrawal(db, { actorId: admin, transferId: w.id })).rejects.toThrow("This transfer has already been decided");
+    expect(await db.ledgerEntry.count({ where: { type: "WITHDRAWAL" } })).toBe(1);
+    expect(await balance("USD", "AVAILABLE")).toBe("40");
+  });
+
+  it.each([
+    ["withdrawals are locked after the request", "WITHDRAWALS_LOCKED", /Withdrawals are locked: chargeback review\. Decline it, or lift the restriction first/],
+    ["the user is suspended after the request", "SUSPENDED", /Your account is suspended: chargeback review\. Decline it, or lift the restriction first/],
+  ] as const)("is refused when %s, changing nothing; declining still works", async (_label, kind, message) => {
+    await adminCredit(db, { actorId: admin, accountId: realAccount, symbol: "USD", amount: "100", reason: "x" });
+    const w = await withdrawal("60");
+    await restrictUser(db, { actorId: admin, userId, kind, reason: "chargeback review" });
+    const before = await db.ledgerEntry.count();
+    await expect(approveWithdrawal(db, { actorId: admin, transferId: w.id })).rejects.toThrow(message);
+    expect(await statusOf(w.id)).toBe("PENDING");
+    expect(await balance("USD", "AVAILABLE")).toBe("40");
+    expect(await balance("USD", "LOCKED")).toBe("60");
+    expect(await db.ledgerEntry.count()).toBe(before);
+    expect(await db.auditLog.count({ where: { action: "transfer.withdrawal_approve" } })).toBe(0);
+    await declineWithdrawal(db, { actorId: admin, transferId: w.id, reason: "restricted account" });
+    expect(await statusOf(w.id)).toBe("DECLINED");
+    expect(await balance("USD", "AVAILABLE")).toBe("100");
+    expect(await balance("USD", "LOCKED")).toBe("0");
+  });
+
+  it("can be approved once the restriction is lifted", async () => {
+    await adminCredit(db, { actorId: admin, accountId: realAccount, symbol: "USD", amount: "100", reason: "x" });
+    const w = await withdrawal("60");
+    await restrictUser(db, { actorId: admin, userId, kind: "WITHDRAWALS_LOCKED", reason: "review" });
+    await expect(approveWithdrawal(db, { actorId: admin, transferId: w.id })).rejects.toThrow("Withdrawals are locked");
+    await liftRestriction(db, { actorId: admin, userId, kind: "WITHDRAWALS_LOCKED", reason: "cleared" });
+    await approveWithdrawal(db, { actorId: admin, transferId: w.id });
+    expect(await statusOf(w.id)).toBe("COMPLETED");
   });
 });
 

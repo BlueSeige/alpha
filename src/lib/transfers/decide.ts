@@ -1,5 +1,7 @@
 import type { Asset, Prisma, PrismaClient, Transfer } from "@/generated/prisma/client";
 import type { TransferKind } from "@/generated/prisma/enums";
+import { RestrictedError } from "@/lib/admin/errors";
+import { assertCanWithdraw } from "@/lib/admin/restrictions";
 import { getAccountId } from "@/lib/accounts";
 import { writeAudit } from "@/lib/audit";
 import { requireReason } from "@/lib/ledger/admin";
@@ -45,6 +47,7 @@ export async function confirmDeposit(
   await assertAdmin(db, input.actorId);
   return db.$transaction(async (tx) => {
     const transfer = await load(tx, input.transferId, "DEPOSIT");
+    // Deliberately enforces the maximum but not the $10 minimum: credit what actually arrived, even if it is less than claimed.
     const received = parseAmount(requirePositive(input.receivedAmount), transfer.asset.scale);
     const usd = usdValueOf(received, transfer.asset.priceUsd);
     if (usd.gt(LIMITS.maxDepositUsd)) throw new ValidationError("That is above the maximum deposit of $500,000.00");
@@ -92,6 +95,13 @@ export async function approveWithdrawal(db: PrismaClient, input: { actorId: stri
   await assertAdmin(db, input.actorId);
   return db.$transaction(async (tx) => {
     const transfer = await load(tx, input.transferId, "WITHDRAWAL");
+    // The restrictions were checked when the user asked; an admin may have suspended or locked them since. Declining stays allowed.
+    try {
+      await assertCanWithdraw(tx, transfer.userId);
+    } catch (error) {
+      if (error instanceof RestrictedError) throw new ValidationError(`${error.message}. Decline it, or lift the restriction first`);
+      throw error;
+    }
     await claim(tx, transfer, input.actorId, { status: "COMPLETED", usdValue: usdValueOf(transfer.amount, transfer.asset.priceUsd) });
     const accountId = await getAccountId(tx, transfer.userId, "REAL");
     await post(tx, {

@@ -9,10 +9,13 @@ import { isFresh, refreshQuotes } from "@/lib/markets/prices";
 import type { PriceFeed } from "@/lib/markets/types";
 import { ALREADY_CLOSED, RESULT_DEMO_ONLY } from "@/lib/trades/labels";
 import { computePnl, parseResult } from "@/lib/trades/math";
-import { closeAtLive, closeInTx } from "@/lib/trades/settle";
+import { closeAtLive, closeInTx, type LiveFallback } from "@/lib/trades/settle";
 
 const TX = { maxWait: 10_000, timeout: 20_000 };
-const EXPIRY_UNAVAILABLE_NOTE = "closed at the live price because the expiry price was unavailable";
+const FALLBACK_NOTE: Record<LiveFallback, string> = {
+  permanent: "because the expiry price was unavailable",
+  "feed-outage-after-24h": "because the expiry price could not be read for more than 24 hours",
+};
 
 /** A signed amount for messages: +5, -10, 0. */
 export function signedUsd(value: Prisma.Decimal | string): string {
@@ -22,7 +25,7 @@ export function signedUsd(value: Prisma.Decimal | string): string {
 
 /**
  * Any account, demo or real. Runs the same system check and atomic claim as every other close. An expired trade whose expiry
- * price can never be found (no candle history, no feed) is closed at the live price instead, and the audit and the notification say so.
+ * price is permanently missing, or could not be read for 24 hours, is closed at the live price instead, and the audit and the notification say so.
  */
 export async function closeTradeAtLivePrice(
   db: PrismaClient,
@@ -38,7 +41,7 @@ export async function closeTradeAtLivePrice(
     now: input.now ?? new Date(),
     after: async (tx, row, info) => {
       const pnl = signedUsd(row.pnl ?? "0");
-      const why = info.expiryPriceUnavailable ? `, ${EXPIRY_UNAVAILABLE_NOTE}` : "";
+      const why = info.fallback ? ` ${FALLBACK_NOTE[info.fallback]}` : "";
       await tx.notification.create({
         data: {
           userId: row.userId, createdBy: input.actorId, popup: false, title: "Your trade was closed",
@@ -49,7 +52,7 @@ export async function closeTradeAtLivePrice(
         actorId: input.actorId, action: "trade.close_live", targetType: "Trade", targetId: row.id, userId: row.userId,
         meta: {
           reference: row.reference, exitPrice: row.exitPrice?.toFixed() ?? null, pnl: row.pnl?.toFixed() ?? null,
-          ...(info.expiryPriceUnavailable ? { expiryPriceUnavailable: true, reason: EXPIRY_UNAVAILABLE_NOTE } : {}),
+          ...(info.fallback ? { expiryPriceUnavailable: info.fallback, reason: `Closed at the live price ${FALLBACK_NOTE[info.fallback]}` } : {}),
         },
       });
     },

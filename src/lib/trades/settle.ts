@@ -19,6 +19,8 @@ export const EXPIRY_GRACE_MS = 5_000;
 /** The expiry price may come from a trade at most this long before the expiry moment (1-second candles), else at most EXPIRY_LOOKBACK_1M_MS. */
 export const EXPIRY_LOOKBACK_1S_MS = 60_000;
 export const EXPIRY_LOOKBACK_1M_MS = 3_600_000;
+/** An admin may close an expired trade at the live price while the candle feed is failing only after it has been stuck this long. */
+export const STUCK_TRADE_COOLOFF_MS = 24 * 60 * 60 * 1000;
 /** Binance pages at most 5000 candles per call; stay well inside it so a window never makes the call throw. */
 const MAX_WINDOW_CANDLES = 4_000;
 const LAZY_INTERVAL_MS = 5_000;
@@ -70,8 +72,11 @@ export type SystemDecision =
   | { kind: "open" }
   /** Expired moments ago: the expiry candle may not be published yet. */
   | { kind: "wait" }
-  /** The candle history could not be read. Retry later; never guess. */
-  | { kind: "unavailable" };
+  /**
+   * No expiry price can be given. Never guess. `permanent`: the history was read and holds nothing recent enough (or the
+   * instrument has no feed to read); otherwise the feed failed and a retry may still find the real result.
+   */
+  | { kind: "unavailable"; permanent: boolean };
 
 type Window = { start: number; end: number };
 
@@ -128,11 +133,11 @@ export async function resolveSystemClose(feed: PriceFeed, trade: TradeWithInstru
     }
     if (!expired) return { kind: "open" };
     const exit = await expiryPrice(feed, trade.instrument, expiresMs);
-    return exit ? { kind: "close", reason: "EXPIRY", exitPrice: exit, at: trade.expiresAt } : { kind: "unavailable" };
+    return exit ? { kind: "close", reason: "EXPIRY", exitPrice: exit, at: trade.expiresAt } : { kind: "unavailable", permanent: true };
   } catch (error) {
     if (error instanceof FeedError) {
       console.warn(`[trades] candles unavailable for ${trade.reference}: ${error.message}`);
-      return { kind: "unavailable" };
+      return { kind: "unavailable", permanent: !trade.instrument.feedSymbol };
     }
     throw error;
   }
@@ -243,6 +248,9 @@ export async function settleUserLazily(db: PrismaClient, feed: PriceFeed, userId
   }
 }
 
+/** Why an administrator's live close replaced the system's expiry close: a permanent gap in the history, or a feed outage lasting 24 hours. */
+export type LiveFallback = "permanent" | "feed-outage-after-24h";
+
 /**
  * Closes at the current live price (the owner, or an admin on any account). First asks what the market already did: a trade
  * whose take-profit or stop-loss was touched, or which expired, is settled by the system instead, so a live close can never
@@ -257,7 +265,7 @@ export async function closeAtLive(
     reason: "USER" | "ADMIN_LIVE";
     actorId: string;
     now: Date;
-    after?: (tx: Tx, closed: Trade, info: { expiryPriceUnavailable: boolean }) => Promise<void>;
+    after?: (tx: Tx, closed: Trade, info: { fallback: LiveFallback | null }) => Promise<void>;
   },
 ): Promise<Trade> {
   if (trade.status !== "OPEN") throw new ValidationError(ALREADY_CLOSED);
@@ -268,11 +276,15 @@ export async function closeAtLive(
   }
   if (decision.kind === "wait") throw new ValidationError("This trade has expired and is being settled. Refresh in a moment");
   // An expired trade whose expiry price can never be found would keep its stake locked for ever. Only an administrator may close
-  // it at the live price instead (never the owner), and only when the instrument has a feed to give that price.
-  const expiryPriceUnavailable = decision.kind === "unavailable";
-  if (expiryPriceUnavailable) {
-    const expired = options.now.getTime() >= trade.expiresAt.getTime();
-    if (options.reason !== "ADMIN_LIVE" || !expired || !trade.instrument.feedSymbol) throw new PriceUnavailableError();
+  // it at the live price instead (never the owner), only when the instrument has a feed to give that price, and, if the gap is just
+  // a feed outage, only once the trade has been stuck for a day: until then the real result may still be readable.
+  let fallback: LiveFallback | null = null;
+  if (decision.kind === "unavailable") {
+    const sinceExpiry = options.now.getTime() - trade.expiresAt.getTime();
+    const allowed = options.reason === "ADMIN_LIVE" && sinceExpiry >= 0 && !!trade.instrument.feedSymbol
+      && (decision.permanent || sinceExpiry >= STUCK_TRADE_COOLOFF_MS);
+    if (!allowed) throw new PriceUnavailableError();
+    fallback = decision.permanent ? "permanent" : "feed-outage-after-24h";
   }
 
   await refreshQuotes(db, feed, options.now);
@@ -283,7 +295,7 @@ export async function closeAtLive(
       reason: options.reason, exitPrice: price, pnl, at: options.now,
       closedBy: options.reason === "ADMIN_LIVE" ? options.actorId : null, actorId: options.actorId, simulated: false,
     });
-    if (options.after) await options.after(tx, closed, { expiryPriceUnavailable });
+    if (options.after) await options.after(tx, closed, { fallback });
     return closed;
   }, TX);
 }

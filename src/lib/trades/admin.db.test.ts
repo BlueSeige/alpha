@@ -141,10 +141,50 @@ describe("an expired trade whose expiry price can never be found", () => {
     expect(await usd(real, "LOCKED")).toBe("0");
     expect(await usd(real, "AVAILABLE")).toBe("1005");
     const note = await db.notification.findFirstOrThrow({ where: { userId } });
-    expect(note.body).toContain("because the expiry price was unavailable");
-    expect(note.body).toContain("+5 USD");
+    expect(note.body).toContain("at the live price of 50500 USD because the expiry price was unavailable. Result: +5 USD.");
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: "trade.close_live", targetId: trade.id } });
-    expect(audit.meta).toMatchObject({ expiryPriceUnavailable: true, reason: expect.stringContaining("expiry price was unavailable") });
+    expect(audit.meta).toMatchObject({ expiryPriceUnavailable: "permanent", reason: expect.stringContaining("expiry price was unavailable") });
+  });
+
+  it("is closed immediately when the history was read and holds nothing recent enough (permanent), with or without a take-profit", async () => {
+    const plain = await openOn("REAL");
+    const targeted = await openOn("REAL", { takeProfit: "90000", stopLoss: "10000" });
+    feed.prices.set("BTCUSDT", "50500");
+    await closeTradeAtLivePrice(db, feed, { actorId: admin, tradeId: plain.id, now: at(700) });
+    await closeTradeAtLivePrice(db, feed, { actorId: admin, tradeId: targeted.id, now: at(700) });
+    const audits = await db.auditLog.findMany({ where: { action: "trade.close_live" } });
+    expect(audits).toHaveLength(2);
+    for (const audit of audits) expect(audit.meta).toMatchObject({ expiryPriceUnavailable: "permanent" });
+  });
+
+  it("is NOT closed at the live price during a candle outage less than 24 hours after expiry, with or without a take-profit", async () => {
+    const plain = await openOn("REAL");
+    const targeted = await openOn("REAL", { takeProfit: "90000", stopLoss: "10000" });
+    feed.failCandles = true;
+    feed.prices.set("BTCUSDT", "50500");
+    for (const trade of [plain, targeted]) {
+      for (const seconds of [700, 600 + 3600, 600 + 24 * 3600 - 1]) {
+        await expect(closeTradeAtLivePrice(db, feed, { actorId: admin, tradeId: trade.id, now: at(seconds) })).rejects.toThrow(PriceUnavailableError);
+      }
+      expect((await reload(trade.id)).status).toBe("OPEN");
+    }
+    expect(await usd(real, "LOCKED")).toBe("200");
+    expect(await db.auditLog.count()).toBe(0);
+    expect(await db.notification.count()).toBe(0);
+    expect(await db.ledgerEntry.count({ where: { type: "TRADE_CLOSE" } })).toBe(0);
+  });
+
+  it("is closed at the live price when the candle outage has lasted 24 hours, and the audit and notification say so", async () => {
+    const trade = await openOn("REAL");
+    feed.failCandles = true;
+    feed.prices.set("BTCUSDT", "50500");
+    await closeTradeAtLivePrice(db, feed, { actorId: admin, tradeId: trade.id, now: at(600 + 25 * 3600) });
+    expect(await reload(trade.id)).toMatchObject({ status: "CLOSED", closeReason: "ADMIN_LIVE", closedBy: admin });
+    const audit = await db.auditLog.findFirstOrThrow({ where: { action: "trade.close_live", targetId: trade.id } });
+    expect(audit.meta).toMatchObject({ expiryPriceUnavailable: "feed-outage-after-24h", reason: expect.stringContaining("more than 24 hours") });
+    const note = await db.notification.findFirstOrThrow({ where: { userId } });
+    expect(note.body).toContain("at the live price of 50500 USD because the expiry price could not be read for more than 24 hours. Result: +5 USD.");
+    expect(await usd(real, "LOCKED")).toBe("0");
   });
 
   it("still refuses the owner, and a stale live price, and leaves the stake locked", async () => {

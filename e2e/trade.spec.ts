@@ -70,17 +70,20 @@ async function placeTrade(page: Page, amount: string, direction: "Buy" | "Sell" 
 }
 
 /** Exact decimal addition for the balance check (4 decimal places, like USD in the ledger). */
+// BigInt literals (10n) need a newer TypeScript target than the project uses.
+const ZERO = BigInt(0);
+const TEN_THOUSAND = BigInt(10000);
 const units = (value: string) => {
   const negative = value.startsWith("-");
   const [whole, fraction = ""] = value.replace("-", "").split(".");
-  const n = BigInt(whole) * 10_000n + BigInt((fraction + "0000").slice(0, 4));
+  const n = BigInt(whole) * TEN_THOUSAND + BigInt((fraction + "0000").slice(0, 4));
   return negative ? -n : n;
 };
 const plain = (n: bigint) => {
-  const negative = n < 0n;
+  const negative = n < ZERO;
   const abs = negative ? -n : n;
-  const fraction = (abs % 10_000n).toString().padStart(4, "0").replace(/0+$/, "");
-  return `${negative ? "-" : ""}${abs / 10_000n}${fraction ? `.${fraction}` : ""}`;
+  const fraction = (abs % TEN_THOUSAND).toString().padStart(4, "0").replace(/0+$/, "");
+  return `${negative ? "-" : ""}${abs / TEN_THOUSAND}${fraction ? `.${fraction}` : ""}`;
 };
 
 test("Markets: tabs, search, a star that stays, live prices and the link to Trade", async ({ page }) => {

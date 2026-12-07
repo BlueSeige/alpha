@@ -24,28 +24,37 @@ enum Plan {
 }
 
 model User {
-  id                 String             @id
+  id                 String               @id
   name               String
-  email              String             @unique
-  emailVerified      Boolean            @default(false)
+  email              String               @unique
+  emailVerified      Boolean              @default(false)
   image              String?
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
   firstName          String
   lastName           String
   country            String
   phone              String
-  accountCurrency    String             @default("USD")
+  accountCurrency    String               @default("USD")
   referredByCode     String?
-  role               Role               @default(USER)
-  verificationStatus VerificationStatus @default(UNVERIFIED)
-  plan               Plan               @default(STARTER)
+  role               Role                 @default(USER)
+  verificationStatus VerificationStatus   @default(UNVERIFIED)
+  plan               Plan                 @default(STARTER)
   suspendedAt        DateTime?
-  isSample           Boolean            @default(false)
-  twoFactorEnabled   Boolean?           @default(false)
-  language           String             @default("en")
-  popupNotices       Boolean            @default(true)
-  marketingEmails    Boolean            @default(false)
+  isSample           Boolean              @default(false)
+  twoFactorEnabled   Boolean?             @default(false)
+  language           String               @default("en")
+  popupNotices       Boolean              @default(true)
+  marketingEmails    Boolean              @default(false)
+  planExpiresAt      DateTime?
+  referralCode       String?              @unique
+  referredById       String?
+  referredBy         User?                @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals          User[]               @relation("Referrals")
+  subscriptions      Subscription[]
+  referralClaims     ReferralClaim[]
+  commissionsEarned  ReferralCommission[] @relation("CommissionReferrer")
+  commissionsOwed    ReferralCommission[] @relation("CommissionReferee")
   twoFactors         TwoFactor[]
   kycSubmissions     KycSubmission[]
   sessions           Session[]
@@ -59,6 +68,7 @@ model User {
   trades             Trade[]
   swaps              Swap[]
 
+  @@index([referredById])
   @@map("user")
 }
 
@@ -374,20 +384,20 @@ enum PriceChangeSource {
 }
 
 model Instrument {
-  id             String             @id @default(cuid())
-  symbol         String             @unique
+  id             String                  @id @default(cuid())
+  symbol         String                  @unique
   name           String
   category       InstrumentCategory
   assetId        String?
   feedSymbol     String?
-  invert         Boolean            @default(false)
-  tradable       Boolean            @default(false)
-  enabled        Boolean            @default(true)
-  price          Decimal?           @db.Decimal(38, 18)
+  invert         Boolean                 @default(false)
+  tradable       Boolean                 @default(false)
+  enabled        Boolean                 @default(true)
+  price          Decimal?                @db.Decimal(38, 18)
   priceUpdatedAt DateTime?
-  change24h      Decimal?           @db.Decimal(38, 18)
-  sortOrder      Int                @default(0)
-  asset          Asset?             @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  change24h      Decimal?                @db.Decimal(38, 18)
+  sortOrder      Int                     @default(0)
+  asset          Asset?                  @relation(fields: [assetId], references: [id], onDelete: Restrict)
   watchers       Watchlist[]
   trades         Trade[]
   priceChanges   InstrumentPriceChange[]
@@ -532,4 +542,65 @@ model KycDocument {
   submission   KycSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
   @@unique([submissionId, side])
+}
+
+model SubscriptionPlan {
+  plan         Plan     @id
+  name         String
+  priceUsd     Decimal  @db.Decimal(38, 18)
+  durationDays Int
+  features     String[] @default([])
+  enabled      Boolean  @default(true)
+  updatedAt    DateTime @default(now()) @updatedAt
+}
+
+model Subscription {
+  id             String              @id @default(cuid())
+  reference      String              @unique
+  userId         String
+  plan           Plan
+  priceUsd       Decimal             @db.Decimal(38, 18)
+  startsAt       DateTime
+  endsAt         DateTime
+  idempotencyKey String              @unique
+  createdAt      DateTime            @default(now())
+  user           User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  commission     ReferralCommission?
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model ReferralClaim {
+  id          String               @id @default(cuid())
+  userId      String
+  amountUsd   Decimal              @db.Decimal(38, 18)
+  createdAt   DateTime             @default(now())
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  commissions ReferralCommission[]
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model ReferralCommission {
+  id             String         @id @default(cuid())
+  referrerId     String
+  refereeId      String
+  subscriptionId String         @unique
+  ratePct        Decimal        @db.Decimal(5, 2)
+  amountUsd      Decimal        @db.Decimal(38, 18)
+  claimId        String?
+  createdAt      DateTime       @default(now())
+  referrer       User           @relation("CommissionReferrer", fields: [referrerId], references: [id], onDelete: Restrict)
+  referee        User           @relation("CommissionReferee", fields: [refereeId], references: [id], onDelete: Restrict)
+  subscription   Subscription   @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  claim          ReferralClaim? @relation(fields: [claimId], references: [id], onDelete: Restrict)
+
+  @@index([referrerId, claimId])
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @default(now()) @updatedAt
+  updatedBy String?
 }

@@ -4,7 +4,7 @@ export type Role = (typeof ROLES)[number];
 export const VERIFICATION_STATUSES = ["UNVERIFIED", "PENDING", "VERIFIED"] as const;
 export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
 
-export const PLANS = ["STARTER"] as const;
+export const PLANS = ["STARTER", "PRIME"] as const;
 export type Plan = (typeof PLANS)[number];
 
 function pick<T extends readonly string[]>(values: T, value: unknown, fallback: T[number]): T[number] {

@@ -37,7 +37,7 @@ const rawUser = {
 
 describe("toSessionUser", () => {
   it("maps the Better Auth user to a narrow SessionUser", () => {
-    expect(toSessionUser(rawUser)).toEqual({ ...rawUser, suspendedAt: null, twoFactorEnabled: false, popupNotices: true });
+    expect(toSessionUser(rawUser)).toEqual({ ...rawUser, suspendedAt: null, twoFactorEnabled: false, popupNotices: true, planExpiresAt: null });
   });
 
   it("falls back to safe defaults for unknown or missing values", () => {

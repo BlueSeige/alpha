@@ -14,11 +14,11 @@ import { CURRENCIES, firstErrors, registerSchema, toSignUpPayload } from "@/lib/
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
 
-export function RegisterForm({ countries }: { countries: Country[] }) {
+export function RegisterForm({ countries, initialReferral = "" }: { countries: Country[]; initialReferral?: string }) {
   const router = useRouter();
   const [country, setCountry] = useState("");
   const [dialCode, setDialCode] = useState("+1");
-  const [showReferral, setShowReferral] = useState(false);
+  const [showReferral, setShowReferral] = useState(initialReferral !== "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -109,7 +109,7 @@ export function RegisterForm({ countries }: { countries: Country[] }) {
           ))}
         </SelectField>
         {showReferral ? (
-          <TextField label="Referral code" name="referralCode" autoComplete="off" error={errors.referralCode} />
+          <TextField label="Referral code" name="referralCode" autoComplete="off" defaultValue={initialReferral} error={errors.referralCode} />
         ) : (
           <button
             type="button"

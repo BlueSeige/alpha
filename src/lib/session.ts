@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { forbidden, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { effectivePlan } from "@/lib/plans/rules";
 import {
   isAdmin,
   toPlan,
@@ -20,13 +21,15 @@ export type SessionUser = {
   role: Role;
   verificationStatus: VerificationStatus;
   plan: Plan;
+  planExpiresAt: Date | null;
   accountCurrency: string;
   suspendedAt: Date | null;
   twoFactorEnabled: boolean;
   popupNotices: boolean;
 };
 
-export function toSessionUser(raw: Record<string, unknown>): SessionUser {
+export function toSessionUser(raw: Record<string, unknown>, now: Date = new Date()): SessionUser {
+  const planExpiresAt = raw.planExpiresAt ? new Date(raw.planExpiresAt as string | Date) : null;
   return {
     id: String(raw.id),
     email: String(raw.email),
@@ -35,7 +38,9 @@ export function toSessionUser(raw: Record<string, unknown>): SessionUser {
     lastName: String(raw.lastName ?? ""),
     role: toRole(raw.role),
     verificationStatus: toVerificationStatus(raw.verificationStatus),
-    plan: toPlan(raw.plan),
+    // A plan that has ended reads as Starter: expiry is checked here, on every read.
+    plan: effectivePlan(toPlan(raw.plan), planExpiresAt, now),
+    planExpiresAt,
     accountCurrency: typeof raw.accountCurrency === "string" && raw.accountCurrency ? raw.accountCurrency : "USD",
     suspendedAt: raw.suspendedAt ? new Date(raw.suspendedAt as string | Date) : null,
     twoFactorEnabled: raw.twoFactorEnabled === true,

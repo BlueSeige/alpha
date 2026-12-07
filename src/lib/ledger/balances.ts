@@ -46,3 +46,9 @@ export async function getTotalValueUsd(db: Db, accountId: string): Promise<Prism
   const holdings = await getBalances(db, accountId);
   return holdings.reduce((sum, holding) => sum.plus(holding.valueUsd), ZERO);
 }
+
+/** The AVAILABLE amount of one asset in an account (zero when there is no row). */
+export async function availableOf(db: Db, accountId: string, symbol: string): Promise<Prisma.Decimal> {
+  const row = await db.balance.findFirst({ where: { accountId, bucket: "AVAILABLE", asset: { symbol } }, select: { amount: true } });
+  return row?.amount ?? ZERO;
+}

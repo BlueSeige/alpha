@@ -8,6 +8,7 @@ import { provisionAccountsSafely } from "@/lib/accounts";
 import { suspensionMessage } from "@/lib/admin/restrictions";
 import { prisma } from "@/lib/db";
 import { sendMail } from "@/lib/email";
+import { attachReferrerSafely } from "@/lib/referrals";
 import { serverFieldValidators as v } from "@/lib/validation/auth";
 
 export const auth = betterAuth({
@@ -45,6 +46,7 @@ export const auth = betterAuth({
       verificationStatus: { type: "string", required: false, defaultValue: "UNVERIFIED", input: false },
       plan: { type: "string", required: false, defaultValue: "STARTER", input: false },
       suspendedAt: { type: "date", required: false, input: false },
+      planExpiresAt: { type: "date", required: false, input: false },
       popupNotices: { type: "boolean", required: false, defaultValue: true, input: false },
     },
   },
@@ -54,6 +56,8 @@ export const auth = betterAuth({
         // Every user gets a DEMO and a REAL account. A failure is logged, not fatal: the shell creates missing accounts lazily.
         after: async (user) => {
           await provisionAccountsSafely(prisma, user.id);
+          // Links the referrer when a code was entered. Never fatal: sign-up must succeed without it.
+          await attachReferrerSafely(prisma, user.id);
         },
       },
       update: {

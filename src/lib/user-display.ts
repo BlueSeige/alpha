@@ -27,7 +27,7 @@ export function accountLabelFor(role: Role): string {
 }
 
 export function planLabel(plan: Plan): string {
-  return plan === "STARTER" ? "Starter" : plan;
+  return plan === "PRIME" ? "Prime" : "Starter";
 }
 
 export function showVerifiedBadge(status: VerificationStatus): boolean {

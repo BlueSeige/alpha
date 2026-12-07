@@ -74,6 +74,7 @@ describe("toShellUser", () => {
       suspendedAt: null,
       twoFactorEnabled: false,
       popupNotices: true,
+      planExpiresAt: null,
     });
     expect(Object.keys(shell).sort()).toEqual(
       ["accountCurrency", "firstName", "lastName", "plan", "role", "verificationStatus"],

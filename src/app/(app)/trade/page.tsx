@@ -1,20 +1,13 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/shell/coming-soon";
-import { RestrictionBanner } from "@/components/shell/restriction-banner";
+import { TradeView } from "@/components/pages/trade-view";
+import { getAccountMode } from "@/lib/mode-server";
 import { requireUser } from "@/lib/session";
+import { isSimulation } from "@/lib/simulation";
 
 export const metadata: Metadata = { title: "Trade" };
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await requireUser();
-  return (
-    <>
-      <RestrictionBanner userId={user.id} kind="TRADING_LOCKED" />
-      <ComingSoon
-        title="Trade"
-        phase={4}
-        description="Charts and the buy, sell and convert ticket."
-      />
-    </>
-  );
+  const { symbol } = await searchParams;
+  return <TradeView subject={{ userId: user.id }} mode={await getAccountMode()} symbol={symbol} simulation={isSimulation()} />;
 }

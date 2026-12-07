@@ -44,9 +44,16 @@ describe("checkProof", () => {
     expect(() => checkProof({ name: "a.png", bytes: new Uint8Array(0) })).toThrow("Upload your payment proof");
     const big = new Uint8Array(MAX_PROOF_BYTES + 1);
     big.set(PNG);
-    expect(() => checkProof({ name: "a.png", bytes: big })).toThrow("The file is too large (maximum 5 MB)");
+    expect(() => checkProof({ name: "a.png", bytes: big })).toThrow("The file is too large (maximum 4 MB)");
     expect(() => checkProof({ name: "a.png", bytes: new TextEncoder().encode("<html>") })).toThrow("Upload a PNG, JPEG, WebP or PDF file");
     expect(() => checkProof(null)).toThrow(ValidationError);
+  });
+  it("limits proofs to 4 MB: exactly 4 MB passes, one byte more is refused", () => {
+    expect(MAX_PROOF_BYTES).toBe(4 * 1024 * 1024);
+    const over = new Uint8Array(4 * 1024 * 1024 + 1);
+    over.set(PNG);
+    expect(() => checkProof({ name: "a.png", bytes: over })).toThrow("The file is too large (maximum 4 MB)");
+    expect(checkProof({ name: "a.png", bytes: over.subarray(0, 4 * 1024 * 1024) }).size).toBe(4 * 1024 * 1024);
   });
   it("accepts a file of exactly the maximum size", () => {
     const edge = new Uint8Array(MAX_PROOF_BYTES);

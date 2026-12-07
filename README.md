@@ -71,7 +71,7 @@ Rules the console keeps: passwords are never shown and staff cannot set them (se
 
 ## Deposits, withdrawals and assets
 
-- **Deposit:** `/deposit`. Methods: crypto (token and network, the address comes from `/manage/wallets`), bank transfer (details come from `/manage/bank-details`, by country) and buy crypto (shows Changelly or Paybis steps with the user's address). The user copies the destination, sends the money, enters the amount and uploads a payment proof (PNG, JPEG, WebP or PDF, 5 MB), and a pending transfer is created. Nothing is credited until an admin confirms the amount actually received in `/manage/payments`.
+- **Deposit:** `/deposit`. Methods: crypto (token and network, the address comes from `/manage/wallets`), bank transfer (details come from `/manage/bank-details`, by country) and buy crypto (shows Changelly or Paybis steps with the user's address). The user copies the destination, sends the money, enters the amount and uploads a payment proof (PNG, JPEG, WebP or PDF, up to 4 MB: Vercel rejects request bodies above 4.5 MB, so the application limit is 4 MB; the database CHECK stays at 5 MB as a backstop), and a pending transfer is created. Nothing is credited until an admin confirms the amount actually received in `/manage/payments`.
 - **Withdraw:** `/withdraw`, crypto or bank transfer. A request locks the funds immediately. An admin approves (the funds leave) or declines with a reason (the funds return) in `/manage/withdrawals`. Suspended users and users with withdrawals locked cannot request.
 - **Real account only.** Deposits and withdrawals use the real account; the demo account is funded by admins.
 - **Limits:** deposits from $10 to $500,000, withdrawals from $10, no fees. Change them in `src/lib/transfers/labels.ts`.

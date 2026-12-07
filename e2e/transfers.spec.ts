@@ -139,6 +139,40 @@ test("a deposit needs the address copied, carries a proof, and is credited when 
   await expect(admin.getByRole("button", { name: "Deposit now" })).toHaveCount(0);
 });
 
+test("an oversize proof is explained inline, nothing is submitted, and the dialog stays open", async ({ page, browser }) => {
+  await register(page);
+  const admin = await adminPage(browser);
+  await setAddress(admin, "slot-ETH-ERC20", "ETH Erc20 address", ETH_ADDRESS);
+  await useRealAccount(page);
+
+  await page.goto("/deposit");
+  await page.getByRole("button", { name: "Deposit now" }).click();
+  const dialog = page.getByTestId("deposit-dialog");
+  await dialog.getByRole("button", { name: "Crypto", exact: true }).click();
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  await dialog.getByLabel("Token").selectOption("ETH");
+  await dialog.getByRole("button", { name: "Copy ETH deposit address" }).click();
+  await dialog.getByRole("button", { name: "Continue" }).click();
+
+  const submit = dialog.getByRole("button", { name: "I have made this deposit" });
+  const proof = dialog.locator('input[type="file"]');
+  await dialog.getByLabel("Amount").fill("0.1");
+  // One byte over the 4 MB limit.
+  await proof.setInputFiles({ name: "huge.png", mimeType: "image/png", buffer: Buffer.alloc(4 * 1024 * 1024 + 1) });
+  await expect(dialog.getByRole("alert")).toHaveText("That file is too large. Upload a PNG, JPEG, WebP or PDF up to 4 MB.");
+  await expect(submit).toBeDisabled();
+  await expect(dialog).toBeVisible();
+  expect(await proof.evaluate((input: HTMLInputElement) => input.files?.length)).toBe(0);
+
+  // A wrong type is explained too; a good file then clears the message and enables the submit.
+  await proof.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
+  await expect(dialog.getByRole("alert")).toContainText("That file type is not accepted.");
+  await expect(submit).toBeDisabled();
+  await proof.setInputFiles({ name: "slip.png", mimeType: "image/png", buffer: PNG });
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await expect(submit).toBeEnabled();
+});
+
 test("a withdrawal locks the funds, an approval removes them, and a decline gives them back with the reason", async ({ page, browser }) => {
   const { email } = await register(page);
   fund(email, "USD", "500");

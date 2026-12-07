@@ -104,7 +104,7 @@ All user pages follow the subject-aware convention: components take `subject: { 
 ## Payment proof storage
 
 - The proof is stored in Postgres, in a `TransferProof` table (`transferId`, `name`, `contentType`, `size`, `data` as bytea), created in the same transaction as the transfer. Nothing is stored on disk or served from a public URL, nothing extra needs configuring on Vercel and Neon, and a failed upload cannot leave a transfer without its proof. (Amended during planning from "Vercel Blob". If proofs grow large, moving the bytes to object storage later only touches this table and one read function.)
-- Accepted types: PNG, JPEG, WebP and PDF, up to 5 MB, enforced in the application and by a database CHECK. The type is decided from the file's leading bytes, not the name or the browser's claim. Anything else is refused with a friendly message. The stored file name is sanitised and never used as a path.
+- Accepted types: PNG, JPEG, WebP and PDF, up to 4 MB in the application (Vercel rejects request bodies above 4.5 MB), with a database CHECK at 5 MB as a backstop. The deposit dialog checks the size and declared type before upload and explains a bad pick inline. The type is decided from the file's leading bytes, not the name or the browser's claim. Anything else is refused with a friendly message. The stored file name is sanitised and never used as a path.
 - Server Actions are capped at 1 MB by default, so the limit is raised to 6 MB in `next.config.ts`.
 - Proofs are read through an authenticated route: the owning user or an admin only. The admin queue shows a "View proof" link.
 

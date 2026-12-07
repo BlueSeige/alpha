@@ -15,7 +15,7 @@ import { brand } from "@/config/brand";
 import { formatUsd } from "@/lib/admin/format";
 import { bankDetailsHtml, openPrintable } from "@/lib/transfers/bank-print";
 import { LOCKED, isUnlocked, markCopied, type CopyGate } from "@/lib/transfers/copy-gate";
-import { LIMITS, METHOD_LABEL, PROVIDERS, buyStepsFor, type ProviderCode } from "@/lib/transfers/labels";
+import { LIMITS, METHOD_LABEL, PROVIDERS, buyStepsFor, checkProofClientSide, type ProviderCode } from "@/lib/transfers/labels";
 import type { DepositChoices } from "@/lib/transfers/queries";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +52,7 @@ function DepositFlow({ choices, start }: { choices: DepositChoices; start: Depos
   const [gate, setGate] = useState<CopyGate>(LOCKED);
   const [amount, setAmount] = useState("");
   const [fileName, setFileName] = useState("");
+  const [fileError, setFileError] = useState("");
   const [doneMessage, setDoneMessage] = useState("");
 
   const symbols = [...new Map(choices.crypto.map((c) => [c.symbol, c])).values()];
@@ -111,7 +112,7 @@ function DepositFlow({ choices, start }: { choices: DepositChoices; start: Depos
     const ready = Number(amount) > 0 && fileName !== "";
     return (
       <>
-        <DialogTop title="Confirmation" onBack={() => { setFileName(""); setStep("options"); }} />
+        <DialogTop title="Confirmation" onBack={() => { setFileName(""); setFileError(""); setStep("options"); }} />
         <DialogDescription>Enter the amount you sent and upload your payment proof.</DialogDescription>
         <ActionForm
           action={requestDepositAction}
@@ -155,10 +156,21 @@ function DepositFlow({ choices, start }: { choices: DepositChoices; start: Depos
                 accept="image/png,image/jpeg,image/webp,application/pdf"
                 aria-label="Payment proof"
                 className="sr-only"
-                onChange={(event) => setFileName(event.target.files?.[0]?.name ?? "")}
+                onChange={(event) => {
+                  const input = event.target;
+                  const file = input.files?.[0];
+                  const problem = file ? checkProofClientSide(file) : null;
+                  if (problem) input.value = ""; // nothing stale stays selected, so it cannot be submitted
+                  setFileError(problem ?? "");
+                  setFileName(file && !problem ? file.name : "");
+                }}
               />
             </label>
-            <p className="text-xs text-muted-foreground">PNG, JPEG, WebP or PDF, up to 5 MB.</p>
+            {fileError ? (
+              <p role="alert" className="text-sm text-destructive">{fileError}</p>
+            ) : (
+              <p className="text-xs text-muted-foreground">PNG, JPEG, WebP or PDF, up to 4 MB.</p>
+            )}
           </div>
           <div className="flex justify-between border-t border-border pt-4 text-sm">
             <span className="text-muted-foreground">Total deposit value</span>

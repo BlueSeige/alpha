@@ -12,7 +12,7 @@ import { runUserAction } from "@/lib/user-action";
 async function proofFrom(fd: FormData): Promise<ProofInput | null> {
   const file = fd.get("proof");
   if (!(file instanceof File) || file.size === 0) return null;
-  if (file.size > MAX_PROOF_BYTES) throw new ValidationError("The file is too large (maximum 5 MB)");
+  if (file.size > MAX_PROOF_BYTES) throw new ValidationError("The file is too large (maximum 4 MB)");
   return { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) };
 }
 

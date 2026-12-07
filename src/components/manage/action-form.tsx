@@ -42,7 +42,14 @@ export function ActionForm({ action, submitLabel, children, confirm, variant = "
     }
     setArmed(null);
     startTransition(async () => {
-      const outcome = await action(data);
+      let outcome: ActionResult;
+      try {
+        outcome = await action(data);
+      } catch (error) {
+        // A network failure or a request the server refused before the action ran (such as a 413). The key is kept so a retry stays idempotent.
+        console.error("Action failed", error);
+        outcome = { ok: false, error: "Could not send the request. Check your connection and the file size, then try again." };
+      }
       setResult(outcome);
       if (outcome.ok) {
         if (resetOnSuccess) form.reset();

@@ -1,6 +1,7 @@
 import { ValidationError } from "@/lib/ledger/errors";
+import { MAX_PROOF_BYTES } from "@/lib/transfers/labels";
 
-export const MAX_PROOF_BYTES = 5 * 1024 * 1024;
+export { MAX_PROOF_BYTES };
 
 export type ProofType = "image/png" | "image/jpeg" | "image/webp" | "application/pdf";
 export type ProofInput = { name: string; bytes: Uint8Array };
@@ -25,7 +26,7 @@ export function safeName(raw: string): string {
 
 export function checkProof(input: ProofInput | null | undefined): CheckedProof {
   if (!input || input.bytes.byteLength === 0) throw new ValidationError("Upload your payment proof");
-  if (input.bytes.byteLength > MAX_PROOF_BYTES) throw new ValidationError("The file is too large (maximum 5 MB)");
+  if (input.bytes.byteLength > MAX_PROOF_BYTES) throw new ValidationError("The file is too large (maximum 4 MB)");
   const contentType = sniffProofType(input.bytes);
   if (!contentType) throw new ValidationError("Upload a PNG, JPEG, WebP or PDF file");
   return { name: safeName(input.name), contentType, size: input.bytes.byteLength, data: new Uint8Array(input.bytes) };

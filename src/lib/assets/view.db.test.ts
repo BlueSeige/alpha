@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { loadAssetsView } from "@/lib/assets/view";
 import { adminCredit } from "@/lib/ledger/admin";
+import { openTrade } from "@/lib/trades/open";
+import { closeTradeByUser } from "@/lib/trades/settle";
 import { requestWithdrawal } from "@/lib/transfers/request";
 import { db, resetDb } from "@/test/db";
-import { createUser, seedTestAssets } from "@/test/fixtures";
+import { createFakeFeed } from "@/test/fake-feed";
+import { createUser, seedTestAssets, seedTestInstruments } from "@/test/fixtures";
 
 let admin: string;
 let userId: string;
@@ -41,6 +44,19 @@ describe("loadAssetsView", () => {
       ["Balance credit", "BTC", "0.001", "45"],
       ["Balance credit", "USD", "100", "100"],
     ]);
+  });
+
+  it("shows a closed trade's payout and hides the trade's internal moves", async () => {
+    await seedTestInstruments();
+    await adminCredit(db, { actorId: admin, accountId: real, symbol: "USD", amount: "1000", reason: "x" });
+    const feed = createFakeFeed();
+    feed.prices.set("BTCUSDT", "50000");
+    const now = new Date("2026-12-07T10:00:00Z");
+    const { trade } = await openTrade(db, feed, { userId, mode: "REAL", symbol: "BTC", direction: "BUY", stake: "100", leverage: "5", durationSeconds: "600", idempotencyKey: "v-1", now });
+    feed.prices.set("BTCUSDT", "50500");
+    await closeTradeByUser(db, feed, { userId, tradeId: trade.id, now: new Date(now.getTime() + 10_000) });
+    const { activity } = await loadAssetsView(db, userId, "REAL");
+    expect(activity.map((a) => [a.label, a.amount])).toEqual([["Trade closed", "105"], ["Balance credit", "1000"]]);
   });
 
   it("keeps the demo and real accounts apart", async () => {

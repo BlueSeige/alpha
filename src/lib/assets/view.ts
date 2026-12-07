@@ -1,5 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
-import type { LedgerEntryType } from "@/generated/prisma/enums";
+import type { Bucket, LedgerEntryType } from "@/generated/prisma/enums";
 import { ensureTradingAccounts } from "@/lib/accounts";
 import { getBalances } from "@/lib/ledger/balances";
 import { ZERO, dec } from "@/lib/ledger/decimal";
@@ -15,18 +15,25 @@ export function splitPercentages(cryptoUsd: Prisma.Decimal, fiatUsd: Prisma.Deci
   return { crypto, fiat: 100 - crypto };
 }
 
-/** What the user sees for a ledger entry. Holds and releases are internal moves of a pending withdrawal, so they are not shown. */
-export function activityLabel(type: LedgerEntryType, amount: Prisma.Decimal): string | null {
+/**
+ * What the user sees for a ledger entry. Holds, releases and the stake moving into a trade are internal moves, so they are not
+ * shown. A closed trade shows its payout (the AVAILABLE leg) as "Trade closed"; a total loss has no payout leg and shows nothing
+ * here (My trades shows it). Each side of a conversion shows as "Swap".
+ */
+export function activityLabel(type: LedgerEntryType, amount: Prisma.Decimal, bucket: Bucket): string | null {
   switch (type) {
     case "DEPOSIT": return "Deposit";
     case "WITHDRAWAL": return "Withdrawal";
     case "ADMIN_ADJUSTMENT": return amount.gt(0) ? "Balance credit" : "Balance debit";
     case "DEMO_RESET": return "Demo reset";
+    case "TRADE_CLOSE": return bucket === "AVAILABLE" ? "Trade closed" : null;
+    case "SWAP": return "Swap";
     default: return null;
   }
 }
 
-const VISIBLE: LedgerEntryType[] = ["DEPOSIT", "WITHDRAWAL", "ADMIN_ADJUSTMENT", "DEMO_RESET"];
+const VISIBLE: LedgerEntryType[] = ["DEPOSIT", "WITHDRAWAL", "ADMIN_ADJUSTMENT", "DEMO_RESET", "TRADE_CLOSE", "SWAP"];
+const ACTIVITY_ROWS = 10;
 
 export type AssetRow = {
   symbol: string; name: string; kind: "FIAT" | "CRYPTO"; priceUsd: string;
@@ -40,7 +47,7 @@ export async function loadAssetsView(db: Db, userId: string, mode: AccountMode):
   const [assets, holdings, { entries }] = await Promise.all([
     db.asset.findMany({ where: { enabled: true, kind: { in: ["FIAT", "CRYPTO"] } }, orderBy: [{ sortOrder: "asc" }, { symbol: "asc" }] }),
     getBalances(db, accountId),
-    listEntries(db, accountId, { limit: 10, types: VISIBLE }),
+    listEntries(db, accountId, { limit: ACTIVITY_ROWS * 2, types: VISIBLE }),
   ]);
   const held = new Map(holdings.map((h) => [h.symbol, h]));
   const rows = assets
@@ -62,12 +69,14 @@ export async function loadAssetsView(db: Db, userId: string, mode: AccountMode):
 
   const sum = (kind: "CRYPTO" | "FIAT") => holdings.filter((h) => h.kind === kind).reduce((acc, h) => acc.plus(h.valueUsd), ZERO);
   const { crypto, fiat } = splitPercentages(sum("CRYPTO"), sum("FIAT"));
-  const activity = entries.flatMap((entry) => {
-    const label = activityLabel(entry.type, entry.amount);
-    return label
-      ? [{ id: entry.id, createdAt: entry.createdAt, label, symbol: entry.asset.symbol, amount: entry.amount.toFixed(), valueUsd: dec(entry.amount).abs().times(dec(entry.usdPrice)).toFixed() }]
-      : [];
-  });
+  const activity = entries
+    .flatMap((entry) => {
+      const label = activityLabel(entry.type, entry.amount, entry.bucket);
+      return label
+        ? [{ id: entry.id, createdAt: entry.createdAt, label, symbol: entry.asset.symbol, amount: entry.amount.toFixed(), valueUsd: dec(entry.amount).abs().times(dec(entry.usdPrice)).toFixed() }]
+        : [];
+    })
+    .slice(0, ACTIVITY_ROWS);
   return {
     totalUsd: holdings.reduce((acc, h) => acc.plus(h.valueUsd), ZERO).toFixed(),
     cryptoPct: crypto,

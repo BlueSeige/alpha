@@ -19,13 +19,22 @@ describe("splitPercentages", () => {
 });
 
 describe("activityLabel", () => {
-  it("names user-visible entries and hides the internal hold and release moves", () => {
-    expect(activityLabel("DEPOSIT", d("1"))).toBe("Deposit");
-    expect(activityLabel("WITHDRAWAL", d("-1"))).toBe("Withdrawal");
-    expect(activityLabel("ADMIN_ADJUSTMENT", d("5"))).toBe("Balance credit");
-    expect(activityLabel("ADMIN_ADJUSTMENT", d("-5"))).toBe("Balance debit");
-    expect(activityLabel("DEMO_RESET", d("-5"))).toBe("Demo reset");
-    expect(activityLabel("HOLD", d("-5"))).toBeNull();
-    expect(activityLabel("RELEASE", d("5"))).toBeNull();
+  it("names user-visible entries and hides the internal hold, release and trade-open moves", () => {
+    expect(activityLabel("DEPOSIT", d("1"), "AVAILABLE")).toBe("Deposit");
+    expect(activityLabel("WITHDRAWAL", d("-1"), "LOCKED")).toBe("Withdrawal");
+    expect(activityLabel("ADMIN_ADJUSTMENT", d("5"), "AVAILABLE")).toBe("Balance credit");
+    expect(activityLabel("ADMIN_ADJUSTMENT", d("-5"), "AVAILABLE")).toBe("Balance debit");
+    expect(activityLabel("DEMO_RESET", d("-5"), "AVAILABLE")).toBe("Demo reset");
+    expect(activityLabel("HOLD", d("-5"), "AVAILABLE")).toBeNull();
+    expect(activityLabel("RELEASE", d("5"), "AVAILABLE")).toBeNull();
+    expect(activityLabel("TRADE_OPEN", d("-5"), "AVAILABLE")).toBeNull();
+    expect(activityLabel("TRADE_OPEN", d("5"), "LOCKED")).toBeNull();
+  });
+
+  it("shows the payout leg of a closed trade and both legs of a swap", () => {
+    expect(activityLabel("TRADE_CLOSE", d("110"), "AVAILABLE")).toBe("Trade closed");
+    expect(activityLabel("TRADE_CLOSE", d("-100"), "LOCKED")).toBeNull();
+    expect(activityLabel("SWAP", d("-100"), "AVAILABLE")).toBe("Swap");
+    expect(activityLabel("SWAP", d("0.002"), "AVAILABLE")).toBe("Swap");
   });
 });

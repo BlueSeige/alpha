@@ -17,6 +17,9 @@ const LABEL: Record<string, string> = {
   WITHDRAWAL: "Withdrawal",
   HOLD: "Hold",
   RELEASE: "Release",
+  TRADE_OPEN: "Trade opened (stake locked)",
+  TRADE_CLOSE: "Trade closed",
+  SWAP: "Swap",
 };
 
 export default async function BalancesPage({

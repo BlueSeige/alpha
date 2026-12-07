@@ -14,7 +14,7 @@ for implementation plans.
     pnpm install
     cp .env.example .env        # then set BETTER_AUTH_SECRET to a random 32+ character string
     pnpm db:up                  # Postgres 17 on localhost:5440
-    pnpm db:migrate             # apply the schema
+    pnpm db:deploy              # apply the migrations
     pnpm db:seed                # create the first admin from ADMIN_EMAIL / ADMIN_PASSWORD
     pnpm dev                    # http://localhost:3000
 
@@ -32,12 +32,14 @@ console instead of being sent.
 |---|---|
 | `pnpm dev` / `pnpm build` | Next.js dev server / production build |
 | `pnpm test` | Vitest unit tests |
-| `pnpm e2e` | Playwright end-to-end tests (needs `pnpm db:up`; use the dev server, because a production build rate-limits sign-in to 3 per 10 seconds) |
+| `pnpm e2e` | Playwright end-to-end tests (needs `pnpm db:up`; use the dev server, because a production build rate-limits sign-in to 3 per 10 seconds). Starts the dev server with `PRICE_FEED=stub` |
+| `pnpm e2e:sim` | The Simulation mode end-to-end tests (starts its own server with `SIMULATION_MODE=true`; stop `pnpm dev` first) |
 | `pnpm typecheck` / `pnpm lint` | TypeScript and ESLint |
 | `pnpm db:up` / `pnpm db:down` | Start / stop the dev database |
 | `pnpm db:migrate` / `pnpm db:deploy` | Create-and-apply (dev) / apply-only (CI, production) migrations |
 | `pnpm db:seed` | Idempotently create the first admin |
 | `pnpm seed:sample` | Create ten flagged sample users with realistic balances (safe to run twice) |
+| `pnpm markets:verify` | Check the instrument list against Binance's live exchange information (network; run before editing the list) |
 | `pnpm icons` | Regenerate PWA icons from the logo source in `src/config/logo.ts` |
 
 ## Notes for contributors
@@ -77,3 +79,22 @@ Rules the console keeps: passwords are never shown and staff cannot set them (se
 - **Limits:** deposits from $10 to $500,000, withdrawals from $10, no fees. Change them in `src/lib/transfers/labels.ts`.
 - **Assets:** `/assets` shows the balance, the crypto and fiat split, recent ledger activity and every enabled fiat and crypto asset.
 - Payment proofs are stored in Postgres (`TransferProof`) and served only to their owner and to admins through `/api/transfers/<id>/proof`.
+
+## Markets and trade
+
+- **Markets:** `/markets`. Tabs Crypto, Stock, Forex, Commodities, search and a star watchlist. Prices are Binance public market data (USDT pairs shown as USD), polled every few seconds through `GET /api/prices`. Stocks show an indicative price and cannot be traded.
+- **Trade:** `/trade`. TradingView chart (the only third-party script, loaded only here), a Buy, Sell and Convert ticket, and My trades (All and Swaps; Open with live P&L and a countdown, and Closed). Trades are timed (2 minutes to 1 day), leveraged 1x to 100x, paid in USD from the active account (demo or real), with an optional take-profit and stop-loss. A loss is capped at the stake. Every fill uses the server's own price, which must be at most 15 seconds old.
+- **Settlement:** expiry, take-profit and stop-loss are settled from Binance candles; a trade whose price history cannot be read stays open and is retried, never settled on a guess. Settlement runs whenever the user's trades or prices are read and from `GET /api/cron/settle-trades`, which `vercel.json` schedules every minute and which needs `CRON_SECRET` (16 or more random characters; Vercel sends it as `Authorization: Bearer ...`; without it the route refuses everything). Vercel's Hobby plan only runs crons daily; the on-read settlement still covers active users.
+- **Admin:** `/manage/trades` lists open trades first, with the open-trade count on the Trades tab. "Close at live price" works on any account. "Close with result" works on demo accounts only and is refused on real accounts in the domain code; the user sees "Simulated result set by admin". `/view/<userId>/trades` shows a user's trades read-only.
+- **Instruments:** `prisma/data/instruments.ts`, loaded by `pnpm db:seed`. Before changing the list run `pnpm markets:verify` (the only command that calls Binance) and record what it reports.
+- **Offline development and tests:** `PRICE_FEED=stub` selects a deterministic price feed (ignored in production). `pnpm e2e` starts the dev server with it; a dev server you start yourself for e2e needs it too.
+- **Migrations:** apply schema changes with hand-written migrations and `pnpm db:deploy`, then `pnpm db:generate`. Do not use `pnpm db:migrate` (`prisma migrate dev`) on an existing database: it wants to drop the raw-SQL trigram indexes `user_name_trgm` and `user_email_trgm`.
+
+## Simulation mode
+
+Set `SIMULATION_MODE=true` in the deployment environment (any other value, or unset, is off; it is read at runtime, never from the UI) to run the platform as a student project with no real money.
+
+- **What changes:** the Trade page shows a simulated price instead of the TradingView chart (so the script never loads); users trade at prices an admin sets in **Manage, Prices** (set one by hand or load current Binance prices once, which is the only network call; setting a price closes open trades whose take-profit or stop-loss it crosses); admins may close any trade at the current price, at a price they enter, or with a result they enter, on real accounts as well as demo; deposit and withdraw show example details only.
+- **Labels cannot be hidden:** a notice ("Student project: all prices, balances and results are simulated. No real money.") shows on every page, including login and view-as, and results the admin sets are marked "Simulated result set by admin".
+- **Off (default):** nothing above applies. Prices come from Binance, admin results are demo-only and the Prices tab says Simulation mode is off.
+- **Tests:** `pnpm e2e:sim` runs `e2e/simulation.spec.ts` against a server started with `SIMULATION_MODE=true` and `PRICE_FEED=stub`.

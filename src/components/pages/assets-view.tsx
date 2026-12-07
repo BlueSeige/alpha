@@ -18,6 +18,7 @@ export async function AssetsView({ subject, mode, readOnly = false }: Props) {
   const disabledReason = mode !== "REAL" ? "Switch to your real account to deposit or withdraw." : undefined;
   return (
     <section className="space-y-6" data-subject={subject.userId}>
+      <h1 className="sr-only">Assets</h1>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl bg-background p-6"><AssetsOverview totalUsd={data.totalUsd} cryptoPct={data.cryptoPct} fiatPct={data.fiatPct} /></div>
         <div className="min-h-64 rounded-2xl bg-background p-6"><ActivityPanel rows={data.activity} /></div>

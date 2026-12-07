@@ -2,6 +2,7 @@ import "dotenv/config";
 import { prisma } from "../src/lib/db";
 import { ensureTradingAccounts } from "../src/lib/accounts";
 import { seedCatalog } from "../src/lib/catalog-seed";
+import { seedInstruments } from "../src/lib/markets/instrument-seed";
 import { ensureAdmin } from "../src/lib/seed-admin";
 
 async function main() {
@@ -22,6 +23,9 @@ async function main() {
 
   const assets = await seedCatalog(prisma);
   console.log(`Asset catalog ready (${assets} assets)`);
+
+  const instruments = await seedInstruments(prisma);
+  console.log(`Markets ready (${instruments} instruments)`);
 }
 
 main()

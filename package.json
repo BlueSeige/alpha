@@ -21,6 +21,7 @@
     "icons": "tsx scripts/generate-icons.ts",
     "ledger:credit": "tsx scripts/ledger-credit.ts",
     "seed:sample": "tsx scripts/seed-sample.ts",
+    "markets:verify": "tsx scripts/verify-instruments.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

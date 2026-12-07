@@ -21,7 +21,10 @@ export function assertWithdrawalWithinLimits(usd: Prisma.Decimal): void {
 // 32 symbols (no I or O, no 0 or 1), so a random byte maps evenly onto them.
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-/** The short code shown in the Reference column. Uniqueness is also enforced by the database. */
-export function newReference(): string {
-  return "TRX-" + Array.from(randomBytes(8), (byte) => ALPHABET[byte % ALPHABET.length]).join("");
+/** A short code such as TRX-7K2M9QWD. Uniqueness is also enforced by the database. */
+export function newCode(prefix: string): string {
+  return `${prefix}-` + Array.from(randomBytes(8), (byte) => ALPHABET[byte % ALPHABET.length]).join("");
 }
+
+/** The short code shown in the Reference column of deposits and withdrawals. */
+export const newReference = (): string => newCode("TRX");

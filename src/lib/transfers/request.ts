@@ -21,7 +21,7 @@ function assertReal(mode: AccountMode): void {
   if (mode !== "REAL") throw new ValidationError("Switch to your real account to deposit or withdraw");
 }
 
-function requireKey(key: string | null | undefined): string {
+export function requireKey(key: string | null | undefined): string {
   const trimmed = key?.trim();
   if (!trimmed || trimmed.length > 100) throw new ValidationError("Missing request key. Reload the page and try again");
   return trimmed;

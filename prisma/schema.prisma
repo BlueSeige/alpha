@@ -42,6 +42,12 @@ model User {
   plan               Plan               @default(STARTER)
   suspendedAt        DateTime?
   isSample           Boolean            @default(false)
+  twoFactorEnabled   Boolean?           @default(false)
+  language           String             @default("en")
+  popupNotices       Boolean            @default(true)
+  marketingEmails    Boolean            @default(false)
+  twoFactors         TwoFactor[]
+  kycSubmissions     KycSubmission[]
   sessions           Session[]
   accounts           Account[]
   tradingAccounts    TradingAccount[]
@@ -464,4 +470,66 @@ model Swap {
   toAsset        Asset          @relation("SwapTo", fields: [toAssetId], references: [id], onDelete: Restrict)
 
   @@index([accountId, createdAt(sort: Desc)])
+}
+
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret])
+  @@index([userId])
+  @@map("twoFactor")
+}
+
+enum KycStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum KycDocType {
+  PASSPORT
+  ID_CARD
+  DRIVING_LICENCE
+}
+
+enum KycSide {
+  FRONT
+  BACK
+  SELFIE
+}
+
+model KycSubmission {
+  id           String        @id @default(cuid())
+  userId       String
+  docType      KycDocType
+  status       KycStatus     @default(PENDING)
+  rejectReason String?
+  decidedBy    String?
+  decidedAt    DateTime?
+  createdAt    DateTime      @default(now())
+  user         User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  documents    KycDocument[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, createdAt])
+}
+
+model KycDocument {
+  id           String        @id @default(cuid())
+  submissionId String
+  side         KycSide
+  name         String
+  contentType  String
+  size         Int
+  data         Bytes
+  submission   KycSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, side])
 }

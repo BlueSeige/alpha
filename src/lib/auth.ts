@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins";
 import { brand } from "@/config/brand";
 import { provisionAccountsSafely } from "@/lib/accounts";
 import { suspensionMessage } from "@/lib/admin/restrictions";
@@ -44,6 +45,7 @@ export const auth = betterAuth({
       verificationStatus: { type: "string", required: false, defaultValue: "UNVERIFIED", input: false },
       plan: { type: "string", required: false, defaultValue: "STARTER", input: false },
       suspendedAt: { type: "date", required: false, input: false },
+      popupNotices: { type: "boolean", required: false, defaultValue: true, input: false },
     },
   },
   databaseHooks: {
@@ -74,5 +76,5 @@ export const auth = betterAuth({
       },
     },
   },
-  plugins: [nextCookies()], // must stay last
+  plugins: [twoFactor({ issuer: brand.name }), nextCookies()], // nextCookies must stay last
 });

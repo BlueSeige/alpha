@@ -24,7 +24,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     getAccountBalances(user.id),
     getAccountSummary(user.id),
     safely(unreadCount(prisma, user.id), 0),
-    safely(nextPopup(prisma, user.id), null),
+    // A user who turned pop-ups off still gets every notification in the bell and the list.
+    user.popupNotices ? safely(nextPopup(prisma, user.id), null) : Promise.resolve(null),
   ]);
   return (
     <AppShell user={toShellUser(user)} mode={mode} balances={balances} summary={summary} unread={unread} popup={popup}>

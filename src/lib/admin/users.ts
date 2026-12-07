@@ -105,6 +105,7 @@ export type UserDetail = {
   isSample: boolean;
   createdAt: Date;
   suspendedAt: Date | null;
+  twoFactorEnabled: boolean;
   restrictions: { kind: RestrictionKind; reason: string; createdAt: Date }[];
 };
 
@@ -128,6 +129,7 @@ export async function getUserDetail(db: PrismaClient, actorId: string, userId: s
     isSample: user.isSample,
     createdAt: user.createdAt,
     suspendedAt: user.suspendedAt,
+    twoFactorEnabled: user.twoFactorEnabled === true,
     restrictions: user.restrictions.map((r) => ({ kind: r.kind, reason: r.reason, createdAt: r.createdAt })),
   };
 }

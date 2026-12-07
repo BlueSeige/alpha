@@ -15,6 +15,12 @@ export default async function SecurityPage({ params }: { params: Promise<{ id: s
         </p>
       </div>
       <div>
+        <h3 className="font-medium">Two-factor authentication</h3>
+        <p className="mt-1 text-sm text-muted-foreground" data-testid="two-factor-status">
+          Two-factor: {detail.twoFactorEnabled ? "on" : "off"}. Read only: staff cannot change or reset it.
+        </p>
+      </div>
+      <div>
         <h3 className="font-medium">Password reset</h3>
         <p className="mb-4 mt-1 text-sm text-muted-foreground">Emails {detail.email} a link that expires in one hour.</p>
         <ActionForm action={sendPasswordResetAction} submitLabel="Send password reset email" variant="secondary" resetOnSuccess={false}>

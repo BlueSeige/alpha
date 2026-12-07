@@ -1,0 +1,81 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { AuthCard } from "@/components/auth/auth-card";
+import { TextField } from "@/components/auth/text-field";
+import { Button } from "@/components/ui/button";
+import { authClient } from "@/lib/auth-client";
+
+export function TwoFactorForm({ next }: { next: string }) {
+  const router = useRouter();
+  const [useBackup, setUseBackup] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const code = String(form.get("code") ?? "").trim();
+    if (!code) return setError(useBackup ? "Enter a backup code" : "Enter the 6-digit code");
+    setError(null);
+    setPending(true);
+    const { error: failure } = useBackup
+      ? await authClient.twoFactor.verifyBackupCode({ code })
+      : await authClient.twoFactor.verifyTotp({ code: code.replace(/\s/g, ""), trustDevice: form.get("trustDevice") === "on" });
+    if (failure) {
+      setError(failure.message ?? "That code is not correct. Please try again.");
+      setPending(false);
+      return;
+    }
+    router.push(next);
+    router.refresh();
+  }
+
+  return (
+    <AuthCard title="Two-factor verification" subtitle={useBackup ? "Enter one of your backup codes" : "Enter the code from your authenticator app"}>
+      <form onSubmit={onSubmit} noValidate className="space-y-4" data-testid="two-factor-login">
+        <TextField
+          key={useBackup ? "backup" : "totp"}
+          label={useBackup ? "Backup code" : "6-digit code"}
+          name="code"
+          inputMode={useBackup ? "text" : "numeric"}
+          autoComplete="one-time-code"
+          autoFocus
+        />
+        {!useBackup && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="trustDevice" className="size-4 accent-primary" />
+            Trust this device for 30 days
+          </label>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <Button type="submit" size="lg" className="h-11 w-full" disabled={pending}>
+          {pending ? "Checking…" : "Verify"}
+        </Button>
+      </form>
+      <div className="mt-6 space-y-2 text-sm text-muted-foreground">
+        <button
+          type="button"
+          onClick={() => {
+            setUseBackup((v) => !v);
+            setError(null);
+          }}
+          className="text-primary underline underline-offset-4"
+        >
+          {useBackup ? "Use my authenticator app instead" : "Use a backup code instead"}
+        </button>
+        <p>
+          <Link href="/login" className="text-primary underline underline-offset-4">
+            Back to log in
+          </Link>
+        </p>
+      </div>
+    </AuthCard>
+  );
+}

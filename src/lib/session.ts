@@ -22,6 +22,8 @@ export type SessionUser = {
   plan: Plan;
   accountCurrency: string;
   suspendedAt: Date | null;
+  twoFactorEnabled: boolean;
+  popupNotices: boolean;
 };
 
 export function toSessionUser(raw: Record<string, unknown>): SessionUser {
@@ -36,6 +38,8 @@ export function toSessionUser(raw: Record<string, unknown>): SessionUser {
     plan: toPlan(raw.plan),
     accountCurrency: typeof raw.accountCurrency === "string" && raw.accountCurrency ? raw.accountCurrency : "USD",
     suspendedAt: raw.suspendedAt ? new Date(raw.suspendedAt as string | Date) : null,
+    twoFactorEnabled: raw.twoFactorEnabled === true,
+    popupNotices: raw.popupNotices !== false,
   };
 }
 

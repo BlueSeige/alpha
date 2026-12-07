@@ -31,7 +31,7 @@ export function LoginForm({ next, passwordWasReset }: { next: string; passwordWa
     setErrors({});
     setFormError(null);
     setPending(true);
-    const { error } = await authClient.signIn.email({
+    const { data, error } = await authClient.signIn.email({
       email: parsed.data.email,
       password: parsed.data.password,
     });
@@ -40,6 +40,8 @@ export function LoginForm({ next, passwordWasReset }: { next: string; passwordWa
       setPending(false);
       return;
     }
+    // With 2FA on, the plugin's client hook sends the browser to /login/two-factor; do not navigate on top of it.
+    if ((data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) return;
     router.push(next);
     router.refresh();
   }

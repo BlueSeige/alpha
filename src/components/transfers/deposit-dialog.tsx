@@ -8,6 +8,7 @@ import { TextField } from "@/components/auth/text-field";
 import { ActionForm } from "@/components/manage/action-form";
 import { CopyField, CopyRow } from "@/components/transfers/copy-field";
 import { DialogTop } from "@/components/transfers/dialog-top";
+import { ExampleDetailsNotice } from "@/components/transfers/example-details-notice";
 import { Stepper, type StepItem } from "@/components/transfers/stepper";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription } from "@/components/ui/dialog";
@@ -23,13 +24,20 @@ type Method = "CRYPTO" | "BANK" | "BUY_CRYPTO";
 type Step = "method" | "options" | "confirm" | "done";
 export type DepositStart = { symbol: string; kind: "CRYPTO" | "FIAT" };
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void; choices: DepositChoices; start?: DepositStart | null };
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  choices: DepositChoices;
+  start?: DepositStart | null;
+  /** Simulation mode: the payment details are examples, and the dialog says so. */
+  simulation: boolean;
+};
 
-export function DepositDialog({ open, onOpenChange, choices, start }: Props) {
+export function DepositDialog({ open, onOpenChange, choices, start, simulation }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-testid="deposit-dialog">
-        <DepositFlow choices={choices} start={start ?? null} />
+        <DepositFlow choices={choices} start={start ?? null} simulation={simulation} />
       </DialogContent>
     </Dialog>
   );
@@ -40,7 +48,7 @@ const onlyNetwork = (choices: DepositChoices, symbol: string): string => {
   return networks.length === 1 ? networks[0].network : "";
 };
 
-function DepositFlow({ choices, start }: { choices: DepositChoices; start: DepositStart | null }) {
+function DepositFlow({ choices, start, simulation }: { choices: DepositChoices; start: DepositStart | null; simulation: boolean }) {
   const startMethod: Method | null = start ? (start.kind === "FIAT" ? "BANK" : "CRYPTO") : null;
   const startSymbol = start?.kind === "CRYPTO" && choices.crypto.some((c) => c.symbol === start.symbol) ? start.symbol : "";
   const [step, setStep] = useState<Step>(startMethod ? "options" : "method");
@@ -231,6 +239,7 @@ function DepositFlow({ choices, start }: { choices: DepositChoices; start: Depos
             <CopyRow label="Account number" value={bank.accountNumber} onCopied={markCopy} />
             <CopyRow label="Routing number" value={bank.routingNumber} onCopied={markCopy} />
             <CopyRow label="Bank name" value={bank.bankName} onCopied={markCopy} />
+            {simulation && <ExampleDetailsNotice />}
           </div>
         ),
       },
@@ -265,6 +274,7 @@ function DepositFlow({ choices, start }: { choices: DepositChoices; start: Depos
         children: choice && provider && (
           <div className="space-y-3" onCopy={markCopy}>
             <CopyField label={`${symbol} deposit address`} value={choice.address} onCopied={markCopy} />
+            {simulation && <ExampleDetailsNotice />}
             <ol className="space-y-1.5 text-sm">
               {buyStepsFor(provider).map((text, index) => (
                 <li key={text} className="flex gap-2 rounded-lg bg-secondary/50 px-3 py-2"><span className="text-muted-foreground">{index + 1}</span>{text}</li>
@@ -285,6 +295,7 @@ function DepositFlow({ choices, start }: { choices: DepositChoices; start: Depos
         children: choice && (
           <div className="space-y-2" onCopy={markCopy}>
             <CopyField label={`${symbol} deposit address`} value={choice.address} onCopied={markCopy} />
+            {simulation && <ExampleDetailsNotice />}
             <p className="text-xs text-muted-foreground">Send only {symbol} on the {choice.networkLabel} network to this address.</p>
           </div>
         ),

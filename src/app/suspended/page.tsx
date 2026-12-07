@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@/app/suspended/sign-out-button";
+import { SimulationNotice } from "@/components/shell/simulation-notice";
 import { prisma } from "@/lib/db";
 import { getActiveRestrictions } from "@/lib/admin/restrictions";
 import { getSessionUser } from "@/lib/session";
@@ -19,6 +20,7 @@ export default async function SuspendedPage() {
         {reason && <p className="mt-3 text-muted-foreground">Reason: {reason}</p>}
         <p className="mt-3 text-muted-foreground">Contact support if you think this is a mistake.</p>
         <SignOutButton />
+        <SimulationNotice className="mt-8" />
       </div>
     </main>
   );

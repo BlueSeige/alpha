@@ -16,9 +16,11 @@ type Props = {
   depositChoices: DepositChoices | null;
   withdrawAssets: WithdrawAsset[] | null;
   disabledReason?: string;
+  /** Simulation mode: the deposit and withdrawal dialogs show the example-details notice. */
+  simulation: boolean;
 };
 
-export function AssetsTable({ rows, depositChoices, withdrawAssets, disabledReason }: Props) {
+export function AssetsTable({ rows, depositChoices, withdrawAssets, disabledReason, simulation }: Props) {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("");
   const [deposit, setDeposit] = useState<DepositStart | null>(null);
@@ -84,8 +86,8 @@ export function AssetsTable({ rows, depositChoices, withdrawAssets, disabledReas
         </table>
         {shown.length === 0 && <p className="px-4 py-10 text-sm text-muted-foreground">No assets match your search.</p>}
       </div>
-      {depositChoices && <DepositDialog open={depositOpen} onOpenChange={setDepositOpen} choices={depositChoices} start={deposit} />}
-      {withdrawAssets && <WithdrawDialog open={withdrawOpen} onOpenChange={setWithdrawOpen} assets={withdrawAssets} start={withdraw} />}
+      {depositChoices && <DepositDialog open={depositOpen} onOpenChange={setDepositOpen} choices={depositChoices} start={deposit} simulation={simulation} />}
+      {withdrawAssets && <WithdrawDialog open={withdrawOpen} onOpenChange={setWithdrawOpen} assets={withdrawAssets} start={withdraw} simulation={simulation} />}
     </div>
   );
 }

@@ -12,7 +12,8 @@ export default defineConfig({
     include: ["src/**/*.db.test.ts"],
     globalSetup: ["./src/test/db-global-setup.ts"],
     fileParallelism: false, // every file shares one database
-    env: { DATABASE_URL: testDatabaseUrl() },
+    // SIMULATION_MODE is pinned off so a developer .env cannot flip the off-mode suites; tests that need it on use vi.stubEnv.
+    env: { DATABASE_URL: testDatabaseUrl(), SIMULATION_MODE: "false" },
     testTimeout: 30_000,
     hookTimeout: 30_000,
   },

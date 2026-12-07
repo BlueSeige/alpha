@@ -1,6 +1,7 @@
 import { Eye } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { SimulationNotice } from "@/components/shell/simulation-notice";
 import type { AccountBalances } from "@/lib/balances";
 import { DISPLAY_CURRENCY, formatMoney } from "@/lib/money";
 
@@ -39,6 +40,7 @@ export function ViewShell({ userId, name, balances, unread, children }: Props) {
             </span>
           </header>
           <main className="min-h-0 flex-1 overflow-y-auto rounded-2xl bg-card p-4 sm:p-6">{children}</main>
+          <SimulationNotice className="shrink-0 px-2 text-center" />
         </div>
       </div>
     </div>

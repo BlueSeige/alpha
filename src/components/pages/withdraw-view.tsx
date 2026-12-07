@@ -5,6 +5,7 @@ import { TransferTable } from "@/components/transfers/transfer-table";
 import { WithdrawLauncher } from "@/components/transfers/withdraw-launcher";
 import { prisma } from "@/lib/db";
 import type { AccountMode } from "@/lib/mode";
+import { isSimulation } from "@/lib/simulation";
 import { getWithdrawChoices, listTransfers } from "@/lib/transfers/queries";
 
 type Props = { subject: Subject; mode: AccountMode; filters: { q?: string; status?: string }; readOnly?: boolean };
@@ -22,7 +23,7 @@ export async function WithdrawView({ subject, mode, filters, readOnly = false }:
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4">
           <h1 className="text-xl font-semibold">Withdrawals</h1>
-          {assets && <WithdrawLauncher assets={assets} disabledReason={disabledReason} />}
+          {assets && <WithdrawLauncher assets={assets} disabledReason={disabledReason} simulation={isSimulation()} />}
         </div>
         <TransferFilters q={filters.q ?? ""} status={filters.status ?? ""} placeholder="Search for withdrawals" />
       </div>

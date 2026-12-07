@@ -5,6 +5,7 @@ import type { Subject } from "@/components/pages/notifications-view";
 import { loadAssetsView } from "@/lib/assets/view";
 import { prisma } from "@/lib/db";
 import type { AccountMode } from "@/lib/mode";
+import { isSimulation } from "@/lib/simulation";
 import { getDepositChoices, getWithdrawChoices } from "@/lib/transfers/queries";
 
 type Props = { subject: Subject; mode: AccountMode; readOnly?: boolean };
@@ -24,7 +25,7 @@ export async function AssetsView({ subject, mode, readOnly = false }: Props) {
         <div className="min-h-64 rounded-2xl bg-background p-6"><ActivityPanel rows={data.activity} /></div>
       </div>
       <div className="rounded-2xl bg-background p-6">
-        <AssetsTable rows={data.rows} depositChoices={depositChoices} withdrawAssets={withdrawAssets} disabledReason={readOnly ? undefined : disabledReason} />
+        <AssetsTable rows={data.rows} depositChoices={depositChoices} withdrawAssets={withdrawAssets} disabledReason={readOnly ? undefined : disabledReason} simulation={isSimulation()} />
       </div>
     </section>
   );

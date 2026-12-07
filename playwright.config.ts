@@ -29,5 +29,6 @@ export default defineConfig({
     url: "http://localhost:3000/login",
     reuseExistingServer: true,
     timeout: 180_000,
+    env: { SIMULATION_MODE: "false" },
   },
 });

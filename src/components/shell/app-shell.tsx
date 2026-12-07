@@ -2,6 +2,7 @@ import { ChatSlot } from "@/components/shell/chat-slot";
 import { Header } from "@/components/shell/header";
 import { PopupHost, type Popup } from "@/components/shell/popup-host";
 import { SidebarContent } from "@/components/shell/sidebar";
+import { SimulationNotice } from "@/components/shell/simulation-notice";
 import type { AccountBalances } from "@/lib/balances";
 import type { AccountMode } from "@/lib/mode";
 import type { AccountSummary } from "@/lib/summary";
@@ -26,6 +27,7 @@ export function AppShell({ user, mode, balances, summary, unread, popup, childre
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <Header user={user} mode={mode} balances={balances} summary={summary} unread={unread} />
         <main className="min-h-0 flex-1 overflow-y-auto rounded-2xl bg-card p-4 sm:p-6">{children}</main>
+        <SimulationNotice className="shrink-0 px-2 text-center" />
       </div>
       <ChatSlot />
       <PopupHost popup={popup} />

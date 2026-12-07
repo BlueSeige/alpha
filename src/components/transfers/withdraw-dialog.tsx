@@ -7,6 +7,7 @@ import { TextField } from "@/components/auth/text-field";
 import { ActionForm } from "@/components/manage/action-form";
 import { TextareaField } from "@/components/manage/textarea-field";
 import { DialogTop } from "@/components/transfers/dialog-top";
+import { ExampleDetailsNotice } from "@/components/transfers/example-details-notice";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription } from "@/components/ui/dialog";
 import { formatUsd } from "@/lib/admin/format";
@@ -18,13 +19,20 @@ type Method = "CRYPTO" | "BANK";
 type Step = "method" | "form" | "done";
 export type WithdrawStart = { symbol: string; kind: "CRYPTO" | "FIAT" };
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void; assets: WithdrawAsset[]; start?: WithdrawStart | null };
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  assets: WithdrawAsset[];
+  start?: WithdrawStart | null;
+  /** Simulation mode: the payout details are examples, and the dialog says so. */
+  simulation: boolean;
+};
 
-export function WithdrawDialog({ open, onOpenChange, assets, start }: Props) {
+export function WithdrawDialog({ open, onOpenChange, assets, start, simulation }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-testid="withdraw-dialog">
-        <WithdrawFlow assets={assets} start={start ?? null} />
+        <WithdrawFlow assets={assets} start={start ?? null} simulation={simulation} />
       </DialogContent>
     </Dialog>
   );
@@ -41,7 +49,7 @@ const positiveAmount = (raw: string): number => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 };
 
-function WithdrawFlow({ assets, start }: { assets: WithdrawAsset[]; start: WithdrawStart | null }) {
+function WithdrawFlow({ assets, start, simulation }: { assets: WithdrawAsset[]; start: WithdrawStart | null; simulation: boolean }) {
   const crypto = assets.filter((a) => a.kind === "CRYPTO");
   const fiat = assets.filter((a) => a.kind === "FIAT");
   const startMethod: Method | null = start ? (start.kind === "FIAT" ? "BANK" : "CRYPTO") : null;
@@ -135,6 +143,7 @@ function WithdrawFlow({ assets, start }: { assets: WithdrawAsset[]; start: Withd
               {asset?.networks.map((n) => <option key={n.code} value={n.code}>{n.label}</option>)}
             </SelectField>
             <TextField label="Address" name="address" autoComplete="off" spellCheck={false} placeholder="Wallet address" value={address} onChange={(event) => setAddress(event.target.value)} required />
+            {simulation && <ExampleDetailsNotice />}
             <TextField
               label="Amount"
               name="amount"
@@ -151,6 +160,7 @@ function WithdrawFlow({ assets, start }: { assets: WithdrawAsset[]; start: Withd
         ) : (
           <>
             <TextareaField label="Bank details" name="bankDetails" placeholder="Your bank details" rows={5} maxLength={1000} value={bankDetails} onChange={(event) => setBankDetails(event.target.value)} required />
+            {simulation && <ExampleDetailsNotice />}
             <div className="grid grid-cols-[1fr_7rem] items-end gap-2">
               <TextField label="Amount" name="amount" inputMode="decimal" autoComplete="off" placeholder="1000" value={amount} onChange={(event) => setAmount(event.target.value)} required />
               <SelectField label="Currency" name="symbol" value={symbol} onChange={(event) => setSymbol(event.target.value)}>

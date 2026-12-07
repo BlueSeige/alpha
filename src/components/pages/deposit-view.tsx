@@ -4,6 +4,7 @@ import { TransferFilters } from "@/components/transfers/transfer-filters";
 import { TransferTable } from "@/components/transfers/transfer-table";
 import { prisma } from "@/lib/db";
 import type { AccountMode } from "@/lib/mode";
+import { isSimulation } from "@/lib/simulation";
 import { getDepositChoices, listTransfers } from "@/lib/transfers/queries";
 
 type Props = { subject: Subject; mode: AccountMode; filters: { q?: string; status?: string }; readOnly?: boolean };
@@ -20,7 +21,7 @@ export async function DepositView({ subject, mode, filters, readOnly = false }: 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4">
           <h1 className="text-xl font-semibold">Deposits</h1>
-          {choices && <DepositLauncher choices={choices} disabledReason={disabledReason} />}
+          {choices && <DepositLauncher choices={choices} disabledReason={disabledReason} simulation={isSimulation()} />}
         </div>
         <TransferFilters q={filters.q ?? ""} status={filters.status ?? ""} placeholder="Search for deposits" />
       </div>

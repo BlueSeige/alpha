@@ -9,5 +9,7 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.test.ts"],
     exclude: [...configDefaults.exclude, "src/**/*.db.test.ts"],
+    // A developer .env must never flip the off-mode suites; tests that need the mode on use vi.stubEnv.
+    env: { SIMULATION_MODE: "false" },
   },
 });

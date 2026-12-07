@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SimulationNotice } from "@/components/shell/simulation-notice";
 
 export default function Forbidden() {
   return (
@@ -10,6 +11,7 @@ export default function Forbidden() {
         <Link href="/dashboard" className="mt-6 inline-block text-primary underline underline-offset-4">
           Back to dashboard
         </Link>
+        <SimulationNotice className="mt-8" />
       </div>
     </main>
   );

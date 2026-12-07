@@ -1,0 +1,78 @@
+import type { Prisma } from "@/generated/prisma/client";
+import type { LedgerEntryType } from "@/generated/prisma/enums";
+import { ensureTradingAccounts } from "@/lib/accounts";
+import { getBalances } from "@/lib/ledger/balances";
+import { ZERO, dec } from "@/lib/ledger/decimal";
+import { listEntries } from "@/lib/ledger/history";
+import type { Db } from "@/lib/ledger/types";
+import type { AccountMode } from "@/lib/mode";
+
+/** Whole percentages that always sum to 100 (or 0 and 0 for an empty portfolio). */
+export function splitPercentages(cryptoUsd: Prisma.Decimal, fiatUsd: Prisma.Decimal): { crypto: number; fiat: number } {
+  const total = dec(cryptoUsd).plus(fiatUsd);
+  if (total.lte(0)) return { crypto: 0, fiat: 0 };
+  const crypto = dec(cryptoUsd).div(total).times(100).toDecimalPlaces(0).toNumber();
+  return { crypto, fiat: 100 - crypto };
+}
+
+/** What the user sees for a ledger entry. Holds and releases are internal moves of a pending withdrawal, so they are not shown. */
+export function activityLabel(type: LedgerEntryType, amount: Prisma.Decimal): string | null {
+  switch (type) {
+    case "DEPOSIT": return "Deposit";
+    case "WITHDRAWAL": return "Withdrawal";
+    case "ADMIN_ADJUSTMENT": return amount.gt(0) ? "Balance credit" : "Balance debit";
+    case "DEMO_RESET": return "Demo reset";
+    default: return null;
+  }
+}
+
+const VISIBLE: LedgerEntryType[] = ["DEPOSIT", "WITHDRAWAL", "ADMIN_ADJUSTMENT", "DEMO_RESET"];
+
+export type AssetRow = {
+  symbol: string; name: string; kind: "FIAT" | "CRYPTO"; priceUsd: string;
+  available: string; locked: string; total: string; valueUsd: string;
+};
+export type ActivityRow = { id: string; createdAt: Date; label: string; symbol: string; amount: string; valueUsd: string };
+export type AssetsData = { totalUsd: string; cryptoPct: number; fiatPct: number; rows: AssetRow[]; activity: ActivityRow[] };
+
+export async function loadAssetsView(db: Db, userId: string, mode: AccountMode): Promise<AssetsData> {
+  const accountId = (await ensureTradingAccounts(db, userId))[mode];
+  const [assets, holdings, { entries }] = await Promise.all([
+    db.asset.findMany({ where: { enabled: true, kind: { in: ["FIAT", "CRYPTO"] } }, orderBy: [{ sortOrder: "asc" }, { symbol: "asc" }] }),
+    getBalances(db, accountId),
+    listEntries(db, accountId, { limit: 10, types: VISIBLE }),
+  ]);
+  const held = new Map(holdings.map((h) => [h.symbol, h]));
+  const rows = assets
+    .map((asset) => {
+      const h = held.get(asset.symbol);
+      const valueUsd = h?.valueUsd ?? ZERO;
+      return {
+        valueUsd,
+        row: {
+          symbol: asset.symbol, name: asset.name, kind: asset.kind === "FIAT" ? ("FIAT" as const) : ("CRYPTO" as const),
+          priceUsd: asset.priceUsd.toFixed(),
+          available: (h?.available ?? ZERO).toFixed(), locked: (h?.locked ?? ZERO).toFixed(),
+          total: (h?.total ?? ZERO).toFixed(), valueUsd: valueUsd.toFixed(),
+        } satisfies AssetRow,
+      };
+    })
+    .sort((a, b) => b.valueUsd.comparedTo(a.valueUsd)) // stable: unheld assets keep the catalog order
+    .map((entry) => entry.row);
+
+  const sum = (kind: "CRYPTO" | "FIAT") => holdings.filter((h) => h.kind === kind).reduce((acc, h) => acc.plus(h.valueUsd), ZERO);
+  const { crypto, fiat } = splitPercentages(sum("CRYPTO"), sum("FIAT"));
+  const activity = entries.flatMap((entry) => {
+    const label = activityLabel(entry.type, entry.amount);
+    return label
+      ? [{ id: entry.id, createdAt: entry.createdAt, label, symbol: entry.asset.symbol, amount: entry.amount.toFixed(), valueUsd: dec(entry.amount).abs().times(dec(entry.usdPrice)).toFixed() }]
+      : [];
+  });
+  return {
+    totalUsd: holdings.reduce((acc, h) => acc.plus(h.valueUsd), ZERO).toFixed(),
+    cryptoPct: crypto,
+    fiatPct: fiat,
+    rows,
+    activity,
+  };
+}

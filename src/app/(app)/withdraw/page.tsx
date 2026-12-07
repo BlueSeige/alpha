@@ -1,20 +1,12 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/shell/coming-soon";
-import { RestrictionBanner } from "@/components/shell/restriction-banner";
+import { WithdrawView } from "@/components/pages/withdraw-view";
+import { getAccountMode } from "@/lib/mode-server";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Withdraw" };
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await requireUser();
-  return (
-    <>
-      <RestrictionBanner userId={user.id} kind="WITHDRAWALS_LOCKED" />
-      <ComingSoon
-        title="Withdraw"
-        phase={3}
-        description="Withdraw to your saved payout methods from here."
-      />
-    </>
-  );
+  const { q, status } = await searchParams;
+  return <WithdrawView subject={{ userId: user.id }} mode={await getAccountMode()} filters={{ q, status }} />;
 }

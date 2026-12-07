@@ -7,6 +7,9 @@ import { liftRestriction, restrictUser } from "@/lib/admin/restrictions";
 import { changeEmail, getUserDetail, listUsers, setVerification, updateProfile } from "@/lib/admin/users";
 import { clearUserAddress, listAddressSlots } from "@/lib/admin/wallets";
 import { NotAdminError } from "@/lib/ledger/errors";
+import { listBankDetails, saveBankDetail } from "@/lib/transfers/bank-details";
+import { approveWithdrawal, confirmDeposit, declineDeposit, declineWithdrawal } from "@/lib/transfers/decide";
+import { listQueue, pendingCounts } from "@/lib/transfers/queue";
 import { setDepositAddress } from "@/lib/wallets/deposit-address";
 import { db, resetDb } from "@/test/db";
 import { createUser, seedTestAssets } from "@/test/fixtures";
@@ -36,6 +39,14 @@ it("refuses a normal user and an unknown actor on every admin function and write
     listAddressSlots: () => listAddressSlots(db, actorId, { mode: "REAL" }),
     clearUserAddress: () => clearUserAddress(db, { actorId, userId: target, symbol: "ETH", network: "ERC20", mode: "REAL" }),
     setDepositAddress: () => setDepositAddress(db, { actorId, symbol: "ETH", network: "ERC20", mode: "REAL", address: "0x" + "a".repeat(40) }),
+    saveBankDetail: () => saveBankDetail(db, { actorId, country: "DE", recipientName: "R", recipientAddress: "A", accountNumber: "1", routingNumber: "2", bankName: "B", enabled: true }),
+    listBankDetails: () => listBankDetails(db, actorId),
+    confirmDeposit: () => confirmDeposit(db, { actorId, transferId: "t", receivedAmount: "1" }),
+    declineDeposit: () => declineDeposit(db, { actorId, transferId: "t", reason: "x" }),
+    approveWithdrawal: () => approveWithdrawal(db, { actorId, transferId: "t" }),
+    declineWithdrawal: () => declineWithdrawal(db, { actorId, transferId: "t", reason: "x" }),
+    listQueue: () => listQueue(db, actorId, "DEPOSIT"),
+    pendingCounts: () => pendingCounts(db, actorId),
     sendNotification: () => sendNotification(db, { actorId, userId: target, title: "t", body: "b", popup: true }),
     sendUserEmail: () => sendUserEmail(db, { actorId, userId: target, subject: "s", body: "b" }, async () => {}),
     sendPasswordReset: () => sendPasswordReset(db, { actorId, userId: target }, async () => {}),
@@ -51,5 +62,6 @@ it("refuses a normal user and an unknown actor on every admin function and write
   expect(await db.notification.count()).toBe(0);
   expect(await db.userRestriction.count()).toBe(0);
   expect(await db.depositAddress.count()).toBe(0);
+  expect(await db.bankDetail.count()).toBe(0);
   expect((await db.user.findUniqueOrThrow({ where: { id: target } })).email).toContain("@example.com");
 });

@@ -68,3 +68,12 @@ Sign in as the admin and open **Manage**. Every page and action checks the admin
 - `pnpm seed:sample` creates ten sample users (flagged as sample data, no password, so they cannot sign in) with balances in both accounts, one of them suspended. Run it twice and nothing is duplicated. `pnpm ledger:credit` still works.
 
 Rules the console keeps: passwords are never shown and staff cannot set them (send a reset email instead); ledger records are never edited or deleted (corrections are new entries); administrators cannot be suspended or locked from the console; roles change only through the seed or the database.
+
+## Deposits, withdrawals and assets
+
+- **Deposit:** `/deposit`. Methods: crypto (token and network, the address comes from `/manage/wallets`), bank transfer (details come from `/manage/bank-details`, by country) and buy crypto (shows Changelly or Paybis steps with the user's address). The user copies the destination, sends the money, enters the amount and uploads a payment proof (PNG, JPEG, WebP or PDF, up to 4 MB: Vercel rejects request bodies above 4.5 MB, so the application limit is 4 MB; the database CHECK stays at 5 MB as a backstop), and a pending transfer is created. Nothing is credited until an admin confirms the amount actually received in `/manage/payments`.
+- **Withdraw:** `/withdraw`, crypto or bank transfer. A request locks the funds immediately. An admin approves (the funds leave) or declines with a reason (the funds return) in `/manage/withdrawals`. Suspended users and users with withdrawals locked cannot request.
+- **Real account only.** Deposits and withdrawals use the real account; the demo account is funded by admins.
+- **Limits:** deposits from $10 to $500,000, withdrawals from $10, no fees. Change them in `src/lib/transfers/labels.ts`.
+- **Assets:** `/assets` shows the balance, the crypto and fiat split, recent ledger activity and every enabled fiat and crypto asset.
+- Payment proofs are stored in Postgres (`TransferProof`) and served only to their owner and to admins through `/api/transfers/<id>/proof`.

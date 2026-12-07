@@ -47,6 +47,7 @@ model User {
   depositAddresses   DepositAddress[]
   restrictions       UserRestriction[]
   notifications      Notification[]
+  transfers          Transfer[]
 
   @@map("user")
 }
@@ -137,6 +138,7 @@ model Asset {
   entries          LedgerEntry[]
   balances         Balance[]
   depositAddresses DepositAddress[]
+  transfers        Transfer[]
 }
 
 model TradingAccount {
@@ -245,4 +247,71 @@ model Notification {
   user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([userId, createdAt(sort: Desc)])
+}
+
+enum TransferKind {
+  DEPOSIT
+  WITHDRAWAL
+}
+
+enum TransferMethod {
+  CRYPTO
+  BANK
+  BUY_CRYPTO
+}
+
+enum TransferStatus {
+  PENDING
+  COMPLETED
+  DECLINED
+}
+
+model Transfer {
+  id             String         @id @default(cuid())
+  userId         String
+  kind           TransferKind
+  method         TransferMethod
+  provider       String?
+  assetId        String
+  network        String?
+  address        String?
+  bankCountry    String?
+  bankDetails    String?
+  reference      String         @unique
+  amount         Decimal        @db.Decimal(38, 18)
+  creditedAmount Decimal?       @db.Decimal(38, 18)
+  usdValue       Decimal        @db.Decimal(38, 18)
+  status         TransferStatus @default(PENDING)
+  declineReason  String?
+  decidedBy      String?
+  decidedAt      DateTime?
+  idempotencyKey String         @unique
+  createdAt      DateTime       @default(now())
+  user           User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  asset          Asset          @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  proof          TransferProof?
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([kind, status, createdAt])
+}
+
+model TransferProof {
+  transferId  String   @id
+  name        String
+  contentType String
+  size        Int
+  data        Bytes
+  transfer    Transfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+}
+
+model BankDetail {
+  id               String   @id @default(cuid())
+  country          String   @unique
+  recipientName    String
+  recipientAddress String
+  accountNumber    String
+  routingNumber    String
+  bankName         String
+  enabled          Boolean  @default(true)
+  updatedAt        DateTime @updatedAt
 }

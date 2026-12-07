@@ -16,9 +16,11 @@ export type ActionFormProps = {
   resetOnSuccess?: boolean;
   className?: string;
   testId?: string;
+  disabled?: boolean;
+  onSuccess?: (message: string) => void;
 };
 
-export function ActionForm({ action, submitLabel, children, confirm, variant = "default", resetOnSuccess = true, className, testId }: ActionFormProps) {
+export function ActionForm({ action, submitLabel, children, confirm, variant = "default", resetOnSuccess = true, className, testId, disabled = false, onSuccess }: ActionFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -40,12 +42,20 @@ export function ActionForm({ action, submitLabel, children, confirm, variant = "
     }
     setArmed(null);
     startTransition(async () => {
-      const outcome = await action(data);
+      let outcome: ActionResult;
+      try {
+        outcome = await action(data);
+      } catch (error) {
+        // A network failure or a request the server refused before the action ran (such as a 413). The key is kept so a retry stays idempotent.
+        console.error("Action failed", error);
+        outcome = { ok: false, error: "Could not send the request. Check your connection and the file size, then try again." };
+      }
       setResult(outcome);
       if (outcome.ok) {
         if (resetOnSuccess) form.reset();
         keyRef.current = null;
         router.refresh();
+        onSuccess?.(outcome.message);
       }
     });
   }
@@ -64,7 +74,7 @@ export function ActionForm({ action, submitLabel, children, confirm, variant = "
         ) : (
           <p role="alert" className="text-sm text-destructive">{result.error}</p>
         ))}
-      <Button type="submit" size="lg" variant={variant} className="h-11 w-full" disabled={pending}>
+      <Button type="submit" size="lg" variant={variant} className="h-11 w-full" disabled={pending || disabled}>
         {pending ? "Working…" : armed ? "Confirm" : submitLabel}
       </Button>
     </form>

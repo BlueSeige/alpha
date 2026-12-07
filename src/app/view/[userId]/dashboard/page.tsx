@@ -3,5 +3,5 @@ import { DashboardView } from "@/components/pages/dashboard-view";
 
 export default async function ViewDashboard({ params }: { params: Promise<{ userId: string }> }) {
   const { subject } = await loadViewSubject((await params).userId);
-  return <DashboardView subject={{ userId: subject.id }} />;
+  return <DashboardView subject={{ userId: subject.id }} readOnly />;
 }

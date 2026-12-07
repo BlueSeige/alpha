@@ -4,17 +4,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-const TABS = [
-  { label: "Users", href: "/manage/users" },
-  { label: "Wallets", href: "/manage/wallets" },
-  { label: "Audit", href: "/manage/audit" },
-];
+export type PendingCounts = { deposits: number; withdrawals: number };
 
-export function ManageTabs() {
+export function ManageTabs({ counts }: { counts: PendingCounts }) {
   const pathname = usePathname();
+  const tabs = [
+    { label: "Users", href: "/manage/users", count: 0, id: "users" },
+    { label: "Payments", href: "/manage/payments", count: counts.deposits, id: "payments" },
+    { label: "Withdrawals", href: "/manage/withdrawals", count: counts.withdrawals, id: "withdrawals" },
+    { label: "Wallets", href: "/manage/wallets", count: 0, id: "wallets" },
+    { label: "Bank details", href: "/manage/bank-details", count: 0, id: "bank-details" },
+    { label: "Audit", href: "/manage/audit", count: 0, id: "audit" },
+  ];
   return (
-    <nav aria-label="Admin sections" className="flex gap-6 border-b border-border">
-      {TABS.map((tab) => {
+    <nav aria-label="Admin sections" className="flex flex-wrap gap-x-6 gap-y-2 border-b border-border">
+      {tabs.map((tab) => {
         const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
         return (
           <Link
@@ -22,11 +26,14 @@ export function ManageTabs() {
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "-mb-px border-b-2 pb-3 text-sm font-medium transition-colors",
+              "-mb-px flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors",
               active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
             {tab.label}
+            {tab.count > 0 && (
+              <span data-testid={`count-${tab.id}`} className="rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">{tab.count}</span>
+            )}
           </Link>
         );
       })}

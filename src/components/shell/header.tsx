@@ -1,4 +1,5 @@
 import { Globe } from "lucide-react";
+import Link from "next/link";
 import { AccountSwitcher } from "@/components/shell/account-switcher";
 import { MobileNav } from "@/components/shell/mobile-nav";
 import { NotificationsBell } from "@/components/shell/notifications-bell";
@@ -26,8 +27,10 @@ export function Header({ user, mode, balances, summary, unread }: HeaderProps) {
         <PageTitle />
       </div>
       <div className="flex items-center gap-1 sm:gap-3">
-        <Button variant="ghost" size="icon" disabled aria-label="Language (coming soon)" title="Language (coming soon)" className="size-11">
-          <Globe className="size-5" />
+        <Button asChild variant="ghost" size="icon" className="size-11">
+          <Link href="/settings/account" aria-label="Language and account settings" title="Language and account settings">
+            <Globe className="size-5" />
+          </Link>
         </Button>
         <AccountSwitcher mode={mode} balances={balances} />
         <NotificationsBell count={unread} />

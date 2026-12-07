@@ -83,7 +83,20 @@ export function convertAmount(fromAmount: Amount, fromPriceUsd: Amount, toPriceU
   return usd.div(positive(toPriceUsd, "The price")).toDecimalPlaces(toScale, Dec.ROUND_DOWN);
 }
 
-/** An admin's demo result: a signed USD amount, never below minus the stake, never above stake × leverage (a typo guard). */
+const PRICE_PLAIN = /^\d+(\.\d+)?$/;
+const PRICE_LIMIT = dec("1000000000000000"); // 10^15
+
+/** A price an administrator enters (Simulation mode): a plain decimal above zero, at most 18 decimal places, below 10^15. */
+export function parsePrice(raw: string): Prisma.Decimal {
+  const text = raw.trim();
+  if (!PRICE_PLAIN.test(text) || !dec(text).gt(0)) throw new ValidationError("Enter a price greater than zero");
+  const value = dec(text);
+  if (value.decimalPlaces() > PRICE_DECIMALS) throw new ValidationError(`The price has too many decimal places (maximum ${PRICE_DECIMALS})`);
+  if (value.gte(PRICE_LIMIT)) throw new ValidationError("The price is too large");
+  return value;
+}
+
+/** An admin's result: a signed USD amount, never below minus the stake, never above stake × leverage (a typo guard). */
 export function parseResult(raw: string, stake: Amount, leverage: number): Prisma.Decimal {
   const text = raw.trim();
   if (!text) throw new ValidationError("Enter the result in USD");

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dec } from "@/lib/ledger/decimal";
 import { ValidationError } from "@/lib/ledger/errors";
 import {
-  computePnl, convertAmount, expiryOf, parseDirection, parseDuration, parseLeverage, parseResult, parseTarget, validateTargets,
+  computePnl, convertAmount, expiryOf, parseDirection, parseDuration, parseLeverage, parsePrice, parseResult, parseTarget, validateTargets,
 } from "@/lib/trades/math";
 
 const pnl = (direction: "BUY" | "SELL", entry: string, exit: string, stake = "100", leverage = 5) =>
@@ -141,5 +141,24 @@ describe("parseResult", () => {
     expect(() => parseResult("1.00001", "100", 5)).toThrow("The result has too many decimal places (maximum 4)");
     expect(() => parseResult("", "100", 5)).toThrow("Enter the result in USD");
     expect(() => parseResult("1e3", "100", 5)).toThrow(ValidationError);
+  });
+});
+
+describe("parsePrice", () => {
+  it("parsePrice accepts plain positive decimals", () => {
+    expect(parsePrice("50000").toFixed()).toBe("50000");
+    expect(parsePrice(" 0.5 ").toFixed()).toBe("0.5");
+    expect(parsePrice("0.000000000000000001").toFixed()).toBe("0.000000000000000001");
+    expect(parsePrice("999999999999999.999999999999999999").toFixed()).toBe("999999999999999.999999999999999999");
+  });
+
+  it.each(["", "  ", "abc", "1e5", "-1", "+1", "0", "0.0", "1.", ".5", "1,5", "1 000", "NaN", "Infinity"])("parsePrice refuses %j", (raw) => {
+    expect(() => parsePrice(raw)).toThrow(new ValidationError("Enter a price greater than zero"));
+  });
+
+  it("parsePrice refuses 19 decimals and 10^15", () => {
+    expect(() => parsePrice("1.0000000000000000001")).toThrow(new ValidationError("The price has too many decimal places (maximum 18)"));
+    expect(() => parsePrice("1000000000000000")).toThrow(new ValidationError("The price is too large"));
+    expect(() => parsePrice("99999999999999999999")).toThrow(new ValidationError("The price is too large"));
   });
 });

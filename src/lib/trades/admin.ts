@@ -7,8 +7,9 @@ import { NotFoundError, ValidationError } from "@/lib/ledger/errors";
 import { assertAdmin } from "@/lib/ledger/guard";
 import { isUsable, refreshQuotes } from "@/lib/markets/prices";
 import type { PriceFeed } from "@/lib/markets/types";
+import { assertSimulation, isSimulation } from "@/lib/simulation";
 import { ALREADY_CLOSED, RESULT_DEMO_ONLY } from "@/lib/trades/labels";
-import { computePnl, parseResult } from "@/lib/trades/math";
+import { computePnl, parsePrice, parseResult } from "@/lib/trades/math";
 import { closeAtLive, closeInTx, type LiveFallback } from "@/lib/trades/settle";
 
 const TX = { maxWait: 10_000, timeout: 20_000 };
@@ -45,7 +46,7 @@ export async function closeTradeAtLivePrice(
       await tx.notification.create({
         data: {
           userId: row.userId, createdBy: input.actorId, popup: false, title: "Your trade was closed",
-          body: `An administrator closed your trade ${row.reference} at the live price of ${row.exitPrice?.toFixed()} USD${why}. Result: ${pnl} USD.`,
+          body: `An administrator closed your trade ${row.reference} at ${isSimulation() ? "the current simulated price" : "the live price"} of ${row.exitPrice?.toFixed()} USD${why}. Result: ${pnl} USD.`,
         },
       });
       await writeAudit(tx, {
@@ -61,8 +62,9 @@ export async function closeTradeAtLivePrice(
 }
 
 /**
- * Closes a DEMO trade with a P&L the admin enters. Refused on a REAL account, in the domain code, whatever the form says:
- * the standing ruling against fabricated results on real accounts. The user sees the result marked as simulated.
+ * Closes a trade with a P&L the admin enters. Refused on a REAL account, in the domain code, whatever the form says, unless
+ * Simulation mode is on (the standing ruling against fabricated results on real accounts applies while it is off). The user
+ * sees the result marked as simulated.
  */
 export async function closeTradeWithResult(
   db: PrismaClient,
@@ -73,7 +75,7 @@ export async function closeTradeWithResult(
   return db.$transaction(async (tx) => {
     const trade = await tx.trade.findUnique({ where: { id: input.tradeId }, include: { account: true } });
     if (!trade) throw new NotFoundError("Unknown trade");
-    if (trade.account.mode !== "DEMO") throw new ValidationError(RESULT_DEMO_ONLY);
+    if (trade.account.mode !== "DEMO" && !isSimulation()) throw new ValidationError(RESULT_DEMO_ONLY);
     if (trade.status !== "OPEN") throw new ValidationError(ALREADY_CLOSED);
     const pnl = parseResult(input.pnl, trade.stake, trade.leverage);
     const closed = await closeInTx(tx, trade, {
@@ -82,14 +84,52 @@ export async function closeTradeWithResult(
     await tx.notification.create({
       data: {
         userId: trade.userId, createdBy: input.actorId, popup: false, title: "Your trade was closed with a simulated result",
-        body: `Trade ${trade.reference} on your demo account was closed by an administrator with a simulated result of ${signedUsd(pnl)} USD.`,
+        body: `Trade ${trade.reference} on your ${trade.account.mode === "DEMO" ? "demo" : "real"} account was closed by an administrator with a simulated result of ${signedUsd(pnl)} USD.`,
       },
     });
     await writeAudit(tx, {
       actorId: input.actorId, action: "trade.close_result", targetType: "Trade", targetId: trade.id, userId: trade.userId,
-      meta: { reference: trade.reference, pnl: pnl.toFixed(), reason, mode: "DEMO" },
+      meta: { reference: trade.reference, pnl: pnl.toFixed(), reason, mode: trade.account.mode, simulation: isSimulation() },
     });
     return { reference: closed.reference };
+  }, TX);
+}
+
+/**
+ * Simulation mode only, any account, any open trade (an expired one too): closes the trade at a price the admin enters. The
+ * instrument's own price is not changed, and the entered price is used as given even beyond the trade's take-profit or stop-loss.
+ * A P&L above stake x leverage is refused as a typo. The user sees the result marked as simulated.
+ */
+export async function closeTradeAtPrice(
+  db: PrismaClient,
+  input: { actorId: string; tradeId: string; price: string; reason: string; now?: Date },
+): Promise<{ reference: string; pnl: string }> {
+  await assertAdmin(db, input.actorId);
+  assertSimulation();
+  const reason = requireReason(input.reason);
+  const price = parsePrice(input.price);
+  return db.$transaction(async (tx) => {
+    const trade = await tx.trade.findUnique({ where: { id: input.tradeId }, include: { account: true } });
+    if (!trade) throw new NotFoundError("Unknown trade");
+    if (trade.status !== "OPEN") throw new ValidationError(ALREADY_CLOSED);
+    const pnl = computePnl({ stake: trade.stake, leverage: trade.leverage, direction: trade.direction, entry: trade.entryPrice, exit: price });
+    const ceiling = dec(trade.stake).times(trade.leverage);
+    if (pnl.gt(ceiling)) throw new ValidationError(`A result cannot be more than the stake times the leverage (${ceiling.toFixed()} USD)`);
+    const closed = await closeInTx(tx, trade, {
+      reason: "ADMIN_PRICE", exitPrice: price, pnl, at: input.now ?? new Date(), closedBy: input.actorId, actorId: input.actorId, simulated: true,
+    });
+    const mode = trade.account.mode === "DEMO" ? "demo" : "real";
+    await tx.notification.create({
+      data: {
+        userId: trade.userId, createdBy: input.actorId, popup: false, title: "Your trade was closed with a simulated result",
+        body: `Trade ${trade.reference} on your ${mode} account was closed by an administrator at a simulated price of ${price.toFixed()} USD. Result: ${signedUsd(pnl)} USD.`,
+      },
+    });
+    await writeAudit(tx, {
+      actorId: input.actorId, action: "trade.close_price", targetType: "Trade", targetId: trade.id, userId: trade.userId,
+      meta: { reference: trade.reference, exitPrice: price.toFixed(), pnl: pnl.toFixed(), reason, mode: trade.account.mode, simulation: true },
+    });
+    return { reference: closed.reference, pnl: pnl.toFixed() };
   }, TX);
 }
 

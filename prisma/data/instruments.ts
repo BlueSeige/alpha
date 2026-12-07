@@ -27,9 +27,14 @@ export const LISTED_CRYPTO: Record<string, string> = {
   GMT: "GMTUSDT", MATIC: "POLUSDT", USDC: "USDCUSDT", NEXO: "NEXOUSDT", OGN: "OGNUSDT", SFP: "SFPUSDT",
 };
 
-/** Forex majors Binance lists against USDT, priced as the base currency in USD. Recorded from `pnpm markets:verify` on 2026-12-07: only EURUSD is listed (GBPUSDT and AUDUSDT are not). */
+/**
+ * Forex pairs Binance lists against USDT whose fiat is in the catalog, priced in USD. Recorded from `pnpm markets:verify` on 2026-12-07.
+ * EURUSDT is quoted in USDT per euro. ZAR is only listed as USDTZAR (rand per USDT), so its price is inverted.
+ * GBP, AUD, JPY, CHF, CAD, CNY, INR and RUB have no USDT pair on Binance; TRY and BRL are listed but are not catalog assets.
+ */
 export const FOREX: InstrumentEntry[] = [
   { symbol: "EURUSD", name: "Euro / US Dollar", category: "FOREX", assetSymbol: "EUR", feedSymbol: "EURUSDT", invert: false },
+  { symbol: "ZARUSD", name: "South African Rand / US Dollar", category: "FOREX", assetSymbol: "ZAR", feedSymbol: "USDTZAR", invert: true },
 ];
 
 /** Gold, priced from PAX Gold (one token is one fine troy ounce). There is no gold asset in the catalog. */

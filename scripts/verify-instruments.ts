@@ -34,10 +34,15 @@ async function main() {
       console.log(`ADD?    ${asset.symbol.padEnd(8)} ${asset.symbol}USDT is listed but not in LISTED_CRYPTO`);
     }
   }
-  for (const pair of ["EURUSDT", "GBPUSDT", "AUDUSDT", "USDTJPY", "USDTCHF", "USDTCAD", "USDTZAR", "USDTTRY", "USDTBRL"]) {
-    console.log(`FOREX   ${pair.padEnd(8)} ${trading.has(pair) ? "listed" : "not listed"}`);
+  const forexFeeds = new Set(INSTRUMENTS.filter((i) => i.category === "FOREX").map((i) => i.feedSymbol));
+  for (const asset of CATALOG) {
+    if (asset.kind !== "FIAT" || asset.symbol === "USD") continue;
+    for (const pair of [`${asset.symbol}USDT`, `USDT${asset.symbol}`]) {
+      const listed = trading.has(pair);
+      const note = listed ? (forexFeeds.has(pair) ? "listed, in FOREX" : "listed, NOT in FOREX (add it)") : "not listed";
+      console.log(`FOREX   ${pair.padEnd(8)} ${note}`);
+    }
   }
-
   const oneSecond = await get("/api/v3/klines?symbol=BTCUSDT&interval=1s&limit=2").catch(() => null);
   const served = Array.isArray(oneSecond) && oneSecond.length > 0;
   console.log(`1s klines: ${served ? "served" : "NOT SERVED"}`);

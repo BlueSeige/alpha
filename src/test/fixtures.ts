@@ -28,7 +28,7 @@ export async function createUser(role: "USER" | "ADMIN" = "USER") {
   return { user, accountIds };
 }
 
-/** BTC, ETH, EURUSD (no linked asset), XAU and the AAPL stock. Needs seedTestAssets first. */
+/** BTC, ETH, EURUSD (no linked asset), XAU and the AAPL stock. Needs seedTestAssets first and a resetDb between calls. */
 export async function seedTestInstruments() {
   const assets = await db.asset.findMany({ where: { symbol: { in: ["BTC", "ETH", "AAPL"] } } });
   const id = (symbol: string) => assets.find((asset) => asset.symbol === symbol)?.id ?? null;

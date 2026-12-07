@@ -22,8 +22,13 @@ export function computePnl(input: { stake: Amount; leverage: number; direction: 
   const entry = positive(input.entry, "The entry price");
   const exit = positive(input.exit, "The exit price");
   const sign = input.direction === "BUY" ? 1 : -1;
-  const raw = dec(stake).times(input.leverage).times(sign).times(dec(exit).div(entry).minus(1));
-  const rounded = raw.toDecimalPlaces(USD_SCALE, Dec.ROUND_DOWN);
+  // Exact numerator first, one division last: dividing exit by entry first would round a repeating ratio and lose a unit.
+  const rounded = dec(stake)
+    .times(input.leverage)
+    .times(sign)
+    .times(dec(exit).minus(entry))
+    .div(entry)
+    .toDecimalPlaces(USD_SCALE, Dec.ROUND_DOWN);
   if (rounded.lt(dec(stake).neg())) return dec(stake).neg();
   return rounded.isZero() ? ZERO : rounded;
 }

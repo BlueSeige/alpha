@@ -39,6 +39,14 @@ describe("computePnl", () => {
     expect(pnl("BUY", "50000", "50000.0001", "1", 1)).toBe("0");
   });
 
+  it("is exact when the P&L is a whole value but exit/entry repeats (single final division)", () => {
+    expect(pnl("BUY", "3", "4", "3", 1)).toBe("1");
+    expect(pnl("BUY", "3", "4", "30", 1)).toBe("10");
+    expect(pnl("SELL", "3", "2", "3", 1)).toBe("1");
+    expect(pnl("BUY", "3", "2", "3", 1)).toBe("-1");
+    expect(pnl("BUY", "3", "4", "3", 3)).toBe("3");
+  });
+
   it("refuses a zero or negative price or stake", () => {
     expect(() => pnl("BUY", "0", "1")).toThrow(ValidationError);
     expect(() => pnl("BUY", "1", "-1")).toThrow(ValidationError);

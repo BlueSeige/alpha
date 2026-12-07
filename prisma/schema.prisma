@@ -20,6 +20,7 @@ enum VerificationStatus {
 
 enum Plan {
   STARTER
+  PRIME
 }
 
 model User {
@@ -128,6 +129,13 @@ enum LedgerEntryType {
   TRADE_OPEN
   TRADE_CLOSE
   SWAP
+  SUBSCRIPTION
+  REFERRAL_COMMISSION
+  SIGNAL_PURCHASE
+  VAULT_LOCK
+  VAULT_UNLOCK
+  EARN_OPEN
+  EARN_CLOSE
 }
 
 model Asset {

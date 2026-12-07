@@ -11,16 +11,22 @@ export type AccountSummary = {
 
 const EMPTY: AccountSummary = { totalDeposits: 0, totalWithdrawals: 0, totalProfits: 0, totalTrades: 0 };
 
-/** REAL account only. Deposits and withdrawals in USD at the price captured when each entry was posted; admin adjustments are not deposits. */
+/**
+ * REAL account only. Deposits and withdrawals in USD at the price captured when each entry was posted; admin adjustments are not
+ * deposits. Trades count every REAL trade; profits sum the P&L of the closed ones (a loss is negative).
+ */
 export async function loadAccountSummary(db: Db, userId: string): Promise<AccountSummary> {
   const ids = await ensureTradingAccounts(db, userId);
-  const rows = await db.$queryRaw<{ type: string; total: string }[]>`
+  const [rows, tradeCount, tradePnl] = await Promise.all([db.$queryRaw<{ type: string; total: string }[]>`
     SELECT "type"::text AS type, COALESCE(SUM(ABS("amount") * "usdPrice"), 0)::text AS total
     FROM "LedgerEntry"
     WHERE "accountId" = ${ids.REAL} AND "type" IN ('DEPOSIT', 'WITHDRAWAL')
-    GROUP BY "type"`;
+    GROUP BY "type"`,
+    db.trade.count({ where: { accountId: ids.REAL } }),
+    db.trade.aggregate({ where: { accountId: ids.REAL, status: "CLOSED" }, _sum: { pnl: true } }),
+  ]);
   const total = (type: string) => Number(rows.find((row) => row.type === type)?.total ?? 0);
-  return { ...EMPTY, totalDeposits: total("DEPOSIT"), totalWithdrawals: total("WITHDRAWAL") };
+  return { ...EMPTY, totalDeposits: total("DEPOSIT"), totalWithdrawals: total("WITHDRAWAL"), totalTrades: tradeCount, totalProfits: Number(tradePnl._sum.pnl?.toFixed() ?? 0) };
 }
 
 /** Never throws: a failed lookup shows zeros rather than breaking every page. */

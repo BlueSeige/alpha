@@ -3,7 +3,7 @@ import type { Bucket, LedgerEntryType } from "@/generated/prisma/enums";
 import { ensureTradingAccounts } from "@/lib/accounts";
 import { getBalances } from "@/lib/ledger/balances";
 import { ZERO, dec } from "@/lib/ledger/decimal";
-import { listEntries } from "@/lib/ledger/history";
+import { listEntries, type EntryWithAsset } from "@/lib/ledger/history";
 import type { Db } from "@/lib/ledger/types";
 import type { AccountMode } from "@/lib/mode";
 
@@ -28,11 +28,22 @@ export function activityLabel(type: LedgerEntryType, amount: Prisma.Decimal, buc
     case "DEMO_RESET": return "Demo reset";
     case "TRADE_CLOSE": return bucket === "AVAILABLE" ? "Trade closed" : null;
     case "SWAP": return "Swap";
+    // Each of these shows on its AVAILABLE leg; the LOCKED leg of a lock or unlock is hidden.
+    case "SUBSCRIPTION": return bucket === "AVAILABLE" ? "Subscription" : null;
+    case "REFERRAL_COMMISSION": return bucket === "AVAILABLE" ? "Referral reward" : null;
+    case "SIGNAL_PURCHASE": return bucket === "AVAILABLE" ? "Signal purchase" : null;
+    case "VAULT_LOCK": return bucket === "AVAILABLE" ? "Moved to cold storage" : null;
+    case "VAULT_UNLOCK": return bucket === "AVAILABLE" ? "Moved from cold storage" : null;
+    case "EARN_OPEN": return bucket === "AVAILABLE" ? "Earn subscription" : null;
+    case "EARN_CLOSE": return bucket === "AVAILABLE" ? "Earn payout" : null;
     default: return null;
   }
 }
 
-const VISIBLE: LedgerEntryType[] = ["DEPOSIT", "WITHDRAWAL", "ADMIN_ADJUSTMENT", "DEMO_RESET", "TRADE_CLOSE", "SWAP"];
+export const VISIBLE: LedgerEntryType[] = [
+  "DEPOSIT", "WITHDRAWAL", "ADMIN_ADJUSTMENT", "DEMO_RESET", "TRADE_CLOSE", "SWAP",
+  "SUBSCRIPTION", "REFERRAL_COMMISSION", "SIGNAL_PURCHASE", "VAULT_LOCK", "VAULT_UNLOCK", "EARN_OPEN", "EARN_CLOSE",
+];
 const ACTIVITY_ROWS = 10;
 
 export type AssetRow = {
@@ -41,6 +52,18 @@ export type AssetRow = {
 };
 export type ActivityRow = { id: string; createdAt: Date; label: string; symbol: string; amount: string; valueUsd: string };
 export type AssetsData = { totalUsd: string; cryptoPct: number; fiatPct: number; rows: AssetRow[]; activity: ActivityRow[] };
+
+/** The visible ledger entries as activity rows, newest first. Entries with no label (internal moves) are skipped. */
+export function toActivityRows(entries: EntryWithAsset[], limit: number): ActivityRow[] {
+  return entries
+    .flatMap((entry) => {
+      const label = activityLabel(entry.type, entry.amount, entry.bucket);
+      return label
+        ? [{ id: entry.id, createdAt: entry.createdAt, label, symbol: entry.asset.symbol, amount: entry.amount.toFixed(), valueUsd: dec(entry.amount).abs().times(dec(entry.usdPrice)).toFixed() }]
+        : [];
+    })
+    .slice(0, limit);
+}
 
 export async function loadAssetsView(db: Db, userId: string, mode: AccountMode): Promise<AssetsData> {
   const accountId = (await ensureTradingAccounts(db, userId))[mode];
@@ -69,14 +92,7 @@ export async function loadAssetsView(db: Db, userId: string, mode: AccountMode):
 
   const sum = (kind: "CRYPTO" | "FIAT") => holdings.filter((h) => h.kind === kind).reduce((acc, h) => acc.plus(h.valueUsd), ZERO);
   const { crypto, fiat } = splitPercentages(sum("CRYPTO"), sum("FIAT"));
-  const activity = entries
-    .flatMap((entry) => {
-      const label = activityLabel(entry.type, entry.amount, entry.bucket);
-      return label
-        ? [{ id: entry.id, createdAt: entry.createdAt, label, symbol: entry.asset.symbol, amount: entry.amount.toFixed(), valueUsd: dec(entry.amount).abs().times(dec(entry.usdPrice)).toFixed() }]
-        : [];
-    })
-    .slice(0, ACTIVITY_ROWS);
+  const activity = toActivityRows(entries, ACTIVITY_ROWS);
   return {
     totalUsd: holdings.reduce((acc, h) => acc.plus(h.valueUsd), ZERO).toFixed(),
     cryptoPct: crypto,

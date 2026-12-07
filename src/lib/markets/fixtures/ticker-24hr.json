@@ -1,0 +1,24 @@
+[
+  {
+    "symbol": "BTCUSDT", "priceChange": "617.29000000", "priceChangePercent": "1.250", "weightedAvgPrice": "49712.11845612",
+    "prevClosePrice": "49382.72000000", "lastPrice": "50000.01000000", "lastQty": "0.00106000", "bidPrice": "50000.00000000",
+    "bidQty": "3.01522000", "askPrice": "50000.01000000", "askQty": "0.81003000", "openPrice": "49382.72000000",
+    "highPrice": "50311.00000000", "lowPrice": "49016.45000000", "volume": "18235.25512000", "quoteVolume": "906516382.41270540",
+    "openTime": 1796551200000, "closeTime": 1796637599999, "firstId": 5432101, "lastId": 6543210, "count": 1111110
+  },
+  {
+    "symbol": "ETHUSDT", "priceChange": "-20.16000000", "priceChangePercent": "-0.800", "weightedAvgPrice": "2510.44120318",
+    "prevClosePrice": "2520.17000000", "lastPrice": "2500.00000000", "lastQty": "0.04290000", "bidPrice": "2499.99000000",
+    "bidQty": "28.15060000", "askPrice": "2500.00000000", "askQty": "11.38900000", "openPrice": "2520.16000000",
+    "highPrice": "2541.80000000", "lowPrice": "2488.02000000", "volume": "311252.54470000", "quoteVolume": "781393009.11522000",
+    "openTime": 1796551200000, "closeTime": 1796637599999, "firstId": 1234501, "lastId": 1534500, "count": 300000
+  },
+  { "symbol": "BADUSDT", "priceChangePercent": "1.0", "lastPrice": "abc" },
+  { "symbol": "ZEROUSDT", "priceChangePercent": "0.0", "lastPrice": "0.00000000" },
+  { "symbol": "NEGUSDT", "priceChangePercent": "0.0", "lastPrice": "-1.00000000" },
+  { "symbol": "HUGEUSDT", "priceChangePercent": "0.0", "lastPrice": "1000000000000000.00000000" },
+  { "symbol": "EXPUSDT", "priceChangePercent": "0.0", "lastPrice": "1e5" },
+  { "symbol": "NOPCTUSDT", "priceChangePercent": "n/a", "lastPrice": "2.00000000" },
+  { "lastPrice": "5.00000000" },
+  "not an object"
+]

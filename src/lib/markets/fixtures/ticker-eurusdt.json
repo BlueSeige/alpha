@@ -1,0 +1,7 @@
+{
+  "symbol": "EURUSDT", "priceChange": "0.00210000", "priceChangePercent": "0.195", "weightedAvgPrice": "1.08012345",
+  "prevClosePrice": "1.07790000", "lastPrice": "1.08000000", "lastQty": "120.00000000", "bidPrice": "1.07990000",
+  "bidQty": "5021.00000000", "askPrice": "1.08000000", "askQty": "3310.00000000", "openPrice": "1.07790000",
+  "highPrice": "1.08120000", "lowPrice": "1.07700000", "volume": "11833411.00000000", "quoteVolume": "12781104.43000000",
+  "openTime": 1796551200000, "closeTime": 1796637599999, "firstId": 9001, "lastId": 19001, "count": 10001
+}

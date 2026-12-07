@@ -48,6 +48,9 @@ model User {
   restrictions       UserRestriction[]
   notifications      Notification[]
   transfers          Transfer[]
+  watchlist          Watchlist[]
+  trades             Trade[]
+  swaps              Swap[]
 
   @@map("user")
 }
@@ -122,6 +125,9 @@ enum LedgerEntryType {
   DEMO_RESET
   HOLD
   RELEASE
+  TRADE_OPEN
+  TRADE_CLOSE
+  SWAP
 }
 
 model Asset {
@@ -139,6 +145,9 @@ model Asset {
   balances         Balance[]
   depositAddresses DepositAddress[]
   transfers        Transfer[]
+  instruments      Instrument[]
+  swapsFrom        Swap[]           @relation("SwapFrom")
+  swapsTo          Swap[]           @relation("SwapTo")
 }
 
 model TradingAccount {
@@ -149,6 +158,8 @@ model TradingAccount {
   user      User          @relation(fields: [userId], references: [id], onDelete: Restrict)
   entries   LedgerEntry[]
   balances  Balance[]
+  trades    Trade[]
+  swaps     Swap[]
 
   @@unique([userId, mode])
 }
@@ -314,4 +325,113 @@ model BankDetail {
   bankName         String
   enabled          Boolean  @default(true)
   updatedAt        DateTime @updatedAt
+}
+
+enum InstrumentCategory {
+  CRYPTO
+  STOCK
+  FOREX
+  COMMODITY
+}
+
+enum TradeDirection {
+  BUY
+  SELL
+}
+
+enum TradeStatus {
+  OPEN
+  CLOSED
+}
+
+enum TradeCloseReason {
+  EXPIRY
+  TAKE_PROFIT
+  STOP_LOSS
+  USER
+  ADMIN_LIVE
+  ADMIN_RESULT
+}
+
+model Instrument {
+  id             String             @id @default(cuid())
+  symbol         String             @unique
+  name           String
+  category       InstrumentCategory
+  assetId        String?
+  feedSymbol     String?
+  invert         Boolean            @default(false)
+  tradable       Boolean            @default(false)
+  enabled        Boolean            @default(true)
+  price          Decimal?           @db.Decimal(38, 18)
+  priceUpdatedAt DateTime?
+  change24h      Decimal?           @db.Decimal(38, 18)
+  sortOrder      Int                @default(0)
+  asset          Asset?             @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  watchers       Watchlist[]
+  trades         Trade[]
+
+  @@index([category, sortOrder])
+}
+
+model Watchlist {
+  userId       String
+  instrumentId String
+  createdAt    DateTime   @default(now())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  instrument   Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, instrumentId])
+}
+
+model Trade {
+  id              String            @id @default(cuid())
+  reference       String            @unique
+  userId          String
+  accountId       String
+  instrumentId    String
+  direction       TradeDirection
+  stake           Decimal           @db.Decimal(38, 18)
+  leverage        Int
+  durationSeconds Int
+  entryPrice      Decimal           @db.Decimal(38, 18)
+  openedAt        DateTime          @default(now())
+  expiresAt       DateTime
+  takeProfit      Decimal?          @db.Decimal(38, 18)
+  stopLoss        Decimal?          @db.Decimal(38, 18)
+  status          TradeStatus       @default(OPEN)
+  closeReason     TradeCloseReason?
+  exitPrice       Decimal?          @db.Decimal(38, 18)
+  pnl             Decimal?          @db.Decimal(38, 18)
+  closedAt        DateTime?
+  closedBy        String?
+  simulated       Boolean           @default(false)
+  idempotencyKey  String            @unique
+  user            User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  account         TradingAccount    @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  instrument      Instrument        @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status, openedAt])
+  @@index([status, expiresAt])
+  @@index([accountId, openedAt(sort: Desc)])
+}
+
+model Swap {
+  id             String         @id @default(cuid())
+  userId         String
+  accountId      String
+  fromAssetId    String
+  toAssetId      String
+  fromAmount     Decimal        @db.Decimal(38, 18)
+  toAmount       Decimal        @db.Decimal(38, 18)
+  fromPriceUsd   Decimal        @db.Decimal(38, 18)
+  toPriceUsd     Decimal        @db.Decimal(38, 18)
+  createdAt      DateTime       @default(now())
+  idempotencyKey String         @unique
+  user           User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  account        TradingAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  fromAsset      Asset          @relation("SwapFrom", fields: [fromAssetId], references: [id], onDelete: Restrict)
+  toAsset        Asset          @relation("SwapTo", fields: [toAssetId], references: [id], onDelete: Restrict)
+
+  @@index([accountId, createdAt(sort: Desc)])
 }

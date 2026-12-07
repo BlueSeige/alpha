@@ -204,8 +204,14 @@ test("a withdrawal lock refuses the request with its reason and locks nothing", 
   await dialog.getByLabel("Amount").fill("50");
   await dialog.getByRole("button", { name: "Request withdrawal" }).click();
   await expect(dialog.locator("p[role='alert']")).toContainText("Withdrawals are locked: source of funds review");
+  // The refused request created nothing: the funded balance is untouched and unlocked, and the history is empty.
   await page.goto("/assets");
+  await expect(page.getByTestId("holding-USD")).toHaveText("200 USD");
   await expect(page.getByTestId("asset-USD")).not.toContainText("locked");
+  await page.goto("/withdraw");
+  await expect(page.getByTestId("withdrawals-table")).toBeVisible();
+  await expect(page.getByTestId("withdrawals-table").locator("tbody tr")).toHaveCount(0);
+  await expect(page.getByText("You have not made any withdrawals yet.")).toBeVisible();
 });
 
 test("the dashboard's Move money menu leads to Deposit, Withdraw and Trade, and the demo account cannot deposit", async ({ page }) => {

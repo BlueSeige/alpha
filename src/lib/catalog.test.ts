@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "../../prisma/data/assets";
 
 describe("reference catalog", () => {
-  it("has the 168 reference assets, split into fiat, crypto and stocks", () => {
-    expect(CATALOG).toHaveLength(168);
+  it("has the 170 reference assets, split into fiat, crypto and stocks", () => {
+    expect(CATALOG).toHaveLength(170);
     const count = (kind: string) => CATALOG.filter((a) => a.kind === kind).length;
-    expect(count("FIAT")).toBe(11);
+    expect(count("FIAT")).toBe(13);
     expect(count("CRYPTO")).toBe(66);
     expect(count("STOCK")).toBe(91);
   });

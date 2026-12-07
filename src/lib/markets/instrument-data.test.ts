@@ -31,6 +31,8 @@ describe("the instrument list", () => {
       expect(i.symbol, i.symbol).toBe(`${i.assetSymbol}USD`);
     }
     expect(INSTRUMENTS.find((i) => i.symbol === "ZARUSD")).toMatchObject({ assetSymbol: "ZAR", feedSymbol: "USDTZAR", invert: true });
+    expect(INSTRUMENTS.find((i) => i.symbol === "TRYUSD")).toMatchObject({ assetSymbol: "TRY", feedSymbol: "USDTTRY", invert: true });
+    expect(INSTRUMENTS.find((i) => i.symbol === "BRLUSD")).toMatchObject({ assetSymbol: "BRL", feedSymbol: "USDTBRL", invert: true });
     expect(INSTRUMENTS.filter((i) => i.category !== "FOREX").every((i) => !i.invert)).toBe(true);
   });
 

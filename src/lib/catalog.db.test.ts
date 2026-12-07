@@ -9,9 +9,9 @@ beforeEach(resetDb);
 
 describe("seedCatalog", () => {
   it("loads every reference asset and is idempotent", async () => {
-    expect(await seedCatalog(db)).toBe(168);
+    expect(await seedCatalog(db)).toBe(170);
     await seedCatalog(db);
-    expect(await db.asset.count()).toBe(168);
+    expect(await db.asset.count()).toBe(170);
     expect((await db.asset.findUniqueOrThrow({ where: { symbol: "BTC" } })).priceSource).toBe("SEED");
   });
 

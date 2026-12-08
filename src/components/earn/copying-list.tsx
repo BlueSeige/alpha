@@ -1,4 +1,5 @@
 import { stopCopyAction } from "@/actions/earn";
+import { ExpertAvatar } from "@/components/earn/art";
 import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { ActionDialog } from "@/components/manage/action-dialog";
 import { formatDateTime } from "@/lib/admin/format";
@@ -29,7 +30,12 @@ export function CopyingList({ rows }: { rows: CopyingRow[] }) {
             {rows.map((row) => (
               <tr key={row.id} data-testid={`position-${row.reference}`} className="border-t border-border">
                 <td className="p-4 font-mono text-xs">{row.reference}</td>
-                <td className="p-4"><span className="font-medium">{row.expertName}</span> <span className="text-muted-foreground">{row.handle}</span></td>
+                <td className="p-4">
+                  <span className="flex items-center gap-3">
+                    <ExpertAvatar id={row.productId} name={row.expertName} artKey={row.productArt} className="size-9" />
+                    <span><span className="font-medium">{row.expertName}</span> <span className="text-muted-foreground">{row.handle}</span></span>
+                  </span>
+                </td>
                 <td className="p-4 tabular-nums"><HideableAmount>{row.principal} {row.assetSymbol}</HideableAmount></td>
                 <td className="p-4 whitespace-nowrap text-muted-foreground">{formatDateTime(row.startedAt)}</td>
                 <td className="p-4 tabular-nums">

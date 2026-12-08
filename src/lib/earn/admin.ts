@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { EarnKind } from "@/generated/prisma/enums";
 import { writeAudit } from "@/lib/audit";
+import { artKeysFor, isArtKey } from "@/lib/earn/art";
 import { CYCLES, EARN_KINDS, type EarnKindName } from "@/lib/earn/labels";
 import { toPositionRow, toProductRow, type PositionRow, type ProductRow } from "@/lib/earn/queries";
 import { closeInTx } from "@/lib/earn/settle";
@@ -54,6 +55,8 @@ export type SaveEarnProductInput = {
   location?: string;
   /** REAL_ESTATE only: the shares on offer (one share costs the minimum). */
   totalUnits?: string;
+  /** The picture of an expert or a real-estate project (a key from `lib/earn/art`); empty = picked automatically. */
+  imageKey?: string;
   /** COPY only. */
   profile?: { handle: string; followers: string; winRatePct: string; profitSharePct: string; wins: string; losses: string; trades: string };
 };
@@ -121,7 +124,12 @@ export async function saveEarnProduct(db: PrismaClient, input: SaveEarnProductIn
   if (kind === "REAL_ESTATE" && !unitsRaw) throw new ValidationError("The number of shares is required");
   const totalUnits = unitsRaw ? wholeNumber(unitsRaw, "The number of shares", 1, 1_000_000) : null;
 
-  let profile: Prisma.InputJsonValue | typeof Prisma.DbNull = Prisma.DbNull;
+  const imageRaw = (input.imageKey ?? "").trim();
+  if (imageRaw && !artKeysFor(kind).length) throw new ValidationError("Pictures apply to experts and real-estate projects only");
+  if (imageRaw && !isArtKey(kind, imageRaw)) throw new ValidationError("Choose one of the available pictures");
+  const imageKey = imageRaw || null;
+
+  let profile: Prisma.InputJsonValue | typeof Prisma.DbNull = imageKey && kind === "REAL_ESTATE" ? { imageKey } : Prisma.DbNull;
   if (kind === "COPY") {
     const p = input.profile;
     if (!p) throw new ValidationError("The expert profile is required");
@@ -131,6 +139,7 @@ export async function saveEarnProduct(db: PrismaClient, input: SaveEarnProductIn
       handle, followers: wholeNumber(p.followers, "Followers", 0, 100_000_000), winRatePct: Number(percent(p.winRatePct, "Win rate", 0, 100).toFixed()),
       profitSharePct: Number(percent(p.profitSharePct, "Profit share", 0, 100).toFixed()), wins: wholeNumber(p.wins, "Wins", 0, 10_000_000),
       losses: wholeNumber(p.losses, "Losses", 0, 10_000_000), trades: wholeNumber(p.trades, "Trades", 0, 10_000_000),
+      ...(imageKey ? { imageKey } : {}),
     };
   } else if (input.profile) {
     throw new ValidationError("An expert profile applies to copy trading only");

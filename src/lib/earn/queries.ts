@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { EarnCycle, EarnKind, EarnPositionStatus } from "@/generated/prisma/enums";
 import { ensureTradingAccounts } from "@/lib/accounts";
+import { artKeyOf } from "@/lib/earn/art";
 import { accruedSoFar, computeYield } from "@/lib/earn/rules";
 import { dec, ZERO } from "@/lib/ledger/decimal";
 import type { Db } from "@/lib/ledger/types";
@@ -27,7 +28,10 @@ export type ProductRow = {
   hashrateGhsPerUnit: string | null;
   strategy: string | null;
   location: string | null;
+  /** COPY only. */
   profile: CopyProfile | null;
+  /** The artwork an administrator chose (stored in the profile JSON), or null for the automatic pick. */
+  art: string | null;
   /** REAL_ESTATE only: shares on offer (null = no cap) and shares sold. One share costs `minAmount`. */
   totalUnits: number | null;
   unitsSold: number;
@@ -49,7 +53,7 @@ export const toProductRow = (p: ProductWithAsset): ProductRow => ({
   id: p.id, kind: p.kind, name: p.name, description: p.description, assetSymbol: p.asset.symbol, assetName: p.asset.name,
   assetScale: p.asset.scale, roiPct: p.roiPct.toFixed(), termDays: p.termDays, cycle: p.cycle, minAmount: p.minAmount.toFixed(),
   maxAmount: p.maxAmount?.toFixed() ?? null, enabled: p.enabled, sortOrder: p.sortOrder,
-  hashrateGhsPerUnit: p.hashrateGhsPerUnit?.toFixed() ?? null, strategy: p.strategy, location: p.location, profile: toProfile(p.profile),
+  hashrateGhsPerUnit: p.hashrateGhsPerUnit?.toFixed() ?? null, strategy: p.strategy, location: p.location, profile: p.kind === "COPY" ? toProfile(p.profile) : null, art: artKeyOf(p.profile),
   totalUnits: p.totalUnits, unitsSold: p.unitsSold,
 });
 
@@ -69,6 +73,8 @@ export type PositionRow = {
   kind: EarnKind;
   productId: string;
   productName: string;
+  /** The artwork the administrator chose for the product, or null. */
+  productArt: string | null;
   assetSymbol: string;
   principal: string;
   /** REAL_ESTATE only: the shares bought. */
@@ -94,7 +100,7 @@ export function toPositionRow(row: PositionWithRefs, now: Date): PositionRow {
   const accrued = row.status === "ACTIVE" ? accruedSoFar(row, now, row.asset.scale) : dec(row.pnl ?? 0);
   const expected = computeYield(row.principal, row.roiPct, row.asset.scale);
   return {
-    id: row.id, reference: row.reference, kind: row.kind, productId: row.productId, productName: row.product.name, assetSymbol: row.asset.symbol,
+    id: row.id, reference: row.reference, kind: row.kind, productId: row.productId, productName: row.product.name, productArt: artKeyOf(row.product.profile), assetSymbol: row.asset.symbol,
     principal: row.principal.toFixed(), units: row.units, roiPct: row.roiPct.toFixed(), termDays: row.termDays, startedAt: row.startedAt, maturesAt: row.maturesAt,
     status: row.status, closedAt: row.closedAt, closedByAdmin: row.closedBy !== null, payout: row.payout?.toFixed() ?? null,
     pnl: row.pnl?.toFixed() ?? null, accrued: accrued.toFixed(), expectedYield: expected.toFixed(),

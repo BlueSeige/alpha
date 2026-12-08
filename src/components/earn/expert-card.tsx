@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { openPositionAction, stopCopyAction } from "@/actions/earn";
 import { TextField } from "@/components/auth/text-field";
-import { ExpertAvatar, ExpertSheet, type ExpertResult } from "@/components/earn/expert-sheet";
+import { ExpertPortrait, ExpertSheet, type ExpertResult } from "@/components/earn/expert-sheet";
 import { ActionDialog } from "@/components/manage/action-dialog";
 import { CAPTIONS, compactCount } from "@/lib/earn/labels";
 import type { ProductRow } from "@/lib/earn/queries";
@@ -46,7 +46,7 @@ export function CopyControl({ product, copying, blocked }: { product: ProductRow
   );
 }
 
-/** An expert: initial avatar, handle, followers, the stats the platform entered, View and Copy (or Cancel). */
+/** An expert: illustrated portrait, handle, followers, the stats the platform entered, View and Copy (or Cancel). */
 export function ExpertCard({ product, results, isAdmin, copying, blocked }: { product: ProductRow; results: ExpertResult[]; isAdmin: boolean; copying?: CopyingNow; blocked?: string | null }) {
   const profile = product.profile;
   const cell = "flex flex-col gap-1 text-sm";
@@ -55,7 +55,7 @@ export function ExpertCard({ product, results, isAdmin, copying, blocked }: { pr
     <article data-testid={`expert-${product.id}`} className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5">
       <header className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <ExpertAvatar name={product.name} className="size-14" />
+          <ExpertPortrait product={product} />
           <div>
             <h3 className="font-semibold leading-tight">{product.name}</h3>
             <p className="text-sm text-muted-foreground">{profile?.handle}</p>

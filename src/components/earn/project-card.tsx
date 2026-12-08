@@ -2,13 +2,13 @@ import Link from "next/link";
 import { openPositionAction } from "@/actions/earn";
 import { TextField } from "@/components/auth/text-field";
 import { ActionDialog } from "@/components/manage/action-dialog";
-import { ProjectArt, ProjectSheet } from "@/components/earn/project-sheet";
+import { ProjectHero, ProjectSheet } from "@/components/earn/project-sheet";
 import { CAPTIONS, unitsLeft } from "@/lib/earn/labels";
 import type { ProductRow } from "@/lib/earn/queries";
 
 const usd = (value: string) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value));
 
-/** A real-estate project: placeholder image, title, description, minimum (one share), ROI, strategy, View project and Invest now. */
+/** A real-estate project: cover illustration, title, description, minimum (one share), ROI, strategy, View project and Invest now. */
 export function ProjectCard({ product, isAdmin, disabled, closed }: { product: ProductRow; isAdmin: boolean; disabled?: boolean; closed?: boolean }) {
   const left = unitsLeft(product.totalUnits, product.unitsSold);
   const soldOut = left === 0;
@@ -16,7 +16,7 @@ export function ProjectCard({ product, isAdmin, disabled, closed }: { product: P
   return (
     <article data-testid={`project-${product.id}`} className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4">
       <div className="relative">
-        <ProjectArt name={product.name} className="h-44" />
+        <ProjectHero product={product} className="h-44 rounded-xl" />
         {isAdmin && (
           <Link href="/manage/earn?kind=REAL_ESTATE" className="absolute top-3 right-3 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/80">Edit</Link>
         )}

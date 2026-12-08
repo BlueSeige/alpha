@@ -1,3 +1,4 @@
+import { ProjectCover } from "@/components/earn/art";
 import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { formatDateTime } from "@/lib/admin/format";
 import { POSITION_STATUS_LABEL } from "@/lib/earn/labels";
@@ -25,7 +26,14 @@ export function PositionsTable({ positions, empty, noun }: { positions: Position
           {positions.map((p) => (
             <tr key={p.id} data-testid={`position-${p.reference}`} className="border-t border-border">
               <td className="p-4 font-mono text-xs">{p.reference}</td>
-              <td className="p-4 font-medium">{p.productName}</td>
+              <td className="p-4 font-medium">
+                {p.kind === "REAL_ESTATE" ? (
+                  <span className="flex items-center gap-3">
+                    <ProjectCover id={p.productId} name={p.productName} artKey={p.productArt} className="h-9 w-14 shrink-0 rounded-md" />
+                    {p.productName}
+                  </span>
+                ) : p.productName}
+              </td>
               <td className="p-4 tabular-nums"><HideableAmount>{p.principal} {p.assetSymbol}{p.units ? <span className="text-muted-foreground"> ({p.units} {p.units === 1 ? "share" : "shares"})</span> : null}</HideableAmount></td>
               <td className="p-4 tabular-nums">{p.roiPct}%{p.termDays ? ` / ${p.termDays}d` : ""}</td>
               <td className="p-4 whitespace-nowrap text-muted-foreground">{formatDateTime(p.startedAt)}</td>

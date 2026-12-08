@@ -1,10 +1,11 @@
 "use client";
 
-import { Info } from "lucide-react";
+import { Check, Info } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { ExpertAvatar } from "@/components/earn/art";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { CAPTIONS, compactCount, initialsOf } from "@/lib/earn/labels";
+import { CAPTIONS, compactCount } from "@/lib/earn/labels";
 import type { ProductRow } from "@/lib/earn/queries";
 import { cn } from "@/lib/utils";
 
@@ -12,11 +13,15 @@ export type ExpertResult = { id: string; percent: string; reason: string; create
 
 const usd = (value: string) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(value));
 
-/** A round avatar with the expert's initials: no remote photos. */
-export function ExpertAvatar({ name, className = "size-14" }: { name: string; className?: string }) {
+/** The expert's illustrated portrait with the "listed by the platform" tick. The picture is drawn locally, never a remote photo. */
+export function ExpertPortrait({ product, className = "size-16" }: { product: ProductRow; className?: string }) {
   return (
-    <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary", className)}>
-      {initialsOf(name)}
+    <span className="relative shrink-0">
+      <ExpertAvatar id={product.id} name={product.name} artKey={product.art} className={className} />
+      <span title="Listed by the platform" className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-card">
+        <Check className="size-3" strokeWidth={3} aria-hidden />
+        <span className="sr-only">Listed by the platform</span>
+      </span>
     </span>
   );
 }
@@ -46,7 +51,7 @@ export function ExpertSheet({ product, results, children }: { product: ProductRo
       <SheetContent>
         <SheetHeader>
           <SheetTitle className="flex items-center gap-3">
-            <ExpertAvatar name={product.name} />
+            <ExpertPortrait product={product} />
             <span>
               <span className="block">{product.name}</span>
               <span className="block text-sm font-normal text-muted-foreground">{profile?.handle} · {compactCount(profile?.followers ?? 0)} Followers</span>

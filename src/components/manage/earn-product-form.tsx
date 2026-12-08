@@ -2,6 +2,7 @@ import { saveEarnProductAction } from "@/actions/admin/earn";
 import { SelectField } from "@/components/auth/select-field";
 import { TextField } from "@/components/auth/text-field";
 import { ActionForm } from "@/components/manage/action-form";
+import { ArtPicker } from "@/components/manage/art-picker";
 import { TextareaField } from "@/components/manage/textarea-field";
 import { EARN_LIMITS, type EarnAssetOption } from "@/lib/earn/admin";
 import { CYCLES, CYCLE_LABEL, type EarnKindName } from "@/lib/earn/labels";
@@ -51,6 +52,7 @@ export function EarnProductForm({ kind, product, assets }: { kind: EarnKindName;
           <TextField label="Trades" name="trades" inputMode="numeric" autoComplete="off" defaultValue={String(profile?.trades ?? 0)} required />
         </div>
       )}
+      {(copy || kind === "REAL_ESTATE") && <ArtPicker kind={kind} value={product?.art} />}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="enabled" defaultChecked={product ? product.enabled : true} /> Offered to users
       </label>

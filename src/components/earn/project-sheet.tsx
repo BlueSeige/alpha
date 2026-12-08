@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { ProjectCover } from "@/components/earn/art";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { CAPTIONS, CYCLE_LABEL, unitsLeft } from "@/lib/earn/labels";
@@ -9,16 +10,14 @@ import { cn } from "@/lib/utils";
 
 const usd = (value: string) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value));
 
-/** A gradient placeholder in place of a photo: no remote images. The hue comes from the project's name. */
-export function ProjectArt({ name, className }: { name: string; className?: string }) {
-  let hue = 0;
-  for (const char of name) hue = (hue * 31 + char.charCodeAt(0)) % 360;
+/** The project's cover illustration (drawn locally, never a remote photo) with a soft gradient and the location along the bottom. */
+export function ProjectHero({ product, className, overlay = true }: { product: ProductRow; className?: string; overlay?: boolean }) {
   return (
-    <div
-      aria-hidden
-      className={cn("w-full rounded-xl", className)}
-      style={{ background: `linear-gradient(135deg, hsl(${hue} 55% 30%), hsl(${(hue + 55) % 360} 65% 16%))` }}
-    />
+    <div className={cn("relative w-full overflow-hidden", className)}>
+      <ProjectCover id={product.id} name={product.name} artKey={product.art} />
+      <div aria-hidden className="absolute inset-0 bg-linear-to-t from-black/65 via-black/10 to-transparent" />
+      {overlay && product.location && <p className="absolute bottom-3 left-4 max-w-[70%] truncate text-xs font-medium text-white/90 drop-shadow">{product.location}</p>}
+    </div>
   );
 }
 
@@ -36,12 +35,12 @@ export function ProjectSheet({ product, children }: { product: ProductRow; child
     <Sheet>
       <SheetTrigger asChild><Button variant="secondary" className="h-11 w-full" data-testid={`view-project-${product.id}`}>View project</Button></SheetTrigger>
       <SheetContent>
-        <SheetHeader>
+        <ProjectHero product={product} className="h-40 shrink-0" />
+        <SheetHeader className="pt-0">
           <SheetTitle>{product.name}</SheetTitle>
           <SheetDescription>{product.description || "A placeholder project."}</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4">
-          <ProjectArt name={product.name} className="h-40" />
           <nav aria-label="Project sections" className="flex gap-6 border-b border-border">
             {TABS.map((t) => (
               <button

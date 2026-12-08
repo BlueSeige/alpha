@@ -14,7 +14,7 @@ export async function saveEarnProductAction(fd: FormData) {
       actorId: admin.id, id, kind, name: text(fd, "name"), description: text(fd, "description"), assetSymbol: text(fd, "assetSymbol"),
       roiPct: text(fd, "roiPct"), termDays: kind === "COPY" ? "" : text(fd, "termDays"), cycle: text(fd, "cycle"), minAmount: text(fd, "minAmount"),
       maxAmount: text(fd, "maxAmount"), enabled: text(fd, "enabled") === "on", sortOrder: text(fd, "sortOrder"),
-      hashrateGhsPerUnit: text(fd, "hashrateGhsPerUnit"), strategy: text(fd, "strategy"), location: text(fd, "location"), totalUnits: text(fd, "totalUnits"),
+      hashrateGhsPerUnit: text(fd, "hashrateGhsPerUnit"), strategy: text(fd, "strategy"), location: text(fd, "location"), totalUnits: text(fd, "totalUnits"), imageKey: text(fd, "imageKey"),
       profile: kind === "COPY"
         ? {
             handle: text(fd, "handle"), followers: text(fd, "followers"), winRatePct: text(fd, "winRatePct"), profitSharePct: text(fd, "profitSharePct"),

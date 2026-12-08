@@ -3,7 +3,7 @@
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { TextField } from "@/components/auth/text-field";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,8 @@ export function TwoFactorForm({ next }: { next: string }) {
   const [useBackup, setUseBackup] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // Codes already sent and refused in this sign-in, so a repeat can be explained instead of just refused again.
+  const refused = useRef(new Set<string>());
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -25,7 +27,7 @@ export function TwoFactorForm({ next }: { next: string }) {
     if (!code) return setError(useBackup ? "Enter a backup code" : "Enter the 6-digit code");
     setError(null);
     setPending(true);
-    let failure: { message?: string } | null = null;
+    let failure: { message?: string; status?: number } | null = null;
     try {
       const result = useBackup
         ? await authClient.twoFactor.verifyBackupCode({ code })
@@ -37,7 +39,9 @@ export function TwoFactorForm({ next }: { next: string }) {
       failure = { message: "" };
     }
     if (failure) {
-      const message = twoFactorErrorText(failure.message, useBackup);
+      const repeated = refused.current.has(code);
+      refused.current.add(code);
+      const message = twoFactorErrorText(failure.message, useBackup, { status: failure.status, repeated });
       setError(message);
       notifyError("Code not accepted", message);
       setPending(false);

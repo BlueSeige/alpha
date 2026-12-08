@@ -21,6 +21,11 @@ describe("twoFactorErrorText", () => {
     expect(twoFactorErrorText("Code already used", false)).toBe("That code was already used. Wait for the next one.");
   });
 
+  it("explains a repeated code and a rate limit", () => {
+    expect(twoFactorErrorText("Invalid code", false, { repeated: true })).toBe("That code was already used. Wait for the next one.");
+    expect(twoFactorErrorText("", false, { status: 429 })).toMatch(/Too many attempts/);
+  });
+
   it("gives a specific message for wrong codes and backup codes", () => {
     expect(twoFactorErrorText("Invalid code", false)).toMatch(/not correct/);
     expect(twoFactorErrorText(undefined, true)).toMatch(/backup code/);

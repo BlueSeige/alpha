@@ -33,6 +33,15 @@ export const auth = betterAuth({
       }).catch((error) => console.error("[mail] could not send reset email", error));
     },
   },
+  // Production only (dev and tests sign in many times a minute). Counters live in the "rateLimit" table so they hold across serverless instances.
+  rateLimit: {
+    enabled: process.env.NODE_ENV === "production",
+    storage: "database",
+    customRules: {
+      "/sign-in/email": { window: 10, max: 3 },
+      "/two-factor/*": { window: 10, max: 3 },
+    },
+  },
   user: {
     additionalFields: {
       firstName: { type: "string", required: true, validator: { input: v.firstName } },

@@ -816,3 +816,20 @@ model CopyResult {
 
   @@index([productId, createdAt(sort: Desc)])
 }
+
+/// Better Auth's database rate limiter. The table and field names are fixed by the library.
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
+/// A fixed-window counter for user actions (see src/lib/rate-limit.ts).
+model ActionRateLimit {
+  key         String   @id
+  windowStart DateTime
+  count       Int
+}

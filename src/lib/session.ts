@@ -62,10 +62,17 @@ export async function requireUser(): Promise<SessionUser> {
   return user;
 }
 
-/** Admin only: signed-out visitors go to /login, signed-in non-admins get a 403. */
+/** True only when the deploy sets ADMIN_REQUIRE_2FA=true (anything else is off). */
+export const adminTwoFactorRequired = (): boolean => process.env.ADMIN_REQUIRE_2FA === "true";
+
+/**
+ * Admin only: signed-out visitors go to /login, signed-in non-admins get a 403. With ADMIN_REQUIRE_2FA=true an admin
+ * who has not turned on two-factor is sent to Security to do it first (the Security page itself only needs a signed-in user).
+ */
 export async function requireAdmin(): Promise<SessionUser> {
   const user = await requireUser();
   if (!isAdmin(user.role)) forbidden();
+  if (adminTwoFactorRequired() && !user.twoFactorEnabled) redirect("/settings/security?required=1");
   return user;
 }
 

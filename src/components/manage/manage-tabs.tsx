@@ -19,6 +19,7 @@ export function ManageTabs({ counts, simulation }: { counts: PendingCounts; simu
     { label: "Wallets", href: "/manage/wallets", count: 0, id: "wallets" },
     { label: "Bank details", href: "/manage/bank-details", count: 0, id: "bank-details" },
     ...(simulation ? [{ label: "Prices", href: "/manage/prices", count: 0, id: "prices" }] : []),
+    { label: "Analytics", href: "/manage/analytics", count: 0, id: "analytics" },
     { label: "Audit", href: "/manage/audit", count: 0, id: "audit" },
   ];
   return (

@@ -22,12 +22,12 @@ type HeaderProps = {
 export function Header({ user, mode, balances, summary, unread }: HeaderProps) {
   return (
     <header className="flex h-[72px] shrink-0 items-center justify-between gap-3 rounded-2xl bg-card px-4 sm:px-6">
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <MobileNav user={user} />
         <PageTitle />
       </div>
-      <div className="flex items-center gap-1 sm:gap-3">
-        <Button asChild variant="ghost" size="icon" className="size-11">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+        <Button asChild variant="ghost" size="icon" className="hidden size-11 sm:inline-flex">
           <Link href="/settings/account" aria-label="Language and account settings" title="Language and account settings">
             <Globe className="size-5" />
           </Link>

@@ -54,7 +54,7 @@ export function MarketsTable({ rows, simulation = false }: { rows: MarketRow[]; 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="Markets" className="flex gap-1 rounded-xl bg-secondary p-1">
+        <div role="tablist" aria-label="Markets" className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-secondary p-1">
           {MARKET_TABS.map((category) => (
             <button
               key={category}
@@ -62,7 +62,7 @@ export function MarketsTable({ rows, simulation = false }: { rows: MarketRow[]; 
               role="tab"
               aria-selected={tab === category}
               onClick={() => setTab(category)}
-              className={cn("rounded-lg px-4 py-2 text-sm font-medium", tab === category ? "bg-background text-foreground" : "text-muted-foreground hover:text-foreground")}
+              className={cn("shrink-0 rounded-lg px-3 py-2 text-sm font-medium sm:px-4", tab === category ? "bg-background text-foreground" : "text-muted-foreground hover:text-foreground")}
             >
               {CATEGORY_LABEL[category]}
             </button>
@@ -76,7 +76,7 @@ export function MarketsTable({ rows, simulation = false }: { rows: MarketRow[]; 
       {tab === "STOCK" && <p className="text-sm text-muted-foreground" data-testid="stock-note">{STOCK_NOTE}.</p>}
       {!simulation && (tab === "FOREX" || tab === "COMMODITY") && <p className="text-sm text-muted-foreground" data-testid="forex-note">{FOREX_NOTE}</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-left text-sm" data-testid="markets-table">
           <thead className="text-xs text-muted-foreground">
             <tr>

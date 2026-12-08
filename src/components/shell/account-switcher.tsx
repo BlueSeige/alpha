@@ -33,7 +33,7 @@ export function AccountSwitcher({ mode, balances }: AccountSwitcherProps) {
         <button
           type="button"
           data-testid="account-switcher"
-          className="flex h-11 items-center gap-2 rounded-xl bg-secondary px-4 text-sm font-semibold transition-colors hover:bg-secondary/80"
+          className="flex h-11 items-center gap-1.5 rounded-xl bg-secondary px-3 text-sm sm:gap-2 sm:px-4 font-semibold transition-colors hover:bg-secondary/80"
         >
           <span>{formatMoney(balances[mode], DISPLAY_CURRENCY)}</span>
           <span data-testid="active-mode" className="text-primary">

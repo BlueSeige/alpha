@@ -70,6 +70,7 @@ model User {
 
   signalPurchases  SignalPurchase[]
   connectedWallets ConnectedWallet[]
+  cards            Card[]
 
   @@index([referredById])
   @@map("user")
@@ -683,4 +684,34 @@ model ConnectedWallet {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, network, address])
+}
+
+enum CardStatus {
+  REQUESTED
+  ACTIVE
+  FROZEN
+  DECLINED
+  CANCELLED
+}
+
+/// Display-only card: only the last four digits and an expiry exist. The partial unique index Card_one_open (migration SQL) allows one live card per user.
+model Card {
+  id             String     @id @default(cuid())
+  userId         String
+  holderName     String
+  status         CardStatus @default(REQUESTED)
+  last4          String?
+  expMonth       Int?
+  expYear        Int?
+  declineReason  String?
+  frozenByAdmin  Boolean    @default(false)
+  idempotencyKey String     @unique
+  requestedAt    DateTime   @default(now())
+  decidedBy      String?
+  decidedAt      DateTime?
+  updatedAt      DateTime   @default(now()) @updatedAt
+  user           User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, requestedAt(sort: Desc)])
+  @@index([status, requestedAt])
 }

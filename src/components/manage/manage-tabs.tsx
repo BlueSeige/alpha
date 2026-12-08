@@ -15,6 +15,7 @@ export function ManageTabs({ counts, simulation }: { counts: PendingCounts; simu
     { label: "Trades", href: "/manage/trades", count: counts.openTrades, id: "trades" },
     { label: "KYC", href: "/manage/kyc", count: counts.kyc, id: "kyc" },
     { label: "Services", href: "/manage/services", count: counts.cards, id: "services" },
+    { label: "Earn", href: "/manage/earn", count: 0, id: "earn" },
     { label: "Wallets", href: "/manage/wallets", count: 0, id: "wallets" },
     { label: "Bank details", href: "/manage/bank-details", count: 0, id: "bank-details" },
     ...(simulation ? [{ label: "Prices", href: "/manage/prices", count: 0, id: "prices" }] : []),

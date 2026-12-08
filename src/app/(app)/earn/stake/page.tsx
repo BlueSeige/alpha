@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/shell/coming-soon";
+import { EarnView } from "@/components/pages/earn-view";
+import { prisma } from "@/lib/db";
+import { settleEarnLazily } from "@/lib/earn/settle";
+import { getAccountMode } from "@/lib/mode-server";
+import { isAdmin } from "@/lib/roles";
+import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Stake" };
 
-export default function Page() {
-  return (
-    <ComingSoon
-      title="Stake"
-      phase={8}
-      description="Stake assets and earn rewards."
-    />
-  );
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const user = await requireUser();
+  const raw = (await searchParams).tab;
+  await settleEarnLazily(prisma, user.id);
+  return <EarnView kind="STAKE" userId={user.id} mode={await getAccountMode()} tab={Array.isArray(raw) ? raw[0] : raw} isAdmin={isAdmin(user.role)} />;
 }

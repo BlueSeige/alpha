@@ -8,7 +8,7 @@ type Props = ActionFormProps & {
   trigger: string;
   title: string;
   description?: string;
-  triggerVariant?: "secondary" | "outline" | "destructive";
+  triggerVariant?: "default" | "secondary" | "outline" | "destructive";
 };
 
 export function ActionDialog({ trigger, title, description, triggerVariant = "secondary", ...form }: Props) {

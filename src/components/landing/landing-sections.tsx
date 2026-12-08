@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Snowflake,
   Sprout,
+  Target,
   Timer,
   TrendingUp,
   type LucideIcon,
@@ -68,7 +69,8 @@ export function Hero() {
           style={{ ["--d" as string]: 2 }}
         >
           Primestone Capitals is a trading platform built as a school project. Practise timed, leveraged trades on crypto,
-          forex and gold, and explore staking, mining and copy trading, all with a demo account.
+          forex and gold with take-profit and stop-loss, buy and sell stocks from Investing, and explore staking, mining and
+          copy trading, all with a demo account.
         </p>
         <div
           className="lp-rise mt-8 flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3"
@@ -119,7 +121,7 @@ const CATEGORIES = [
   { title: "Crypto", count: "40", note: "BTC, ETH, SOL, DOGE and more", icon: Sprout },
   { title: "Forex", count: "4", note: "EUR, TRY, BRL and ZAR against USD", icon: TrendingUp },
   { title: "Gold", count: "1", note: "XAU, the one commodity listed", icon: ScrollText },
-  { title: "Stocks", count: "91", note: "Listed on the markets page", icon: Building2 },
+  { title: "Stocks", count: "91", note: "Bought and sold from Investing at indicative prices", icon: Building2 },
 ];
 
 export function MarketsSection() {
@@ -128,7 +130,7 @@ export function MarketsSection() {
       <div className={wrap}>
         <SectionHeader eyebrow="Markets" title="One list for crypto, forex, gold and stocks">
           Browse every listed instrument in one place, with simulated prices and 24 hour changes. Search by name, open a market and
-          jump straight to a trade.
+          jump straight to a trade. Stocks are bought and sold from Investing at indicative prices.
         </SectionHeader>
         <div className="mt-12 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
           <Reveal>
@@ -157,6 +159,7 @@ export function MarketsSection() {
 const TRADE_POINTS = [
   { icon: Timer, title: "Timed trades", text: "Choose a duration from 2 minutes up to 1 day. The trade closes by itself when the time is up." },
   { icon: TrendingUp, title: "Buy or sell", text: "Go long or short on crypto, forex and gold with a single stake and a direction." },
+  { icon: Target, title: "Take-profit and stop-loss", text: "Tick Use TP/SL on the ticket to set a price where the trade closes in profit and one where it stops a loss." },
   { icon: ShieldCheck, title: "A known worst case", text: "You see the most you can lose before you confirm, and it never exceeds your stake." },
 ];
 
@@ -166,8 +169,8 @@ export function TradeSection() {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent" aria-hidden />
       <div className={wrap}>
         <SectionHeader eyebrow="Trade" title="Timed trades with leverage you control">
-          Pick a stake, set leverage anywhere from 1x to 100x, choose how long the trade runs, then buy or sell. Try the leverage slider to
-          see how the position size changes.
+          Pick a stake, set leverage anywhere from 1x to 100x, choose how long the trade runs, add an optional take-profit and
+          stop-loss, then buy or sell. Try the leverage slider to see how the position size changes.
         </SectionHeader>
         <div className="mt-12 grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_1fr] lg:gap-12">
           <Reveal>
@@ -382,7 +385,11 @@ const FAQ = [
   },
   {
     q: "Which markets can I see?",
-    a: "136 instruments are listed: 40 crypto markets, 4 forex pairs (EUR, TRY, BRL and ZAR against USD), gold and 91 stocks.",
+    a: "136 instruments are listed: 40 crypto markets, 4 forex pairs (EUR, TRY, BRL and ZAR against USD), gold and 91 stocks. Crypto, forex and gold trade on the trade ticket; stocks are bought and sold from Investing at indicative prices.",
+  },
+  {
+    q: "Can I set a take-profit or stop-loss?",
+    a: "Yes. On the trade ticket, tick Use TP/SL and enter a take-profit price and a stop-loss price. The trade closes by itself if the market reaches either one before the time is up.",
   },
   {
     q: "Do I need to verify my identity?",

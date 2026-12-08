@@ -18,7 +18,7 @@ import "./landing.css";
 
 const title = `${brand.name}: practise trading with a demo account`;
 const description =
-  "A student-built trading platform. Practise timed, leveraged trades on crypto, forex and gold with a demo account. All prices, balances and results are simulated.";
+  "A student-built trading platform. Practise timed, leveraged trades on crypto, forex and gold with optional take-profit and stop-loss, and buy and sell stocks from Investing at indicative prices, all with a demo account. All prices, balances and results are simulated.";
 
 export const metadata: Metadata = {
   title: { absolute: title },

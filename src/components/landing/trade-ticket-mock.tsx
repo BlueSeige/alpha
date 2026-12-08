@@ -11,6 +11,7 @@ export function TradeTicketMock({ className }: { className?: string }) {
   const [side, setSide] = useState<"BUY" | "SELL">("BUY");
   const [leverage, setLeverage] = useState(20);
   const [duration, setDuration] = useState<(typeof DURATIONS)[number]>("10m");
+  const [useTargets, setUseTargets] = useState(false);
   const stake = 250;
   const fill = ((leverage - 1) / 99) * 100;
 
@@ -87,6 +88,23 @@ export function TradeTicketMock({ className }: { className?: string }) {
           ))}
         </div>
       </div>
+
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <input type="checkbox" checked={useTargets} onChange={(e) => setUseTargets(e.target.checked)} className="accent-primary" />
+        Use TP/SL
+      </label>
+      {useTargets && (
+        <div className="grid grid-cols-2 gap-2 text-xs" aria-label="Take-profit and stop-loss">
+          <div className="rounded-lg border border-border bg-secondary/60 px-3 py-2">
+            <p className="text-muted-foreground">Take profit</p>
+            <p className="mt-0.5 font-semibold tabular-nums text-emerald-400">{side === "BUY" ? "+5%" : "-5%"} price</p>
+          </div>
+          <div className="rounded-lg border border-border bg-secondary/60 px-3 py-2">
+            <p className="text-muted-foreground">Stop loss</p>
+            <p className="mt-0.5 font-semibold tabular-nums text-red-400">{side === "BUY" ? "-2%" : "+2%"} price</p>
+          </div>
+        </div>
+      )}
 
       <dl className="space-y-1.5 rounded-xl border border-dashed border-border p-3 text-xs">
         <div className="flex justify-between">

@@ -55,7 +55,7 @@ export default async function EarnPositionsPage({ searchParams }: { searchParams
           <button type="submit" className="h-9 rounded-lg bg-secondary px-3 text-sm">Search</button>
         </form>
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+      <div className="relative overflow-x-auto rounded-2xl border border-border bg-card">
         <table className="w-full text-sm" data-testid="earn-positions">
           <thead className="text-left text-xs text-muted-foreground">
             <tr>

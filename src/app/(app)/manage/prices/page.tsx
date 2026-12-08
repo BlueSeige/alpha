@@ -51,7 +51,7 @@ export default async function PricesPage() {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-border">
+      <div className="relative overflow-x-auto rounded-xl border border-border">
         <table className="w-full text-sm" data-testid="price-table">
           <thead className="text-left text-xs text-muted-foreground">
             <tr>
@@ -104,7 +104,7 @@ export default async function PricesPage() {
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Indicative prices that users buy and sell stocks at under Investing. Setting one revalues every holding straight away. No trade is closed.
         </p>
-        <div className="mt-3 max-h-96 overflow-auto rounded-xl border border-border">
+        <div className="relative mt-3 max-h-96 overflow-auto rounded-xl border border-border">
           <table className="w-full text-sm" data-testid="stock-price-table">
             <thead className="sticky top-0 bg-background text-left text-xs text-muted-foreground">
               <tr>

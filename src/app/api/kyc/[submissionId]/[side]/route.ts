@@ -1,12 +1,15 @@
 import { prisma } from "@/lib/db";
 import { readKycDocument } from "@/lib/kyc/review";
 import { NotFoundError } from "@/lib/ledger/errors";
-import { getSessionUser } from "@/lib/session";
+import { isAdmin } from "@/lib/roles";
+import { adminTwoFactorRequired, getSessionUser } from "@/lib/session";
 
 /** An identity document, for its owner or an admin. The type was verified from the file's bytes when it was uploaded. */
 export async function GET(_request: Request, { params }: { params: Promise<{ submissionId: string; side: string }> }) {
   const user = await getSessionUser();
   if (!user || user.suspendedAt) return new Response("Sign in required", { status: 401 });
+  // The same gate as requireAdmin: with ADMIN_REQUIRE_2FA on, an admin without two-factor has no admin access (a 403 here, not a redirect).
+  if (isAdmin(user.role) && adminTwoFactorRequired() && !user.twoFactorEnabled) return new Response("Two-factor authentication required", { status: 403 });
   const { submissionId, side } = await params;
   try {
     const doc = await readKycDocument(prisma, user.id, submissionId, side);

@@ -35,7 +35,10 @@ export type ResultToast = {
 export function toastResult(result: ActionResult, options: ResultToast = {}): ToastText {
   if (result.ok) {
     const split = splitMessage(result.message);
-    const text = { title: options.title ?? split.title, description: options.description ?? (options.title ? result.message : split.description) };
+    // With a custom title, the description is the whole message, unless its first sentence only repeats the title.
+    const repeats = options.title !== undefined && split.title.toLowerCase().includes(options.title.toLowerCase());
+    const fallback = options.title === undefined || repeats ? split.description : result.message;
+    const text = { title: options.title ?? split.title, description: options.description ?? fallback };
     notifySuccess(text.title, text.description);
     return text;
   }

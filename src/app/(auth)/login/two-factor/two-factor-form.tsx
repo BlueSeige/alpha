@@ -17,6 +17,8 @@ export function TwoFactorForm({ next }: { next: string }) {
   const [useBackup, setUseBackup] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // Verified: the button says so while the next page loads, so a slow navigation never looks like a stuck check.
+  const [redirecting, setRedirecting] = useState(false);
   // Codes already sent and refused in this sign-in, so a repeat can be explained instead of just refused again.
   const refused = useRef(new Set<string>());
 
@@ -48,6 +50,7 @@ export function TwoFactorForm({ next }: { next: string }) {
       return;
     }
     notifySuccess("Signed in");
+    setRedirecting(true);
     router.push(next);
     router.refresh();
   }
@@ -74,7 +77,7 @@ export function TwoFactorForm({ next }: { next: string }) {
         )}
         <Button type="submit" size="lg" className="h-11 w-full" disabled={pending}>
           {pending && <Loader2 aria-hidden className="animate-spin" />}
-          {pending ? "Checking…" : "Verify"}
+          {redirecting ? "Signing you in…" : pending ? "Checking…" : "Verify"}
         </Button>
       </form>
       <div className="mt-6 space-y-2 text-sm text-muted-foreground">

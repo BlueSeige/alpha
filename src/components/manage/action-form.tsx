@@ -12,7 +12,10 @@ import { toastResult, type ResultToast } from "@/lib/toast";
 import { splitMessage } from "@/lib/toast-message";
 import { cn } from "@/lib/utils";
 
-/** Text that may depend on what was submitted, for example "BTCUSD Buy, $100 at 25x". */
+/**
+ * Text that may depend on what was submitted, for example "BTCUSD Buy, $100 at 25x". A function works inside client components; server
+ * components pass a string, where {field} is replaced by that form field and {message} by the server's message.
+ */
 type Describe = string | ((data: FormData, message: string) => string | undefined);
 
 export type ActionFormProps = {
@@ -32,7 +35,10 @@ export type ActionFormProps = {
   celebrate?: { title: string; description?: Describe; ms?: number };
 };
 
-const resolve = (text: Describe | undefined, data: FormData, message: string) => (typeof text === "function" ? text(data, message) : text);
+const resolve = (text: Describe | undefined, data: FormData, message: string) =>
+  typeof text === "function"
+    ? text(data, message)
+    : text?.replace(/\{(\w+)\}/g, (_, key: string) => (key === "message" ? message : String(data.get(key) ?? "")));
 
 export function ActionForm({
   action, submitLabel, children, confirm, variant = "default", resetOnSuccess = true, className, testId, disabled = false, onSuccess, toast, celebrate,
@@ -96,7 +102,7 @@ export function ActionForm({
     <form
       onSubmit={onSubmit}
       onChange={() => armed && setArmed(null)}
-      className={cn("relative space-y-4", done && "min-h-64", className)}
+      className={cn("relative space-y-4", done && "min-h-56", className)}
       data-testid={testId}
       aria-busy={pending}
     >
@@ -115,7 +121,7 @@ export function ActionForm({
         {pending ? "Working…" : armed ? "Confirm" : submitLabel}
       </Button>
       {done && (
-        <div onClick={() => setDone(null)} className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-card/95 backdrop-blur-sm">
+        <div onClick={() => setDone(null)} className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-card/[0.97] backdrop-blur-sm">
           <SuccessPanel title={done.title} description={done.description} />
         </div>
       )}

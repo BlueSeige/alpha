@@ -69,7 +69,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   submitLabel="Move to cold storage"
                   disabled={candidates.length === 0}
                   toast={{ title: "Moved to cold storage" }}
-                  celebrate={{ title: "Locked in cold storage", description: (_data, message) => message }}
+                  celebrate={{ title: "Locked in cold storage", description: "{message}" }}
                 >
                   <SelectField label="Asset" name="symbol" required defaultValue="">
                     <option value="" disabled>Choose an asset</option>

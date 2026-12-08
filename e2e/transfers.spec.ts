@@ -245,7 +245,7 @@ test("a withdrawal lock refuses the request with its reason and locks nothing", 
   await page.goto("/withdraw");
   await expect(page.getByTestId("withdrawals-table")).toBeVisible();
   await expect(page.getByTestId("withdrawals-table").locator("tbody tr")).toHaveCount(0);
-  await expect(page.getByText("You have not made any withdrawals yet.")).toBeVisible();
+  await expect(page.getByText("You have not made any withdrawals yet")).toBeVisible();
 });
 
 test("the dashboard's Move money menu leads to Deposit, Withdraw and Trade, and the demo account cannot deposit", async ({ page }) => {

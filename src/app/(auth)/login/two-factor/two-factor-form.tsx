@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -7,6 +8,8 @@ import { AuthCard } from "@/components/auth/auth-card";
 import { TextField } from "@/components/auth/text-field";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { notifyError, notifySuccess } from "@/lib/toast";
+import { twoFactorErrorText } from "@/lib/toast-message";
 
 export function TwoFactorForm({ next }: { next: string }) {
   const router = useRouter();
@@ -21,14 +24,25 @@ export function TwoFactorForm({ next }: { next: string }) {
     if (!code) return setError(useBackup ? "Enter a backup code" : "Enter the 6-digit code");
     setError(null);
     setPending(true);
-    const { error: failure } = useBackup
-      ? await authClient.twoFactor.verifyBackupCode({ code })
-      : await authClient.twoFactor.verifyTotp({ code: code.replace(/\s/g, ""), trustDevice: form.get("trustDevice") === "on" });
+    let failure: { message?: string } | null = null;
+    try {
+      const result = useBackup
+        ? await authClient.twoFactor.verifyBackupCode({ code })
+        : await authClient.twoFactor.verifyTotp({ code: code.replace(/\s/g, ""), trustDevice: form.get("trustDevice") === "on" });
+      failure = result.error ?? null;
+    } catch (thrown) {
+      // A refused request must still end in a visible message, never in a button stuck on "Checking…".
+      console.error("[two-factor] verification request failed", thrown);
+      failure = { message: "" };
+    }
     if (failure) {
-      setError(failure.message ?? "That code is not correct. Please try again.");
+      const message = twoFactorErrorText(failure.message, useBackup);
+      setError(message);
+      notifyError("Code not accepted", message);
       setPending(false);
       return;
     }
+    notifySuccess("Signed in");
     router.push(next);
     router.refresh();
   }
@@ -51,11 +65,13 @@ export function TwoFactorForm({ next }: { next: string }) {
           </label>
         )}
         {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
+          <p role="alert" data-testid="two-factor-error" className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
+            <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0 text-red-400" />
+            <span>{error}</span>
           </p>
         )}
         <Button type="submit" size="lg" className="h-11 w-full" disabled={pending}>
+          {pending && <Loader2 aria-hidden className="animate-spin" />}
           {pending ? "Checking…" : "Verify"}
         </Button>
       </form>

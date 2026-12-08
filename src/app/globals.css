@@ -98,3 +98,45 @@
     @apply font-sans;
   }
 }
+
+/* Feedback motion. Everything here is switched off for people who ask for reduced motion. */
+@keyframes success-ring {
+  from { opacity: 0; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes success-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes success-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes flash-up {
+  from { color: #34d399; background-color: rgb(52 211 153 / 0.18); }
+  to { background-color: transparent; }
+}
+@keyframes flash-down {
+  from { color: #f87171; background-color: rgb(248 113 113 / 0.18); }
+  to { background-color: transparent; }
+}
+@keyframes row-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes tab-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.success-ring { animation: success-ring 220ms ease-out both; transform-origin: center; }
+.success-check { stroke-dasharray: 30; stroke-dashoffset: 30; animation: success-draw 400ms ease-out 120ms forwards; }
+.success-text { animation: success-fade 240ms ease-out 280ms both; }
+.flash-up { animation: flash-up 700ms ease-out; border-radius: 4px; }
+.flash-down { animation: flash-down 700ms ease-out; border-radius: 4px; }
+.row-in { animation: row-in 200ms ease-out both; }
+.tab-in { animation: tab-in 180ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .success-ring, .success-text, .flash-up, .flash-down, .row-in, .tab-in { animation: none; }
+  .success-check { animation: none; stroke-dashoffset: 0; }
+}

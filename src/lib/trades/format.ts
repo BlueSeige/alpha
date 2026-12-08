@@ -31,7 +31,7 @@ export function formatSignedUsd(value: string | null): string {
   const n = toNumber(value);
   if (n === null) return "—";
   if (n === 0) return formatMoney(0);
-  return `${n > 0 ? "+" : "-"}${formatMoney(Math.abs(n))}`;
+  return `${n > 0 ? "+" : "-"}${formatMoney(Math.abs(n), "USD", { precise: true })}`;
 }
 
 export function formatPercent(value: string | null): string {

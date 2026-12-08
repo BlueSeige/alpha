@@ -1,9 +1,17 @@
 import "dotenv/config";
-import { prisma } from "../src/lib/db";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../src/generated/prisma/client";
 import { ensureTradingAccounts } from "../src/lib/accounts";
 import { seedCatalog } from "../src/lib/catalog-seed";
 import { seedInstruments } from "../src/lib/markets/instrument-seed";
 import { ensureAdmin } from "../src/lib/seed-admin";
+
+// Seeding has its own client with a long transaction timeout: over a slow link to a remote database (Neon) the
+// catalog batch takes longer than Prisma's 5 s default. The app itself keeps the default in src/lib/db.ts.
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  transactionOptions: { maxWait: 60_000, timeout: 60_000 },
+});
 
 async function main() {
   const email = process.env.ADMIN_EMAIL;

@@ -20,7 +20,7 @@ export async function MarketsView({ subject, simulation = false }: { subject: Su
         <h1 className="text-xl font-semibold">Markets</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {simulation
-            ? "Prices in USD, set by the administrator. Star an instrument to keep it at the top."
+            ? "Prices in USD. Star an instrument to keep it at the top."
             : "Live prices in USD (USDT pairs are shown as USD). Star an instrument to keep it at the top."}
         </p>
       </div>

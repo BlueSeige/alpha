@@ -254,6 +254,20 @@ describe("saveEarnProduct", () => {
     await expect(saveEarnProduct(db, base({ maxAmount: "0.001" }))).rejects.toThrow(/below the minimum/);
     await expect(saveEarnProduct(db, base({ actorId: userId }))).rejects.toThrow();
   });
+
+  it("stores a valid picture key in the profile and refuses unknown keys or other kinds", async () => {
+    const re = { kind: "REAL_ESTATE", assetSymbol: "USD", minAmount: "100", totalUnits: "10" };
+    const { id } = await saveEarnProduct(db, base({ ...re, imageKey: "villa-dusk" }));
+    expect((await db.earnProduct.findUniqueOrThrow({ where: { id } })).profile).toEqual({ imageKey: "villa-dusk" });
+    await saveEarnProduct(db, base({ ...re, id, imageKey: "" }));
+    expect((await db.earnProduct.findUniqueOrThrow({ where: { id } })).profile).toBeNull();
+    await expect(saveEarnProduct(db, base({ ...re, imageKey: "amber" }))).rejects.toThrow(/available pictures/);
+    await expect(saveEarnProduct(db, base({ imageKey: "amber" }))).rejects.toThrow(/experts and real-estate/);
+    const profile = { handle: "@p", followers: "1", winRatePct: "50", profitSharePct: "10", wins: "1", losses: "1", trades: "2" };
+    const copy = { kind: "COPY", assetSymbol: "USD", minAmount: "100", termDays: "", profile };
+    const expert = await saveEarnProduct(db, base({ ...copy, imageKey: "teal" }));
+    expect((await db.earnProduct.findUniqueOrThrow({ where: { id: expert.id } })).profile).toMatchObject({ handle: "@p", imageKey: "teal" });
+  });
 });
 
 describe("admin lists", () => {

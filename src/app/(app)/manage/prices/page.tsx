@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { loadMarketPricesAction, setInstrumentPriceAction } from "@/actions/admin/prices";
+import { loadMarketPricesAction, setInstrumentPriceAction, setStockPriceAction } from "@/actions/admin/prices";
 import { TextField } from "@/components/auth/text-field";
 import { ActionDialog } from "@/components/manage/action-dialog";
 import { TextareaField } from "@/components/manage/textarea-field";
 import { formatDateTime } from "@/lib/admin/format";
 import { prisma } from "@/lib/db";
-import { listInstrumentPrices, listPriceChanges } from "@/lib/markets/admin-prices";
+import { listInstrumentPrices, listPriceChanges, listStockPrices } from "@/lib/markets/admin-prices";
 import { requireAdmin } from "@/lib/session";
 import { isSimulation } from "@/lib/simulation";
 import { PRICES_OFF_NOTE } from "@/lib/simulation-labels";
@@ -23,7 +23,11 @@ export default async function PricesPage() {
       </section>
     );
   }
-  const [rows, changes] = await Promise.all([listInstrumentPrices(prisma, admin.id), listPriceChanges(prisma, admin.id, { take: 50 })]);
+  const [rows, changes, stocks] = await Promise.all([
+    listInstrumentPrices(prisma, admin.id),
+    listPriceChanges(prisma, admin.id, { take: 50 }),
+    listStockPrices(prisma, admin.id),
+  ]);
   return (
     <section className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -93,6 +97,51 @@ export default async function PricesPage() {
             )}
           </tbody>
         </table>
+      </div>
+
+      <div>
+        <h2 className="font-medium">Stocks</h2>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Indicative prices that users buy and sell stocks at under Investing. Setting one revalues every holding straight away. No trade is closed.
+        </p>
+        <div className="mt-3 max-h-96 overflow-auto rounded-xl border border-border">
+          <table className="w-full text-sm" data-testid="stock-price-table">
+            <thead className="sticky top-0 bg-background text-left text-xs text-muted-foreground">
+              <tr>
+                <th className="p-3 font-medium">Symbol</th>
+                <th className="p-3 font-medium">Name</th>
+                <th className="p-3 text-right font-medium">Price (USD)</th>
+                <th className="p-3 font-medium">Last changed</th>
+                <th className="p-3"><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {stocks.map((stock) => (
+                <tr key={stock.symbol} data-testid={`stock-price-row-${stock.symbol}`} className="border-t border-border">
+                  <td className="p-3 font-medium">{stock.symbol}</td>
+                  <td className="p-3">{stock.name}</td>
+                  <td className="p-3 text-right tabular-nums">{stock.price}</td>
+                  <td className="p-3">{formatDateTime(stock.priceUpdatedAt)}</td>
+                  <td className="w-36 p-3">
+                    <ActionDialog
+                      trigger="Set price"
+                      title={`Set the ${stock.symbol} price`}
+                      description="The new price applies to every purchase and sale of this stock straight away."
+                      action={setStockPriceAction}
+                      submitLabel="Set price"
+                      resetOnSuccess={false}
+                    >
+                      <input type="hidden" name="symbol" value={stock.symbol} />
+                      <TextField label="Price" name="price" inputMode="decimal" autoComplete="off" defaultValue={stock.price} endAdornment={<span className="text-sm font-semibold">USD</span>} className="pr-16" required />
+                      <TextareaField label="Reason" name="reason" required maxLength={500} />
+                    </ActionDialog>
+                  </td>
+                </tr>
+              ))}
+              {stocks.length === 0 && <tr><td colSpan={5} className="p-6 text-muted-foreground">No stocks are listed.</td></tr>}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div>

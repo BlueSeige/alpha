@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const LINKS = [
   { label: "Plans", href: "/manage/services/plans" },
   { label: "Signals", href: "/manage/services/signals" },
+  { label: "Cards", href: "/manage/services/cards" },
 ];
 
 export function ServicesNav() {

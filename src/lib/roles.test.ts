@@ -25,5 +25,7 @@ describe("roles", () => {
     expect(toVerificationStatus(undefined)).toBe("UNVERIFIED");
     expect(toPlan("STARTER")).toBe("STARTER");
     expect(toPlan("GOLD")).toBe("STARTER");
+    expect(toPlan("PRIME")).toBe("PRIME");
+    expect(toPlan("prime")).toBe("STARTER");
   });
 });

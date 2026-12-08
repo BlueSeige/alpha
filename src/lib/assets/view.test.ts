@@ -38,3 +38,21 @@ describe("activityLabel", () => {
     expect(activityLabel("SWAP", d("0.002"), "AVAILABLE")).toBe("Swap");
   });
 });
+
+describe("activityLabel for the stage types", () => {
+  it("labels each stage type on its AVAILABLE leg", () => {
+    expect(activityLabel("SUBSCRIPTION", d("-49"), "AVAILABLE")).toBe("Subscription");
+    expect(activityLabel("REFERRAL_COMMISSION", d("5"), "AVAILABLE")).toBe("Referral reward");
+    expect(activityLabel("SIGNAL_PURCHASE", d("-20"), "AVAILABLE")).toBe("Signal purchase");
+    expect(activityLabel("VAULT_LOCK", d("-1"), "AVAILABLE")).toBe("Moved to cold storage");
+    expect(activityLabel("VAULT_UNLOCK", d("1"), "AVAILABLE")).toBe("Moved from cold storage");
+    expect(activityLabel("EARN_OPEN", d("-1"), "AVAILABLE")).toBe("Earn subscription");
+    expect(activityLabel("EARN_CLOSE", d("1"), "AVAILABLE")).toBe("Earn payout");
+  });
+
+  it("hides the LOCKED leg of every lock, unlock, earn and the whole subscription on the other bucket", () => {
+    for (const type of ["VAULT_LOCK", "VAULT_UNLOCK", "EARN_OPEN", "EARN_CLOSE", "SUBSCRIPTION", "REFERRAL_COMMISSION", "SIGNAL_PURCHASE"] as const) {
+      expect(activityLabel(type, d("1"), "LOCKED")).toBeNull();
+    }
+  });
+});

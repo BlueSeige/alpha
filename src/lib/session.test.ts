@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getSession, redirect, forbidden } = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -38,6 +38,20 @@ const rawUser = {
 describe("toSessionUser", () => {
   it("maps the Better Auth user to a narrow SessionUser", () => {
     expect(toSessionUser(rawUser)).toEqual({ ...rawUser, suspendedAt: null, twoFactorEnabled: false, popupNotices: true, planExpiresAt: null });
+  });
+
+  it("reads an ended paid plan as Starter and keeps a running or open-ended one", () => {
+    const now = new Date("2026-12-10T00:00:00Z");
+    expect(toSessionUser({ ...rawUser, plan: "PRIME", planExpiresAt: "2026-12-09T00:00:00Z" }, now).plan).toBe("STARTER");
+    expect(toSessionUser({ ...rawUser, plan: "PRIME", planExpiresAt: "2026-12-10T00:00:00Z" }, now).plan).toBe("STARTER");
+    expect(toSessionUser({ ...rawUser, plan: "PRIME", planExpiresAt: "2026-12-11T00:00:00Z" }, now).plan).toBe("PRIME");
+    expect(toSessionUser({ ...rawUser, plan: "PRIME", planExpiresAt: null }, now).plan).toBe("PRIME");
+    expect(toSessionUser({ ...rawUser, plan: "PRIME", planExpiresAt: "2026-12-11T00:00:00Z" }, now).planExpiresAt).toEqual(new Date("2026-12-11T00:00:00Z"));
+  });
+
+  it("maps the two-factor and pop-up flags", () => {
+    expect(toSessionUser({ ...rawUser, twoFactorEnabled: true, popupNotices: false })).toMatchObject({ twoFactorEnabled: true, popupNotices: false });
+    expect(toSessionUser({ ...rawUser, twoFactorEnabled: "yes" }).twoFactorEnabled).toBe(false);
   });
 
   it("falls back to safe defaults for unknown or missing values", () => {
@@ -92,6 +106,38 @@ describe("guards", () => {
   it("does not trust a lowercase role string", async () => {
     getSession.mockResolvedValue({ user: { ...rawUser, role: "admin" } });
     await expect(requireAdmin()).rejects.toThrow("FORBIDDEN");
+  });
+
+  describe("ADMIN_REQUIRE_2FA", () => {
+    afterEach(() => vi.unstubAllEnvs());
+    const admin = { ...rawUser, role: "ADMIN" };
+
+    it("sends an admin without two-factor to Security when the flag is on", async () => {
+      vi.stubEnv("ADMIN_REQUIRE_2FA", "true");
+      getSession.mockResolvedValue({ user: admin });
+      await expect(requireAdmin()).rejects.toThrow("REDIRECT:/settings/security?required=1");
+    });
+
+    it("lets an admin with two-factor through when the flag is on", async () => {
+      vi.stubEnv("ADMIN_REQUIRE_2FA", "true");
+      getSession.mockResolvedValue({ user: { ...admin, twoFactorEnabled: true } });
+      expect((await requireAdmin()).twoFactorEnabled).toBe(true);
+    });
+
+    it("ignores two-factor when the flag is off or not exactly true", async () => {
+      getSession.mockResolvedValue({ user: admin });
+      expect((await requireAdmin()).id).toBe("u1");
+      vi.stubEnv("ADMIN_REQUIRE_2FA", "1");
+      expect((await requireAdmin()).id).toBe("u1");
+    });
+
+    it("still forbids a normal user and redirects a visitor first", async () => {
+      vi.stubEnv("ADMIN_REQUIRE_2FA", "true");
+      getSession.mockResolvedValue({ user: rawUser });
+      await expect(requireAdmin()).rejects.toThrow("FORBIDDEN");
+      getSession.mockResolvedValue(null);
+      await expect(requireAdmin()).rejects.toThrow("REDIRECT:/login");
+    });
   });
 
   it("redirectIfSignedIn bounces signed-in users and ignores visitors", async () => {

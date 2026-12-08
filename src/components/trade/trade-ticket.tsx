@@ -19,6 +19,9 @@ type Side = "BUY" | "SELL" | "CONVERT";
 type Props = { ticket: TicketData; symbol: string | null; onSymbol: (symbol: string) => void; live: Record<string, LiveQuote> | null; lockedReason: string | null };
 
 const AMOUNT = /^\d+(\.\d+)?$/;
+/** Active pill colour per side: Buy green, Sell red, Convert blue. The submit button of the order form follows the same colour. */
+const SIDE_ACTIVE: Record<Side, string> = { BUY: "bg-emerald-500 text-emerald-950", SELL: "bg-red-500 text-white", CONVERT: "bg-primary text-primary-foreground" };
+const SUBMIT_CLASS: Record<"BUY" | "SELL", string> = { BUY: "bg-emerald-500 text-emerald-950 hover:bg-emerald-400", SELL: "bg-red-500 text-white hover:bg-red-400" };
 const TABS: { id: Side; label: string }[] = [{ id: "BUY", label: "Buy" }, { id: "SELL", label: "Sell" }, { id: "CONVERT", label: "Convert" }];
 
 export function TradeTicket({ ticket, symbol, onSymbol, live, lockedReason }: Props) {
@@ -28,8 +31,8 @@ export function TradeTicket({ ticket, symbol, onSymbol, live, lockedReason }: Pr
       <div role="tablist" aria-label="Order" className="grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1">
         {TABS.map((tab) => (
           <button key={tab.id} type="button" role="tab" aria-selected={side === tab.id} onClick={() => setSide(tab.id)}
-            className={cn("rounded-lg py-2 text-sm font-medium",
-              side === tab.id ? (tab.id === "SELL" ? "bg-destructive/20 text-destructive" : "bg-primary text-primary-foreground") : "text-muted-foreground")}>
+            className={cn("rounded-lg py-2 text-sm font-medium transition-colors duration-150",
+              side === tab.id ? SIDE_ACTIVE[tab.id] : "text-muted-foreground hover:text-foreground")}>
             {tab.label}
           </button>
         ))}
@@ -83,7 +86,7 @@ function OrderForm({ direction, ticket, symbol, onSymbol, live, disabled }: Orde
     <ActionForm
       action={openTradeAction}
       submitLabel={`${word} ${current.symbol}`}
-      variant={direction === "SELL" ? "destructive" : "default"}
+      submitClassName={SUBMIT_CLASS[direction]}
       resetOnSuccess={false}
       disabled={disabled || stale || stakeNumber <= 0}
       testId="order-form"

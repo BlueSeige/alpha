@@ -19,7 +19,7 @@ export function ActionDialog({ trigger, title, description, triggerVariant = "se
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant={triggerVariant} className="h-10 w-full justify-between px-4">
+        <Button variant={triggerVariant} className="h-10 w-full justify-center px-4">
           {trigger}
         </Button>
       </DialogTrigger>

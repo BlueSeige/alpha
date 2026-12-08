@@ -33,7 +33,7 @@ export function ProjectSheet({ product, children }: { product: ProductRow; child
   const row = "flex items-center justify-between py-3 text-sm";
   return (
     <Sheet>
-      <SheetTrigger asChild><Button variant="secondary" className="h-11 w-full" data-testid={`view-project-${product.id}`}>View project</Button></SheetTrigger>
+      <SheetTrigger asChild><Button variant="secondary" className="h-10 w-full" data-testid={`view-project-${product.id}`}>View project</Button></SheetTrigger>
       <SheetContent>
         <ProjectHero product={product} className="aspect-video shrink-0" />
         <SheetHeader className="pt-0">

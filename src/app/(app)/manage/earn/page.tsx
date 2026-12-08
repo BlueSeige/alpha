@@ -1,3 +1,4 @@
+import { ListChecks, PackageOpen } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { recordCopyResultAction } from "@/actions/admin/earn";
@@ -5,6 +6,7 @@ import { TextField } from "@/components/auth/text-field";
 import { ExpertAvatar, ProjectCover } from "@/components/earn/art";
 import { ActionDialog } from "@/components/manage/action-dialog";
 import { EarnProductForm } from "@/components/manage/earn-product-form";
+import { EmptyState } from "@/components/ui/empty-state";
 import { prisma } from "@/lib/db";
 import { listResultsByExpert } from "@/lib/earn/copy";
 import { listEarnProducts } from "@/lib/earn/admin";
@@ -81,7 +83,7 @@ export default async function EarnAdminPage({ searchParams }: { searchParams: Pr
                       <span className="font-medium tabular-nums">{r.percent.startsWith("-") ? "" : "+"}{r.percent}%</span>
                     </li>
                   ))}
-                  {(results.get(product.id) ?? []).length === 0 && <li className="text-muted-foreground">No results yet.</li>}
+                  {(results.get(product.id) ?? []).length === 0 && <li><EmptyState icon={ListChecks} title="No results yet" description="Add the first result below." className="py-5" /></li>}
                 </ul>
                 <TextField label="Result (% of the amount, for example 5 or -2)" name="percent" inputMode="decimal" autoComplete="off" required />
                 <TextField label="Reason (shown to users as the trade)" name="reason" maxLength={500} required />
@@ -89,7 +91,7 @@ export default async function EarnAdminPage({ searchParams }: { searchParams: Pr
             )}
           </div>
         ))}
-        {products.length === 0 && <p className="text-sm text-muted-foreground">No {info.label.toLowerCase()} products yet.</p>}
+        {products.length === 0 && <EmptyState icon={PackageOpen} title={`No ${info.label.toLowerCase()} products yet`} description="Create one with the form above." className="md:col-span-2" />}
       </div>
     </section>
   );

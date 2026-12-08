@@ -59,8 +59,9 @@ describe("findNavLink and titleForPath", () => {
     expect(titleForPath("/notifications")).toBe("Notifications");
   });
 
-  it("falls back to a readable title for unknown paths", () => {
-    expect(titleForPath("/some-new-page")).toBe("Some new page");
+  it("titles an unknown path as the 404 and the root as the dashboard", () => {
+    expect(titleForPath("/some-new-page")).toBe("Page not found");
+    expect(titleForPath("/foo/here")).toBe("Page not found");
     expect(titleForPath("/")).toBe("Dashboard");
   });
 });

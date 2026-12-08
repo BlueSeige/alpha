@@ -47,7 +47,7 @@ export function ExpertSheet({ product, results, children }: { product: ProductRo
     : [];
   return (
     <Sheet>
-      <SheetTrigger asChild><Button variant="secondary" className="h-11 w-full" data-testid={`view-expert-${product.id}`}>View</Button></SheetTrigger>
+      <SheetTrigger asChild><Button variant="secondary" className="h-10 w-full" data-testid={`view-expert-${product.id}`}>View</Button></SheetTrigger>
       <SheetContent>
         <SheetHeader>
           <SheetTitle className="flex items-center gap-3">

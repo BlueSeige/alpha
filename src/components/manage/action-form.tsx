@@ -24,6 +24,8 @@ export type ActionFormProps = {
   children?: ReactNode;
   confirm?: ConfirmSpec;
   variant?: "default" | "destructive" | "secondary";
+  /** Extra classes for the submit button, for example the green Buy and red Sell buttons on the trade ticket. */
+  submitClassName?: string;
   resetOnSuccess?: boolean;
   className?: string;
   testId?: string;
@@ -41,7 +43,7 @@ const resolve = (text: Describe | undefined, data: FormData, message: string) =>
     : text?.replace(/\{(\w+)\}/g, (_, key: string) => (key === "message" ? message : String(data.get(key) ?? "")));
 
 export function ActionForm({
-  action, submitLabel, children, confirm, variant = "default", resetOnSuccess = true, className, testId, disabled = false, onSuccess, toast, celebrate,
+  action, submitLabel, children, confirm, variant = "default", submitClassName, resetOnSuccess = true, className, testId, disabled = false, onSuccess, toast, celebrate,
 }: ActionFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -116,7 +118,7 @@ export function ActionForm({
       {failure && (
 <FormError>{failure}</FormError>
       )}
-      <Button type="submit" size="lg" variant={variant} className="h-11 w-full" disabled={pending || disabled}>
+      <Button type="submit" size="lg" variant={variant} className={cn("h-11 w-full transition-colors duration-150", submitClassName)} disabled={pending || disabled}>
         {pending && <Loader2 aria-hidden className="animate-spin" />}
         {pending ? "Working…" : armed ? "Confirm" : submitLabel}
       </Button>

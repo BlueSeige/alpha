@@ -95,7 +95,6 @@ export function titleForPath(pathname: string): string {
   const match = findNavLink(pathname);
   if (match) return match.label;
   if (isActivePath(pathname, "/notifications")) return "Notifications";
-  const last = pathname.split("/").filter(Boolean).pop() ?? "dashboard";
-  const words = last.replace(/-/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  // Every real page in the shell has a nav link (or is the notifications page), so anything else is the 404 inside the shell.
+  return pathname === "/" ? "Dashboard" : "Page not found";
 }

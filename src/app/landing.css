@@ -1,0 +1,241 @@
+/*
+ * Styles for the public homepage only. All motion is decorative and lives inside
+ * `prefers-reduced-motion: no-preference`, so the page is fully static for people who ask for less motion.
+ */
+
+.lp-root {
+  scroll-behavior: smooth;
+  background-image: radial-gradient(60rem 30rem at 50% -8rem, rgb(47 155 255 / 0.1), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+.lp-section {
+  scroll-margin-top: 5.5rem;
+}
+
+/* Hero background: faint drifting price chips and a candlestick chart. */
+.lp-bg {
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 38%, #000 25%, transparent 75%);
+}
+
+.lp-chip {
+  position: absolute;
+  opacity: 0.55;
+  white-space: nowrap;
+}
+
+.lp-candle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.lp-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+/* Fade at the bottom edge instead of a hard cut. */
+.lp-fade-bottom {
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}
+
+/* Leverage slider with a ruler-tick track. */
+.lp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 1.75rem;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.lp-range:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+}
+.lp-range::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background:
+    linear-gradient(to right, var(--primary) var(--fill, 5%), transparent var(--fill, 5%)),
+    var(--secondary);
+}
+.lp-range::-moz-range-track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--secondary);
+}
+.lp-range::-moz-range-progress {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--primary);
+}
+.lp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: -0.375rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 3px solid var(--primary);
+  box-shadow: 0 0 0 4px rgb(47 155 255 / 0.18);
+  transition: box-shadow 150ms ease-out;
+}
+.lp-range::-moz-range-thumb {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 3px solid var(--primary);
+  box-shadow: 0 0 0 4px rgb(47 155 255 / 0.18);
+}
+.lp-range:active::-webkit-slider-thumb {
+  box-shadow: 0 0 0 8px rgb(47 155 255 / 0.22);
+}
+
+/* FAQ chevron turns when open. */
+.lp-faq summary::-webkit-details-marker {
+  display: none;
+}
+.lp-faq[open] .lp-faq-icon {
+  transform: rotate(45deg);
+}
+
+/* Primary CTA glow. */
+.lp-cta {
+  box-shadow: 0 8px 28px -8px rgb(47 155 255 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  background-image: linear-gradient(180deg, #5db4ff, #2f9bff 55%, #1f84e6);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-cta {
+    transition: transform 160ms ease-out, box-shadow 160ms ease-out, filter 160ms ease-out;
+  }
+  .lp-cta:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 10px 36px -6px rgb(47 155 255 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.3);
+  }
+  .lp-cta:active {
+    transform: translateY(1px) scale(0.98);
+  }
+
+  .lp-faq-icon {
+    transition: transform 200ms ease-out;
+  }
+
+  /* Hero entrance: staggered rise, works in every browser. */
+  .lp-rise {
+    animation: lp-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--d, 0) * 90ms);
+  }
+  @keyframes lp-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .lp-chip {
+    animation: lp-drift var(--dur, 22s) linear infinite;
+    animation-delay: var(--delay, 0s);
+  }
+  @keyframes lp-drift {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, 0, 0);
+    }
+    12% {
+      opacity: 0.55;
+    }
+    88% {
+      opacity: 0.55;
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(var(--dx, 60px), var(--dy, -80px), 0);
+    }
+  }
+
+  .lp-candle {
+    animation: lp-candle 5s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * -0.45s);
+  }
+  @keyframes lp-candle {
+    0%,
+    100% {
+      transform: scaleY(0.78);
+    }
+    50% {
+      transform: scaleY(1.08);
+    }
+  }
+
+  .lp-line {
+    animation: lp-line 14s ease-in-out infinite alternate;
+  }
+  @keyframes lp-line {
+    from {
+      stroke-dashoffset: 0.12;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .lp-seg-live {
+    animation: lp-seg 1.6s ease-in-out infinite;
+  }
+  @keyframes lp-seg {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  .lp-pulse {
+    animation: lp-pulse 2s ease-out infinite;
+  }
+  @keyframes lp-pulse {
+    0% {
+      box-shadow: 0 0 0 0 rgb(52 211 153 / 0.5);
+    }
+    100% {
+      box-shadow: 0 0 0 8px rgb(52 211 153 / 0);
+    }
+  }
+
+  /* Scroll-in reveal: pure CSS where scroll-driven animations exist, otherwise content is simply visible. */
+  @supports (animation-timeline: view()) {
+    .lp-reveal {
+      animation: lp-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 7%) entry calc(50% + var(--i, 0) * 7%);
+    }
+    @keyframes lp-reveal {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
+
+  .lp-card {
+    transition: border-color 200ms ease-out, background-color 200ms ease-out;
+  }
+  .lp-card:hover {
+    border-color: rgb(47 155 255 / 0.45);
+  }
+}

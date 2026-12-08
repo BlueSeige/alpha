@@ -21,7 +21,7 @@ export function ViewShell({ userId, name, balances, unread, children }: Props) {
       </div>
       <div className="flex min-h-0 flex-1 gap-3">
         <aside className="hidden w-[260px] shrink-0 flex-col gap-4 rounded-2xl bg-sidebar p-3 lg:flex">
-          <div className="px-2 pt-2"><Logo markClassName="size-9" /></div>
+          <div className="px-2 pt-2"><Logo /></div>
           <nav aria-label="Viewed account" className="flex flex-col gap-1">
             <Link className={link} href={`/view/${userId}/dashboard`}>Dashboard</Link>
             <Link className={link} href={`/view/${userId}/deposit`}>Deposit</Link>

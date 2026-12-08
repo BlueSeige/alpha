@@ -6,7 +6,7 @@ export function AuthCard({ title, subtitle, children }: AuthCardProps) {
   return (
     <div className="w-full max-w-md">
       <div className="mb-8 flex justify-center">
-        <Logo />
+        <Logo size="lg" />
       </div>
       <div className="rounded-2xl border border-border bg-card p-8 shadow-xl">
         <h1 className="text-2xl font-semibold">{title}</h1>

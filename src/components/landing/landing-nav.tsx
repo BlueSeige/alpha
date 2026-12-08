@@ -27,7 +27,7 @@ export function LandingNav() {
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/" aria-label="Primestone Capitals home" className="shrink-0">
-          <Logo markClassName="size-8" className="gap-2.5 [&_span.block:first-child]:text-[17px]" />
+          <Logo />
         </Link>
 
         <nav aria-label="Sections" className="hidden items-center gap-1 md:flex">

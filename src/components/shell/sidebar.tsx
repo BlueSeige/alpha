@@ -8,7 +8,7 @@ export function SidebarContent({ user, onNavigate }: { user: ShellUser; onNaviga
   return (
     <div className="flex h-full flex-col gap-4">
       <div className="px-2 pt-2">
-        <Logo markClassName="size-9" />
+        <Logo />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <SidebarNav role={user.role} onNavigate={onNavigate} />

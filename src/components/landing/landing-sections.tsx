@@ -460,7 +460,7 @@ export function LandingFooter() {
     <footer className="border-t border-border/70">
       <div className={`${wrap} flex flex-col gap-8 py-10 sm:flex-row sm:items-start sm:justify-between`}>
         <div className="max-w-xs">
-          <Logo markClassName="size-8" />
+          <Logo size="md" />
           <p className="mt-4 text-sm text-muted-foreground">A student-built trading platform for practising with simulated money.</p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2 text-sm">

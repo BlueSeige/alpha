@@ -48,3 +48,24 @@ export function artKeyOf(profile: unknown): string | null {
   const key = (profile as Record<string, unknown>).imageKey;
   return typeof key === "string" && key ? key : null;
 }
+
+// --- Uploaded pictures -----------------------------------------------------------------------------------------------------------
+// An administrator may upload one picture per expert (square portrait) or project (16:9 cover). It wins over the built-in artwork.
+
+/** The largest uploaded picture the server accepts (the browser shrinks it first, so this is rarely reached). */
+export const EARN_IMAGE_MAX_BYTES = 1_572_864;
+/** The long edge, in pixels, the browser shrinks an upload to. */
+export const EARN_IMAGE_MAX_EDGE = { COPY: 600, REAL_ESTATE: 1200 } as const;
+/** The intrinsic size hints of a picture (width, height), so the page does not shift while it loads. */
+export const EARN_IMAGE_SIZE = { COPY: { width: 600, height: 600 }, REAL_ESTATE: { width: 1200, height: 675 } } as const;
+export const EARN_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+/** The public address of an uploaded picture. An id never changes content: a new upload is a new id. */
+export const earnImageUrl = (id: string): string => `/api/earn/image/${encodeURIComponent(id)}`;
+
+/** The uploaded picture id stored in a product's profile JSON, or null. */
+export function imageIdOf(profile: unknown): string | null {
+  if (!profile || typeof profile !== "object" || Array.isArray(profile)) return null;
+  const id = (profile as Record<string, unknown>).imageId;
+  return typeof id === "string" && id ? id : null;
+}

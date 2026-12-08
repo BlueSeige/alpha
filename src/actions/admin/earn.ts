@@ -3,8 +3,18 @@
 import { text } from "@/lib/admin/form";
 import { runAdminAction } from "@/lib/admin/run-action";
 import { prisma } from "@/lib/db";
+import { EARN_IMAGE_MAX_BYTES } from "@/lib/earn/art";
+import { ValidationError } from "@/lib/ledger/errors";
 import { recordCopyResult } from "@/lib/earn/copy";
 import { closePositionEarly, saveEarnProduct } from "@/lib/earn/admin";
+
+/** The picture chosen in the form, if any. The size is checked before the file is read into memory. */
+async function imageFrom(fd: FormData) {
+  const file = fd.get("image");
+  if (!(file instanceof File) || file.size === 0) return null;
+  if (file.size > EARN_IMAGE_MAX_BYTES) throw new ValidationError("The picture is too large (maximum 1.5 MB)");
+  return { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) };
+}
 
 export async function saveEarnProductAction(fd: FormData) {
   return runAdminAction(async (admin) => {
@@ -15,6 +25,7 @@ export async function saveEarnProductAction(fd: FormData) {
       roiPct: text(fd, "roiPct"), termDays: kind === "COPY" ? "" : text(fd, "termDays"), cycle: text(fd, "cycle"), minAmount: text(fd, "minAmount"),
       maxAmount: text(fd, "maxAmount"), enabled: text(fd, "enabled") === "on", sortOrder: text(fd, "sortOrder"),
       hashrateGhsPerUnit: text(fd, "hashrateGhsPerUnit"), strategy: text(fd, "strategy"), location: text(fd, "location"), totalUnits: text(fd, "totalUnits"), imageKey: text(fd, "imageKey"),
+      image: await imageFrom(fd), removeImage: text(fd, "removeImage") === "1",
       profile: kind === "COPY"
         ? {
             handle: text(fd, "handle"), followers: text(fd, "followers"), winRatePct: text(fd, "winRatePct"), profitSharePct: text(fd, "profitSharePct"),

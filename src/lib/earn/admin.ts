@@ -1,7 +1,8 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { EarnKind } from "@/generated/prisma/enums";
 import { writeAudit } from "@/lib/audit";
-import { artKeysFor, isArtKey } from "@/lib/earn/art";
+import { artKeysFor, imageIdOf, isArtKey } from "@/lib/earn/art";
+import { checkEarnImage, type EarnImageInput } from "@/lib/earn/images";
 import { CYCLES, EARN_KINDS, type EarnKindName } from "@/lib/earn/labels";
 import { toPositionRow, toProductRow, type PositionRow, type ProductRow } from "@/lib/earn/queries";
 import { closeInTx } from "@/lib/earn/settle";
@@ -57,6 +58,10 @@ export type SaveEarnProductInput = {
   totalUnits?: string;
   /** The picture of an expert or a real-estate project (a key from `lib/earn/art`); empty = picked automatically. */
   imageKey?: string;
+  /** A picture the administrator uploaded (experts and real-estate projects only). It wins over `imageKey` and replaces the product's earlier upload. */
+  image?: EarnImageInput | null;
+  /** Remove the product's uploaded picture (the built-in art shows again). Ignored when `image` is given. */
+  removeImage?: boolean;
   /** COPY only. */
   profile?: { handle: string; followers: string; winRatePct: string; profitSharePct: string; wins: string; losses: string; trades: string };
 };
@@ -128,8 +133,11 @@ export async function saveEarnProduct(db: PrismaClient, input: SaveEarnProductIn
   if (imageRaw && !artKeysFor(kind).length) throw new ValidationError("Pictures apply to experts and real-estate projects only");
   if (imageRaw && !isArtKey(kind, imageRaw)) throw new ValidationError("Choose one of the available pictures");
   const imageKey = imageRaw || null;
+  if (input.image && !artKeysFor(kind).length) throw new ValidationError("Pictures apply to experts and real-estate projects only");
+  const upload = input.image ? checkEarnImage(input.image) : null;
 
-  let profile: Prisma.InputJsonValue | typeof Prisma.DbNull = imageKey && kind === "REAL_ESTATE" ? { imageKey } : Prisma.DbNull;
+  // The profile without the uploaded picture; the picture's id is added inside the transaction.
+  let profile: Record<string, Prisma.InputJsonValue> = kind === "REAL_ESTATE" && imageKey ? { imageKey } : {};
   if (kind === "COPY") {
     const p = input.profile;
     if (!p) throw new ValidationError("The expert profile is required");
@@ -146,24 +154,44 @@ export async function saveEarnProduct(db: PrismaClient, input: SaveEarnProductIn
   }
 
   return db.$transaction(async (tx) => {
-    const data = {
-      name, description, assetId: asset.id, roiPct, termDays, cycle, minAmount, maxAmount, enabled: input.enabled, sortOrder,
-      hashrateGhsPerUnit: hashrate, strategy, location, profile, totalUnits,
-    };
     let id = input.id;
     let before: Prisma.InputJsonValue | null = null;
+    // The uploaded picture: a new upload replaces the old one, a removal drops it, otherwise the current one stays (only if its row still exists).
+    let imageId: string | null = null;
+    let previousImageId: string | null = null;
     if (id) {
       const existing = await tx.earnProduct.findUnique({ where: { id }, include: { asset: true } });
       if (!existing) throw new NotFoundError("Unknown product");
       if (existing.kind !== kind) throw new ValidationError("The type of a product cannot be changed");
+      previousImageId = imageIdOf(existing.profile);
+      if (previousImageId && !upload && !input.removeImage && artKeysFor(kind).length && (await tx.earnImage.findUnique({ where: { id: previousImageId }, select: { id: true } }))) imageId = previousImageId;
       if (totalUnits !== null && totalUnits < existing.unitsSold) throw new ValidationError(`${existing.unitsSold} shares are already sold, so the total cannot be lower`);
       before = {
         name: existing.name, asset: existing.asset.symbol, roiPct: existing.roiPct.toFixed(), termDays: existing.termDays, cycle: existing.cycle,
         minAmount: existing.minAmount.toFixed(), maxAmount: existing.maxAmount?.toFixed() ?? null, enabled: existing.enabled, totalUnits: existing.totalUnits,
       };
+    }
+    if (upload) {
+      imageId = (await tx.earnImage.create({ data: { contentType: upload.contentType, bytes: upload.data, sizeBytes: upload.size, uploadedBy: input.actorId }, select: { id: true } })).id;
+    }
+    const profileJson: Prisma.InputJsonValue | typeof Prisma.DbNull = imageId ? { ...profile, imageId } : Object.keys(profile).length ? profile : Prisma.DbNull;
+    const data = {
+      name, description, assetId: asset.id, roiPct, termDays, cycle, minAmount, maxAmount, enabled: input.enabled, sortOrder,
+      hashrateGhsPerUnit: hashrate, strategy, location, profile: profileJson, totalUnits,
+    };
+    if (id) {
       await tx.earnProduct.update({ where: { id }, data });
     } else {
       id = (await tx.earnProduct.create({ data: { ...data, kind } })).id;
+    }
+    // Link the kept or new picture to the product and delete every other picture it had, so replacing or removing leaves no old row behind.
+    if (imageId) await tx.earnImage.update({ where: { id: imageId }, data: { productId: id } });
+    const removed = (await tx.earnImage.deleteMany({ where: { productId: id, ...(imageId ? { id: { not: imageId } } : {}) } })).count;
+    if (upload || removed > 0 || (previousImageId && !imageId)) {
+      await writeAudit(tx, {
+        actorId: input.actorId, action: "earn.image", targetType: "EarnProduct", targetId: id,
+        meta: { op: upload ? (previousImageId ? "replace" : "upload") : "remove", kind, imageId, previousImageId, contentType: upload?.contentType ?? null, sizeBytes: upload?.size ?? null, removed },
+      });
     }
     await writeAudit(tx, {
       actorId: input.actorId, action: "earn.product_save", targetType: "EarnProduct", targetId: id,

@@ -765,8 +765,23 @@ model EarnProduct {
   asset              Asset           @relation(fields: [assetId], references: [id], onDelete: Restrict)
   positions          EarnPosition[]
   copyResults        CopyResult[]
+  images             EarnImage[]
 
   @@index([kind, enabled, sortOrder])
+}
+
+/// The picture an administrator uploaded for an expert (square portrait) or a real-estate project (16:9 cover). Served publicly by id; a new upload is a new id.
+model EarnImage {
+  id          String       @id @default(cuid())
+  productId   String?
+  contentType String
+  bytes       Bytes
+  sizeBytes   Int
+  createdAt   DateTime     @default(now())
+  uploadedBy  String
+  product     EarnProduct? @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
 }
 
 /// The economics (roiPct, termDays, profitSharePct) are snapshots taken when the position opened.

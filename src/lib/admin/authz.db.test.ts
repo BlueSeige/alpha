@@ -103,6 +103,10 @@ it("refuses a normal user and an unknown actor on every admin function and write
     saveEarnProduct: () => saveEarnProduct(db, {
       actorId, kind: "STAKE", name: "P", description: "", assetSymbol: "BTC", roiPct: "1", termDays: "7", cycle: "DAILY", minAmount: "1", maxAmount: "", enabled: true, sortOrder: "",
     }),
+    saveEarnProductImage: () => saveEarnProduct(db, {
+      actorId, kind: "REAL_ESTATE", name: "P", description: "", assetSymbol: "USD", roiPct: "1", termDays: "7", cycle: "DAILY", minAmount: "1", maxAmount: "", enabled: true, sortOrder: "", totalUnits: "5",
+      image: { name: "p.png", bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]) },
+    }),
     listEarnPositions: () => listEarnPositions(db, actorId),
     closePositionEarly: () => closePositionEarly(db, { actorId, positionId: "p", reason: "x" }),
     recordCopyResult: () => recordCopyResult(db, { actorId, productId: "p", percent: "5", reason: "x" }),
@@ -123,6 +127,7 @@ it("refuses a normal user and an unknown actor on every admin function and write
   expect(await db.kycSubmission.count()).toBe(0);
   expect(await db.card.count()).toBe(0);
   expect(await db.earnProduct.count()).toBe(0);
+  expect(await db.earnImage.count()).toBe(0);
   expect(await db.copyResult.count()).toBe(0);
   expect(await db.signalPlan.count()).toBe(0);
   expect(await db.tradeIdea.count()).toBe(0);

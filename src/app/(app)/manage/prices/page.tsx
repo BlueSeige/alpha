@@ -7,6 +7,7 @@ import { ActionDialog } from "@/components/manage/action-dialog";
 import { TextareaField } from "@/components/manage/textarea-field";
 import { formatDateTime } from "@/lib/admin/format";
 import { prisma } from "@/lib/db";
+import { formatPercent } from "@/lib/trades/format";
 import { listInstrumentPrices, listPriceChanges, listStockPrices } from "@/lib/markets/admin-prices";
 import { requireAdmin } from "@/lib/session";
 import { isSimulation } from "@/lib/simulation";
@@ -74,7 +75,7 @@ export default async function PricesPage() {
                 <td className="p-3">{row.name}</td>
                 <td className="p-3">{CATEGORY_LABEL[row.category]}</td>
                 <td className="p-3 text-right tabular-nums">{row.price ?? "Not set"}</td>
-                <td className="p-3 text-right tabular-nums">{row.change24h === null ? "-" : `${row.change24h}%`}</td>
+                <td className="p-3 text-right tabular-nums">{row.change24h === null ? "-" : formatPercent(row.change24h)}</td>
                 <td className="p-3">{row.priceUpdatedAt ? formatDateTime(row.priceUpdatedAt) : "Never"}</td>
                 <td className="p-3 text-right tabular-nums">{row.openTrades}</td>
                 <td className="w-36 p-3">

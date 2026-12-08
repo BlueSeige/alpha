@@ -44,7 +44,7 @@ export default async function EarnAdminPage({ searchParams }: { searchParams: Pr
         ))}
       </nav>
       <div className="rounded-xl border border-border p-4">
-        <h2 className="mb-3 font-medium">Add a {info.productNoun} ({info.label})</h2>
+        <h2 className="mb-3 font-medium">Add {/^[aeiou]/i.test(info.productNoun) ? "an" : "a"} {info.productNoun} ({info.label})</h2>
         <EarnProductForm kind={kind} assets={assets} />
       </div>
       <div className="grid gap-4 md:grid-cols-2" data-testid="earn-products">

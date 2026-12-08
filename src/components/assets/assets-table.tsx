@@ -41,12 +41,12 @@ export function AssetsTable({ rows, depositChoices, withdrawAssets, disabledReas
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">All your assets</h2>
-        <div className="flex gap-2">
-          <div className="relative">
+        <div className="flex w-full gap-2 sm:w-auto">
+          <div className="relative min-w-0 flex-1 sm:flex-none">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Search for assets" aria-label="Search for assets" className="h-11 w-56 bg-background pl-9" />
+            <Input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Search for assets" aria-label="Search for assets" className="h-11 w-full bg-background pl-9 sm:w-56" />
           </div>
-          <select value={kind} onChange={(event) => setKind(event.target.value)} aria-label="Asset type" className="h-11 rounded-lg border border-input bg-background px-3 text-sm outline-none">
+          <select value={kind} onChange={(event) => setKind(event.target.value)} aria-label="Asset type" className="h-11 shrink-0 rounded-lg border border-input bg-background px-3 text-sm outline-none">
             <option value="">All assets</option>
             <option value="CRYPTO">Crypto</option>
             <option value="FIAT">Fiat</option>

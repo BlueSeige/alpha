@@ -19,17 +19,17 @@ export function TransferFilters({ q, status, placeholder }: { q: string; status:
   }
 
   return (
-    <form role="search" onSubmit={(event) => { event.preventDefault(); apply(event.currentTarget); }} className="flex gap-2">
-      <div className="relative">
+    <form role="search" onSubmit={(event) => { event.preventDefault(); apply(event.currentTarget); }} className="flex w-full gap-2 sm:w-auto">
+      <div className="relative min-w-0 flex-1 sm:flex-none">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input name="q" defaultValue={q} placeholder={placeholder} aria-label={placeholder} className="h-11 w-56 bg-background pl-9" />
+        <Input name="q" defaultValue={q} placeholder={placeholder} aria-label={placeholder} className="h-11 w-full bg-background pl-9 sm:w-56" />
       </div>
       <select
         name="status"
         aria-label="Status"
         defaultValue={status}
         onChange={(event) => apply(event.currentTarget.form as HTMLFormElement)}
-        className="h-11 rounded-lg border border-input bg-background px-3 text-sm outline-none"
+        className="h-11 shrink-0 rounded-lg border border-input bg-background px-3 text-sm outline-none"
       >
         <option value="">All</option>
         <option value="PENDING">Pending</option>

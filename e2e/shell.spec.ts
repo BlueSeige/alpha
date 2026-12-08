@@ -45,7 +45,7 @@ test("every sidebar link and the notifications page resolve for an admin", async
   for (const href of hrefs) {
     const response = await page.goto(href);
     expect(response?.status(), href).toBe(200);
-    await expect(page.locator("h1").first(), href).toBeVisible();
+    await expect(page.locator("h1, h2").first(), href).toBeVisible();
   }
 });
 

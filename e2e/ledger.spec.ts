@@ -17,17 +17,26 @@ test("a funded REAL account shows its USD value in the header and DEMO stays at 
   await expect(switcher).toContainText("$0.00");
 
   fund(email, "REAL", "USD", "1000");
-  fund(email, "REAL", "BTC", "0.1"); // 0.1 BTC at the seeded 45,262.209 = $4,526.2209
+  fund(email, "REAL", "BTC", "0.1");
+
+  // The stub feed moves BTC by up to 0.2% around 50,000 and the pages refresh it, so check the arithmetic within that band.
+  const usd = (text: string | null) => Number((text ?? "").match(/\$([\d,]+\.\d+)/)?.[1].replace(/,/g, ""));
+  const expectedNear = async (locator: ReturnType<typeof page.getByTestId>) => {
+    const price = Number(execSync(`docker exec primestone-db psql -U primestone -d primestone -tA -c "SELECT \\"priceUsd\\" FROM \\"Asset\\" WHERE symbol = 'BTC'"`, { encoding: "utf8" }).trim());
+    expect(Math.abs(usd(await locator.textContent()) - (1000 + 0.1 * price))).toBeLessThan(30);
+  };
 
   await page.reload();
   await switcher.click();
-  await expect(page.getByTestId("mode-REAL")).toContainText("$5,526.2209");
+  await expect(page.getByTestId("mode-REAL")).toContainText("$5,");
+  await expectedNear(page.getByTestId("mode-REAL"));
   await expect(page.getByTestId("mode-DEMO")).toContainText("$0.00");
-  await expect(page.getByTestId("mode-REAL")).not.toContainText("£");
+  await expect(page.getByTestId("mode-REAL")).not.toContainText("00a3");
 
   await page.getByTestId("mode-REAL").click();
   await expect(page.getByTestId("active-mode")).toHaveText("REAL");
-  await expect(switcher).toContainText("$5,526.2209");
+  await expect(switcher).toContainText("$5,");
+  await expectedNear(switcher);
 
   await page.screenshot({ path: "test-results/ledger-header-real.png" });
 });

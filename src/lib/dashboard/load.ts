@@ -6,6 +6,7 @@ import { ZERO, dec } from "@/lib/ledger/decimal";
 import { listEntries } from "@/lib/ledger/history";
 import type { Db } from "@/lib/ledger/types";
 import type { AccountMode } from "@/lib/mode";
+import { activeSignal } from "@/lib/signals/queries";
 
 export type TopAsset = { symbol: string; name: string; valueUsd: string; amount: string };
 export type CategorySlice = { usd: string; pct: number };
@@ -27,12 +28,6 @@ const ACTIVITY_ROWS = 5;
 async function realEstateUsd(db: Db, accountId: string): Promise<Prisma.Decimal> {
   void db; void accountId;
   return ZERO;
-}
-
-/** Stub until B7b: the account's unexpired signal plan. */
-async function activeSignal(db: Db, accountId: string, now: Date): Promise<{ pct: number; planName: string } | null> {
-  void db; void accountId; void now;
-  return null;
 }
 
 /** Whole percentages that sum to 100 (largest remainder), or all zeros for an empty portfolio. */
@@ -96,7 +91,7 @@ export async function loadDashboard(db: Db, userId: string, mode: AccountMode, n
       winRatePct: closed > 0 ? Math.round((wins / closed) * 100) : 0,
       pnlUsd: (pnl._sum.pnl ?? ZERO).toFixed(),
     },
-    signalStrength: signal,
+    signalStrength: signal ? { pct: signal.pct, planName: signal.planName } : null,
     activity: toActivityRows(entries, ACTIVITY_ROWS),
   };
 }

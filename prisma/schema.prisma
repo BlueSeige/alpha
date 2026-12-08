@@ -68,6 +68,9 @@ model User {
   trades             Trade[]
   swaps              Swap[]
 
+  signalPurchases  SignalPurchase[]
+  connectedWallets ConnectedWallet[]
+
   @@index([referredById])
   @@map("user")
 }
@@ -175,15 +178,16 @@ model Asset {
 }
 
 model TradingAccount {
-  id        String        @id @default(cuid())
-  userId    String
-  mode      AccountMode
-  createdAt DateTime      @default(now())
-  user      User          @relation(fields: [userId], references: [id], onDelete: Restrict)
-  entries   LedgerEntry[]
-  balances  Balance[]
-  trades    Trade[]
-  swaps     Swap[]
+  id              String           @id @default(cuid())
+  userId          String
+  mode            AccountMode
+  createdAt       DateTime         @default(now())
+  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  entries         LedgerEntry[]
+  balances        Balance[]
+  trades          Trade[]
+  signalPurchases SignalPurchase[]
+  swaps           Swap[]
 
   @@unique([userId, mode])
 }
@@ -401,6 +405,7 @@ model Instrument {
   watchers       Watchlist[]
   trades         Trade[]
   priceChanges   InstrumentPriceChange[]
+  tradeIdeas     TradeIdea[]
 
   @@index([category, sortOrder])
 }
@@ -603,4 +608,79 @@ model PlatformSetting {
   value     String
   updatedAt DateTime @default(now()) @updatedAt
   updatedBy String?
+}
+
+enum TradeIdeaStatus {
+  ACTIVE
+  CLOSED
+}
+
+model SignalPlan {
+  id           String           @id @default(cuid())
+  name         String
+  description  String           @default("")
+  priceUsd     Decimal          @db.Decimal(38, 18)
+  durationDays Int
+  strength     Int
+  enabled      Boolean          @default(true)
+  sortOrder    Int              @default(0)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @default(now()) @updatedAt
+  purchases    SignalPurchase[]
+  ideas        TradeIdea[]
+
+  @@index([enabled, sortOrder])
+}
+
+model SignalPurchase {
+  id             String         @id @default(cuid())
+  reference      String         @unique
+  userId         String
+  accountId      String
+  planId         String
+  priceUsd       Decimal        @db.Decimal(38, 18)
+  strength       Int
+  startsAt       DateTime
+  endsAt         DateTime
+  idempotencyKey String         @unique
+  createdAt      DateTime       @default(now())
+  user           User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  account        TradingAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  plan           SignalPlan     @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([accountId, endsAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model TradeIdea {
+  id              String          @id @default(cuid())
+  planId          String
+  instrumentId    String
+  direction       TradeDirection
+  leverage        Int
+  durationSeconds Int
+  takeProfit      Decimal?        @db.Decimal(38, 18)
+  stopLoss        Decimal?        @db.Decimal(38, 18)
+  note            String          @default("")
+  status          TradeIdeaStatus @default(ACTIVE)
+  publishedBy     String
+  publishedAt     DateTime        @default(now())
+  expiresAt       DateTime
+  closedAt        DateTime?
+  plan            SignalPlan      @relation(fields: [planId], references: [id], onDelete: Restrict)
+  instrument      Instrument      @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+
+  @@index([status, planId])
+}
+
+model ConnectedWallet {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String
+  network   String
+  address   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, network, address])
 }

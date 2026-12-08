@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 /** The sub-navigation of the Services section. Later batches add their pages here. */
 const LINKS = [
   { label: "Plans", href: "/manage/services/plans" },
+  { label: "Signals", href: "/manage/services/signals" },
 ];
 
 export function ServicesNav() {

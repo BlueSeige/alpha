@@ -186,6 +186,52 @@ export async function loadMarketPrices(
   }, LOAD_TX);
 }
 
+export type StockPriceWrite = { symbol: string; oldPrice: string; newPrice: string };
+
+/**
+ * Simulation mode: the administrator sets a STOCK asset's indicative USD price (what Investing buys and sells at). Admin first, then
+ * the mode, then the reason, then the price. Updates the asset and the linked stock instrument's change figure (the percentage from the
+ * previous price), and audits `asset.price_set`. Existing holdings are revalued; no trade is opened or closed by this.
+ */
+export async function setStockPrice(
+  db: PrismaClient,
+  input: { actorId: string; symbol: string; price: string; reason: string; now?: Date },
+): Promise<StockPriceWrite> {
+  await assertAdmin(db, input.actorId);
+  assertSimulation();
+  const reason = requireReason(input.reason);
+  const price = parsePrice(input.price);
+  if (price.gte(PRICE_LIMIT)) throw new ValidationError("The price is too large");
+  const now = input.now ?? new Date();
+  const symbol = input.symbol.trim().toUpperCase();
+  return db.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<{ id: string; kind: string; price: string }[]>`
+      SELECT "id", "kind"::text AS "kind", "priceUsd"::text AS "price" FROM "Asset" WHERE "symbol" = ${symbol} FOR UPDATE`;
+    const asset = rows[0];
+    if (!asset) throw new NotFoundError("Unknown stock");
+    if (asset.kind !== "STOCK") throw new ValidationError(`${symbol} is not a stock`);
+    const oldPrice = dec(asset.price);
+    if (oldPrice.eq(price)) throw new ValidationError("The price is unchanged");
+    await tx.asset.update({ where: { id: asset.id }, data: { priceUsd: price, priceSource: "SIMULATION", priceUpdatedAt: now } });
+    const change24h = oldPrice.gt(0) ? dec(price).div(oldPrice).minus(1).times(100).toDecimalPlaces(8) : dec(0);
+    await tx.instrument.updateMany({ where: { assetId: asset.id, category: "STOCK" }, data: { change24h, priceUpdatedAt: now } });
+    await writeAudit(tx, {
+      actorId: input.actorId, action: "asset.price_set", targetType: "Asset", targetId: asset.id,
+      meta: { symbol, from: oldPrice.toFixed(), to: price.toFixed(), reason, source: "SIMULATION" },
+    });
+    return { symbol, oldPrice: oldPrice.toFixed(), newPrice: price.toFixed() };
+  }, TX);
+}
+
+export type StockPriceRow = { symbol: string; name: string; price: string; priceSource: string; priceUpdatedAt: Date };
+
+/** The enabled STOCK assets and their indicative prices, for the admin's Stocks section. */
+export async function listStockPrices(db: PrismaClient, actorId: string): Promise<StockPriceRow[]> {
+  await assertAdmin(db, actorId);
+  const rows = await db.asset.findMany({ where: { kind: "STOCK", enabled: true }, orderBy: [{ sortOrder: "asc" }, { symbol: "asc" }] });
+  return rows.map((row) => ({ symbol: row.symbol, name: row.name, price: row.priceUsd.toFixed(), priceSource: row.priceSource, priceUpdatedAt: row.priceUpdatedAt }));
+}
+
 export type PriceRow = {
   symbol: string;
   name: string;

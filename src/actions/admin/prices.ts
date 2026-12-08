@@ -4,7 +4,7 @@ import { text } from "@/lib/admin/form";
 import { runAdminAction } from "@/lib/admin/run-action";
 import { prisma } from "@/lib/db";
 import { getMarketFeed } from "@/lib/markets/feed";
-import { loadMarketPrices, setInstrumentPrice } from "@/lib/markets/admin-prices";
+import { loadMarketPrices, setInstrumentPrice, setStockPrice } from "@/lib/markets/admin-prices";
 
 /** Simulation mode: sets one instrument's price. The domain function refuses when the switch is off. */
 export async function setInstrumentPriceAction(fd: FormData) {
@@ -26,5 +26,18 @@ export async function loadMarketPricesAction(fd: FormData) {
     const result = await loadMarketPrices(prisma, getMarketFeed(), { actorId: admin.id, reason: text(fd, "reason") });
     const missing = result.missing.length > 0 ? ` No market price for ${result.missing.join(", ")}.` : "";
     return `Loaded ${result.updated} ${result.updated === 1 ? "price" : "prices"}, ${result.unchanged} unchanged.${missing}`;
+  });
+}
+
+/** Simulation mode: sets a stock's indicative price. The domain function refuses when the switch is off. */
+export async function setStockPriceAction(fd: FormData) {
+  return runAdminAction(async (admin) => {
+    const write = await setStockPrice(prisma, {
+      actorId: admin.id,
+      symbol: text(fd, "symbol"),
+      price: text(fd, "price").trim(),
+      reason: text(fd, "reason"),
+    });
+    return `${write.symbol} set to ${write.newPrice} USD.`;
   });
 }

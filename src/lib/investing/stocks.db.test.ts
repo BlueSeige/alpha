@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { restrictUser } from "@/lib/admin/restrictions";
 import { InsufficientFundsError, ValidationError } from "@/lib/ledger/errors";
+import { runPosting } from "@/lib/ledger/post";
 import { reconcile } from "@/lib/ledger/reconcile";
 import { buyStock, listStocks, sellStock } from "@/lib/investing/stocks";
 import { setStockPrice } from "@/lib/markets/admin-prices";
@@ -118,6 +119,19 @@ describe("buyStock and sellStock at the admin price", () => {
     const rows = await listStocks(db, userId, "REAL");
     expect(rows.map((row) => row.symbol)).toEqual(["MSFT", "AAPL"]);
     expect(rows[0]).toMatchObject({ quantity: "0.5", valueUsd: "200" });
+  });
+
+  it("counts only the available bucket as the sellable quantity, not cold storage", async () => {
+    await fund(real, "AAPL", "3");
+    await runPosting(db, {
+      legs: [{ accountId: real, symbol: "AAPL", bucket: "AVAILABLE", amount: "-1" }, { accountId: real, symbol: "AAPL", bucket: "LOCKED", amount: "1" }],
+      type: "HOLD",
+    });
+    const aapl = (await listStocks(db, userId, "REAL")).find((row) => row.symbol === "AAPL");
+    expect(aapl).toMatchObject({ quantity: "2", valueUsd: "600" });
+    // The pre-filled sell quantity must be sellable.
+    await expect(sell({ quantity: aapl!.quantity })).resolves.toBeDefined();
+    await expect(sell({ quantity: "0.5" })).rejects.toBeInstanceOf(InsufficientFundsError);
   });
 });
 

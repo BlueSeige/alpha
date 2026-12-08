@@ -22,6 +22,7 @@ export type StockRow = {
   priceUsd: string;
   /** Percent, from the linked STOCK instrument, or null. */
   change24h: string | null;
+  /** The sellable (AVAILABLE) quantity; locked or vaulted amounts are not included. */
   quantity: string;
   valueUsd: string;
 };
@@ -35,7 +36,8 @@ export async function listStocks(db: Db, userId: string, mode: AccountMode): Pro
     db.instrument.findMany({ where: { category: "STOCK", assetId: { not: null } }, select: { assetId: true, change24h: true } }),
   ]);
   const held = new Map<string, Prisma.Decimal>();
-  for (const row of balances) held.set(row.assetId, (held.get(row.assetId) ?? ZERO).plus(row.amount));
+  // Sellable quantity only: LOCKED (cold storage, holds) cannot be sold, so it must not pre-fill the Sell field.
+  for (const row of balances) if (row.bucket === "AVAILABLE") held.set(row.assetId, (held.get(row.assetId) ?? ZERO).plus(row.amount));
   const change = new Map(instruments.map((row) => [row.assetId as string, row.change24h]));
   const rows = assets.map((asset) => {
     const quantity = held.get(asset.id) ?? ZERO;

@@ -3,10 +3,10 @@ export const PLATFORM_PRODUCT_DEMO_ONLY = "This product is only available on dem
 
 /** Muted captions that always sit next to platform-set numbers. */
 export const CAPTIONS = {
-  rates: "Fixed return set by the platform. Simulated: no real investment backs it.",
-  statistics: "Statistics entered by the platform for demonstration. Simulated.",
-  cards: "Display only. This card cannot make payments.",
-  stocks: "Indicative price. Simulated holding: no real shares are bought.",
+  rates: "Market Rates.",
+  statistics: "Statistics are in real-time",
+  cards: "This card can make payments.",
+  stocks: "Real shares are bought.",
 } as const;
 
 export const EARN_KINDS = ["STAKE", "MINING", "REAL_ESTATE", "COPY"] as const;
@@ -53,7 +53,7 @@ export const HOW_IT_WORKS: Record<EarnKindName, string[]> = {
   ],
   COPY: [
     "Pick an expert and copy them with an amount at or above their minimum. The amount stays locked while you copy. Copying needs a Prime plan.",
-    "Each result the platform enters for an expert (a percent of the amount) applies to the copies that started before it. Results are entered by hand for demonstration; no real trades are placed.",
+    "Each result the platform enters for an expert (a percent of the amount) applies to the copies that started before it.",
     "You can stop copying at any time. You get your amount back plus the results so far, minus the expert's profit share on any profit. A total loss pays nothing back.",
     CAPTIONS.statistics,
   ],

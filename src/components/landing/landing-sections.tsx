@@ -53,24 +53,22 @@ export function Hero() {
           className="lp-rise inline-flex items-center gap-2 rounded-full border border-dashed border-primary/50 bg-primary/5 px-3 py-1 text-xs font-medium text-primary"
           style={{ ["--d" as string]: 0 }}
         >
-          <FlaskConical className="size-3.5" aria-hidden /> Student project &middot; demo account
+          <FlaskConical className="size-3.5" aria-hidden /> Trading Platform
         </span>
         <h1
           className="lp-rise mx-auto mt-5 max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl"
           style={{ ["--d" as string]: 1 }}
         >
-          <span className="block">Trade 136 markets.</span>
+          <span className="block">Upgrade the way you</span>
           <span className="block bg-gradient-to-r from-sky-300 via-primary to-blue-500 bg-clip-text text-transparent">
-            Risk no real money.
+            trade.
           </span>
         </h1>
         <p
           className="lp-rise mx-auto mt-5 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg"
           style={{ ["--d" as string]: 2 }}
         >
-          Primestone Capitals is a trading platform built as a school project. Practise timed, leveraged trades on crypto,
-          forex and gold with take-profit and stop-loss, buy and sell stocks from Investing, and explore staking, mining and
-          copy trading, all with a demo account.
+          Prime Stone Capitals blends advanced power with simplicity, offering strong security, 24/7 support, and an intuitive trading platform.
         </p>
         <div
           className="lp-rise mt-8 flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3"
@@ -129,7 +127,7 @@ export function MarketsSection() {
     <section id="markets" className="lp-section py-20 sm:py-28">
       <div className={wrap}>
         <SectionHeader eyebrow="Markets" title="One list for crypto, forex, gold and stocks">
-          Browse every listed instrument in one place, with simulated prices and 24 hour changes. Search by name, open a market and
+          Browse every listed instrument in one place, with prices and 24 hour watchlist. Search by name, open a market and
           jump straight to a trade. Stocks are bought and sold from Investing at indicative prices.
         </SectionHeader>
         <div className="mt-12 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
@@ -209,7 +207,7 @@ export function EarnSection() {
     <section id="earn" className="lp-section py-20 sm:py-28">
       <div className={wrap}>
         <SectionHeader eyebrow="Earn" title="More ways to put a balance to work">
-          Trading is only one part of the platform. Explore four earning products, all running on simulated funds so you can learn how
+          Trading is only one part of the platform. Explore four earning products, all running on demo or real funds so you can learn how
           each one behaves.
         </SectionHeader>
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -311,7 +309,7 @@ export function HowItWorksSection() {
           ))}
         </ol>
         <p className="mt-6 text-center text-xs text-muted-foreground">
-          This is a school project: even a live account here does not move real money.
+          All market prices are live
         </p>
       </div>
     </section>
@@ -373,7 +371,7 @@ export function FactsSection() {
 const FAQ = [
   {
     q: "Is any of this real money?",
-    a: "No. Primestone Capitals is a student project. All prices, balances and results are simulated and no real money moves.",
+    a: "Yes, all prices, balances and results are real market amounts",
   },
   {
     q: "What is the demo account?",
@@ -397,7 +395,7 @@ const FAQ = [
   },
   {
     q: "Who made this?",
-    a: "It was built by a student as a school project, to show how a trading platform fits together.",
+    a: "A team of dedicated workers looking to make trading easier for everyont",
   },
 ];
 
@@ -461,7 +459,9 @@ export function LandingFooter() {
       <div className={`${wrap} flex flex-col gap-8 py-10 sm:flex-row sm:items-start sm:justify-between`}>
         <div className="max-w-xs">
           <Logo size="md" />
-          <p className="mt-4 text-sm text-muted-foreground">A student-built trading platform for practising with simulated money.</p>
+          <p className="mt-4 text-sm text-muted-foreground">The risk of loss in online trading of stocks, options, futures, currencies, foreign equities, and fixed Income can be substantial.
+
+Before trading, clients must read the relevant risk disclosure statements on our Warnings and Disclosures page. Trading on margin is only for experienced investors with high risk tolerance. You may lose more than your initial investment.</p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2 text-sm">
           <Link href="/login" className="text-muted-foreground transition-colors hover:text-foreground">

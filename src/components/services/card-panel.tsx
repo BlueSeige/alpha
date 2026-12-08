@@ -67,7 +67,7 @@ export function CardPanel({ card, verified }: { card: CardView | null; verified:
         <div className="rounded-2xl border border-dashed border-border p-6 text-center">
           <CreditCard className="mx-auto size-6 text-muted-foreground" aria-hidden />
           <p className="mt-2 font-medium">You do not have a card yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">Request a display-only card. An administrator reviews every request.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Request a card. An administrator reviews every request.</p>
         </div>
       )}
 

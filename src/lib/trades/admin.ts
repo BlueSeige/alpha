@@ -83,7 +83,7 @@ export async function closeTradeWithResult(
     });
     await tx.notification.create({
       data: {
-        userId: trade.userId, createdBy: input.actorId, popup: false, title: "Your trade was closed with a simulated result",
+        userId: trade.userId, createdBy: input.actorId, popup: false, title: "Your trade closed with a result",
         body: `Trade ${trade.reference} on your ${trade.account.mode === "DEMO" ? "demo" : "real"} account was closed by an administrator with a simulated result of ${signedUsd(pnl)} USD.`,
       },
     });

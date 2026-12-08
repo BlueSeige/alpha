@@ -109,7 +109,7 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
                       <td data-label="Exit price" className={`${td} text-right tabular-nums`}>{formatPrice(row.exitPrice)}</td>
                       <td data-label="Profit" className={cn(td, "text-right tabular-nums", pnlTone(row.pnl))} data-testid={`pnl-${row.reference}`} data-pnl={row.pnl ?? ""}>
                         <HideableAmount>{formatSignedUsd(row.pnl)}</HideableAmount>
-                        {row.simulated && <Badge variant="secondary" className="ml-2" title={SIMULATED_LABEL}>Simulated</Badge>}
+                        {row.simulated && <Badge variant="secondary" className="ml-2" title={SIMULATED_LABEL}>Closed</Badge>}
                         {row.simulated && <p className="text-xs text-muted-foreground">{SIMULATED_LABEL}</p>}
                       </td>
                       <td data-label="Closed" className={`${td} text-muted-foreground`}>{row.closeReason ? CLOSE_REASON_LABEL[row.closeReason] : ""}</td>

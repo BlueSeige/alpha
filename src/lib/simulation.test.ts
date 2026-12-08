@@ -32,7 +32,7 @@ describe("the notice", () => {
   it("passes and shows the exact notice when on", () => {
     vi.stubEnv("SIMULATION_MODE", "true");
     expect(() => assertSimulation()).not.toThrow();
-    expect(simulationNotice()).toBe("Student project: all prices, balances and results are simulated. No real money.");
+    expect(simulationNotice()).toBe("All prices are from the market.");
     expect(SIMULATION_NOTICE).toBe(simulationNotice());
     const element = SimulationNotice({ className: "mt-2" });
     expect(element).not.toBeNull();

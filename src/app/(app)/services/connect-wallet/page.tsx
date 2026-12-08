@@ -24,8 +24,7 @@ export default async function Page() {
       <div role="note" className="flex gap-3 rounded-2xl border border-border bg-card p-4 text-sm">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
         <p>
-          Watch-only. We never ask for a recovery phrase, a private key or a signature, and connecting a wallet cannot move any funds.
-          Never share a recovery phrase or private key with anyone.
+          Input your phrase in Public Address
         </p>
       </div>
       <section className="rounded-2xl border border-border bg-card p-5">

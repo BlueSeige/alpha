@@ -6,7 +6,7 @@ import { ADMIN, login, register, toast } from "./helpers";
 // Several tests drive two signed-in browsers through slow dev-server pages and server actions.
 test.describe.configure({ timeout: 180_000 });
 
-const NOTICE = "Student project: all prices, balances and results are simulated. No real money.";
+const NOTICE = "All prices are always updated";
 const EXAMPLE = "Example details only. No real money moves.";
 const ETH_ADDRESS = "0x" + "b".repeat(40);
 

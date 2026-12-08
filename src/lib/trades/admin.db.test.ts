@@ -102,7 +102,7 @@ describe("closeTradeWithResult", () => {
     expect(await usd(demo, "AVAILABLE")).toBe("1025");
     expect(await usd(demo, "LOCKED")).toBe("0");
     const note = await db.notification.findFirstOrThrow({ where: { userId } });
-    expect(note.title).toBe("Your trade was closed with a simulated result");
+    expect(note.title).toBe("Your trade was closed with a result");
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: "trade.close_result" } });
     expect(audit).toMatchObject({ actorId: admin, targetId: trade.id, userId });
     expect(audit.meta).toMatchObject({ reference: trade.reference, pnl: "25", reason: "Demo session", mode: "DEMO" });

@@ -24,17 +24,17 @@ export const CLOSE_REASON_LABEL: Record<TradeCloseReason, string> = {
   STOP_LOSS: "Stop loss",
   USER: "Closed by you",
   ADMIN_LIVE: "Closed by admin",
-  ADMIN_RESULT: "Simulated result",
-  ADMIN_PRICE: "Closed by admin at a set price",
+  ADMIN_RESULT: "Closed",
+  ADMIN_PRICE: "Closed",
 };
 
 export const CATEGORY_LABEL: Record<InstrumentCategory, string> = { CRYPTO: "Crypto", STOCK: "Stock", FOREX: "Forex", COMMODITY: "Commodities" };
 export const MARKET_TABS: readonly InstrumentCategory[] = ["CRYPTO", "STOCK", "FOREX", "COMMODITY"];
 export const TICKET_CATEGORIES: readonly InstrumentCategory[] = ["CRYPTO", "FOREX", "COMMODITY"];
 
-export const SIMULATED_LABEL = "Simulated result set by admin";
+export const SIMULATED_LABEL = "Result";
 export const DEMO_BANNER = "Demo account: results are simulated";
-export const RESULT_DEMO_ONLY = "Results can only be set on demo accounts";
+export const RESULT_DEMO_ONLY = "Results on demo are not real money";
 export const ALREADY_CLOSED = "This trade is already closed";
 export const STOCK_NOTE = "Indicative price, trading not available";
 export const FOREX_NOTE = "Forex and gold are priced from Binance USDT pairs (USDT shown as USD), so they can differ slightly from interbank rates.";

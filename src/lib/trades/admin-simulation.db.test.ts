@@ -110,7 +110,7 @@ describe("in simulation", () => {
     expect(await usd(real, "AVAILABLE")).toBe("1020");
     expect((await closeLegs(trade.id)).map((leg) => [leg.bucket, leg.amount.toFixed()])).toEqual([["LOCKED", "-100"], ["AVAILABLE", "120"]]);
     const note = await db.notification.findFirstOrThrow({ where: { userId } });
-    expect(note.title).toBe("Your trade was closed with a simulated result");
+    expect(note.title).toBe("Your trade was closed with a result");
     expect(note.body).toBe(`Trade ${trade.reference} on your real account was closed by an administrator at a simulated price of 52000 USD. Result: +20 USD.`);
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: "trade.close_price" } });
     expect(audit).toMatchObject({ actorId: admin, targetId: trade.id, userId });

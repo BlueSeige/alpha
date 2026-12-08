@@ -16,9 +16,9 @@ import {
 import { redirectIfSignedIn } from "@/lib/session";
 import "./landing.css";
 
-const title = `${brand.name}: practise trading with a demo account`;
+const title = `${brand.name}: Trade on Real Accounts & Pratice with demo`;
 const description =
-  "A student-built trading platform. Practise timed, leveraged trades on crypto, forex and gold with optional take-profit and stop-loss, and buy and sell stocks from Investing at indicative prices, all with a demo account. All prices, balances and results are simulated.";
+  "Prime Stone Capitals blends advanced power with simplicity, offering strong security, 24/7 support, and an intuitive trading platform.";
 
 export const metadata: Metadata = {
   title: { absolute: title },

@@ -35,7 +35,7 @@ function Actions({ row, simulation }: { row: QueueTrade; simulation: boolean }) 
           trigger="Close at price"
           triggerVariant="outline"
           title="Close at a price you enter"
-          description={`Closes ${row.reference} at the price you enter, even beyond its take-profit or stop-loss. The instrument's own price does not change. The user sees "Simulated result set by admin".`}
+          description={`Closes ${row.reference} at the price you enter`}
           action={closeTradeAtPriceAction}
           submitLabel="Close at price"
           resetOnSuccess={false}

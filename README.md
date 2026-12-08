@@ -98,3 +98,58 @@ Set `SIMULATION_MODE=true` in the deployment environment (any other value, or un
 - **Labels cannot be hidden:** a notice ("Student project: all prices, balances and results are simulated. No real money.") shows on every page, including login and view-as, and results the admin sets are marked "Simulated result set by admin".
 - **Off (default):** nothing above applies. Prices come from Binance, admin results are demo-only and the Prices tab says Simulation mode is off.
 - **Tests:** `pnpm e2e:sim` runs `e2e/simulation.spec.ts` against a server started with `SIMULATION_MODE=true` and `PRICE_FEED=stub`.
+
+## Dashboard (stage 5)
+
+`/dashboard` shows the active account's balances and positions, a trade ticket and shortcuts into the other areas. Amounts can be hidden with the eye button (a per-device choice, never sent to the server). `/view/<userId>/dashboard` is the read-only copy for admins.
+
+## Settings, verification and security (stage 6)
+
+- **Settings:** `/settings` is a menu of Payments, Verification, Personal, Security and Account. Administrators also see shortcuts into the console.
+- **Verification (KYC):** `/settings/verification`. A user uploads an identity document (passport, ID card or driving licence) and a selfie; an admin approves or declines in `/manage/kyc`, and the user is notified. Documents are stored in Postgres and served only to their owner and to admins.
+- **Security:** change the password (other devices are signed out) and turn two-factor authentication on or off with an authenticator app. Never run Better Auth's `auth generate`: the `twoFactor` table in `prisma/schema.prisma` must match exactly or sign-in breaks.
+- Administrators can be required to use two-factor with `ADMIN_REQUIRE_2FA=true` (see below).
+
+## Services (stage 7)
+
+- **Subscribe (Levels):** `/services/subscribe`. Starter is free; Prime is bought from the real USD balance for a period. Plans and prices are edited in `/manage/services/plans`, which also sets the referral commission.
+- **Referrals:** `/earn/referrals`. Each user has a code; a referrer earns a commission when someone they referred buys a plan.
+- **Signals:** `/services/signals`. Buy a signal plan (strength and period); admins publish and close trade ideas in `/manage/services/signals`.
+- **Connect wallet:** `/services/connect-wallet`. Records a wallet address for the user (nothing is connected to a blockchain).
+- **Cold Storage:** `/services/cold-storage`. Move an asset into a vault and back; vaulted funds cannot be withdrawn or traded.
+- **Cards:** `/services/cards`. A verified user requests a display-only card (last four digits and expiry only; there is no card number, CVV or PIN); admins approve, decline or freeze in `/manage/services/cards`.
+- **Investing (stocks):** `/earn/investing`. Buy and sell stocks at the asset's indicative price. In Simulation mode an admin can move that price in `/manage/prices`.
+
+## Earn (stage 8)
+
+- **Stake, Mining, Real Estate and Copy trading** share one engine (`EarnProduct` and `EarnPosition`). A position locks the principal; at maturity the principal and return are paid, and positions cannot be closed early by the user. Maturity is settled lazily when a user opens the page and by the daily cron.
+- Real Estate is sold in share units (one unit costs the project's minimum) so a project cannot be oversold. Copy trading needs a Prime plan, and the admin enters each expert's results in `/manage/earn`.
+- Stake, Mining, Real Estate and Copy trading are **demo-only** unless Simulation mode is on (`assertPlatformProductAllowed`).
+- Admin: `/manage/earn` (products per kind, copy results) and `/manage/earn/positions` (every position; an admin may close one early). Run `pnpm seed:sample` for sample products.
+
+## Admin v2 and hardening (stages 9 and 10)
+
+- **Analytics:** `/manage/analytics` shows users, verification, completed deposits and withdrawals, open trades, active earn positions by kind, Prime subscribers, cards, signal purchases and cold storage. Every figure is read from the database on each load; money figures count REAL accounts.
+- **Live chat:** set `NEXT_PUBLIC_CHAT_PROVIDER` (`crisp` or `tawk`) and `NEXT_PUBLIC_CHAT_ID` and the provider's own floating chat button appears for signed-in users. It never loads in `/manage` or `/view`. With nothing set there is no chat button at all.
+- **View as user:** `/view/<userId>/earn` adds the user's earn positions, plan, card, cold storage, stocks and signal purchases (read-only).
+- **Rate limits:** sign-in and two-factor requests are limited to 3 per 10 seconds per client in production (Better Auth, stored in the `rateLimit` table). Every user action is limited to 60 per minute per user (`ActionRateLimit`, `src/lib/rate-limit.ts`); the 61st is refused with a polite message. If the counter itself fails, requests are allowed.
+- **Admin two-factor:** with `ADMIN_REQUIRE_2FA=true`, an administrator without two-factor is redirected to `/settings/security?required=1` from every console page.
+- **Security headers** (`next.config.ts`): `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS in production, and a deliberately narrow Content-Security-Policy (`frame-ancestors`, `base-uri`, `form-action`, `object-src`). There is no `script-src`: the Trade page embeds TradingView and the chat widget is a third-party script, so a strict script policy needs per-request nonces and a browser test of each widget.
+- **Health:** `GET /api/health` returns `200 {"status":"ok"}` when the database answers (503 otherwise). It is public and reveals nothing else.
+- **No service worker.** The app is installable through its manifest only.
+
+## Environment variables
+
+| Variable | Needed | What it does |
+|---|---|---|
+| `DATABASE_URL` | yes | Postgres connection string (Neon in production) |
+| `BETTER_AUTH_SECRET` | yes | 32 or more random characters |
+| `BETTER_AUTH_URL` | yes | The site's public URL |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | for `pnpm db:seed` | The first administrator |
+| `RESEND_API_KEY`, `EMAIL_FROM` | production | Outgoing email (printed to the console when unset) |
+| `CRON_SECRET` | production | 16 or more random characters; the cron route refuses everything without it |
+| `SIMULATION_MODE` | optional | `true` turns on Simulation mode (read at runtime) |
+| `PRICE_FEED` | dev and e2e | `stub` for deterministic offline prices (ignored in production) |
+| `ADMIN_REQUIRE_2FA` | optional | `true` makes administrators turn on two-factor first |
+| `NEXT_PUBLIC_CHAT_PROVIDER` | optional | `crisp` or `tawk`; inlined at build time |
+| `NEXT_PUBLIC_CHAT_ID` | optional | Crisp website id, or Tawk.to `<property id>/<widget id>`; inlined at build time |

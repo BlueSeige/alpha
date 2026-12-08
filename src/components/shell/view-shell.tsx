@@ -28,6 +28,7 @@ export function ViewShell({ userId, name, balances, unread, children }: Props) {
             <Link className={link} href={`/view/${userId}/withdraw`}>Withdraw</Link>
             <Link className={link} href={`/view/${userId}/assets`}>Assets</Link>
             <Link className={link} href={`/view/${userId}/trades`}>Trades</Link>
+            <Link className={link} href={`/view/${userId}/earn`}>Earn and services</Link>
             <Link className={link} href={`/view/${userId}/notifications`}>Notifications{unread > 0 ? ` (${unread})` : ""}</Link>
           </nav>
         </aside>

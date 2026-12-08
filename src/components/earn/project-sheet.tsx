@@ -10,11 +10,11 @@ import { cn } from "@/lib/utils";
 
 const usd = (value: string) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value));
 
-/** The project's cover illustration (drawn locally, never a remote photo) with a soft gradient and the location along the bottom. */
+/** The project's cover (uploaded by an administrator or drawn locally, never a remote photo) with a soft gradient and the location along the bottom. */
 export function ProjectHero({ product, className, overlay = true }: { product: ProductRow; className?: string; overlay?: boolean }) {
   return (
     <div className={cn("relative w-full overflow-hidden", className)}>
-      <ProjectCover id={product.id} name={product.name} artKey={product.art} />
+      <ProjectCover id={product.id} name={product.name} artKey={product.art} imageId={product.imageId} />
       <div aria-hidden className="absolute inset-0 bg-linear-to-t from-black/65 via-black/10 to-transparent" />
       {overlay && product.location && <p className="absolute bottom-3 left-4 max-w-[70%] truncate text-xs font-medium text-white/90 drop-shadow">{product.location}</p>}
     </div>
@@ -35,7 +35,7 @@ export function ProjectSheet({ product, children }: { product: ProductRow; child
     <Sheet>
       <SheetTrigger asChild><Button variant="secondary" className="h-11 w-full" data-testid={`view-project-${product.id}`}>View project</Button></SheetTrigger>
       <SheetContent>
-        <ProjectHero product={product} className="h-40 shrink-0" />
+        <ProjectHero product={product} className="aspect-video shrink-0" />
         <SheetHeader className="pt-0">
           <SheetTitle>{product.name}</SheetTitle>
           <SheetDescription>{product.description || "A placeholder project."}</SheetDescription>

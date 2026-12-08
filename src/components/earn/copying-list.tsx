@@ -35,7 +35,7 @@ export function CopyingList({ rows }: { rows: CopyingRow[] }) {
                 <td className="p-4 font-mono text-xs">{row.reference}</td>
                 <td className="p-4">
                   <span className="flex items-center gap-3">
-                    <ExpertAvatar id={row.productId} name={row.expertName} artKey={row.productArt} className="size-9" />
+                    <ExpertAvatar id={row.productId} name={row.expertName} artKey={row.productArt} imageId={row.productImageId} className="size-9" />
                     <span><span className="font-medium">{row.expertName}</span> <span className="text-muted-foreground">{row.handle}</span></span>
                   </span>
                 </td>

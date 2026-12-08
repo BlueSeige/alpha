@@ -13,11 +13,11 @@ export type ExpertResult = { id: string; percent: string; reason: string; create
 
 const usd = (value: string) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(value));
 
-/** The expert's illustrated portrait with the "listed by the platform" tick. The picture is drawn locally, never a remote photo. */
+/** The expert's illustrated portrait with the "listed by the platform" tick. Uploaded by an administrator, or drawn locally; never a remote photo. */
 export function ExpertPortrait({ product, className = "size-16" }: { product: ProductRow; className?: string }) {
   return (
     <span className="relative shrink-0">
-      <ExpertAvatar id={product.id} name={product.name} artKey={product.art} className={className} />
+      <ExpertAvatar id={product.id} name={product.name} artKey={product.art} imageId={product.imageId} className={className} />
       <span title="Listed by the platform" className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-card">
         <Check className="size-3" strokeWidth={3} aria-hidden />
         <span className="sr-only">Listed by the platform</span>

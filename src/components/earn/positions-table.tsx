@@ -31,7 +31,7 @@ export function PositionsTable({ positions, empty, noun }: { positions: Position
               <td className="p-4 font-medium">
                 {p.kind === "REAL_ESTATE" ? (
                   <span className="flex items-center gap-3">
-                    <ProjectCover id={p.productId} name={p.productName} artKey={p.productArt} className="h-9 w-14 shrink-0 rounded-md" />
+                    <ProjectCover id={p.productId} name={p.productName} artKey={p.productArt} imageId={p.productImageId} className="h-9 w-14 shrink-0 rounded-md" />
                     {p.productName}
                   </span>
                 ) : p.productName}

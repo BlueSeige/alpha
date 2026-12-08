@@ -1,14 +1,20 @@
 import { ArtPreview } from "@/components/earn/art";
+import { EarnImageField } from "@/components/manage/earn-image-field";
 import { ART_LABEL, artKeysFor } from "@/lib/earn/art";
 
-/** Pick the picture of an expert or a project from the artwork drawn for the platform. "Automatic" picks one from the product's id. */
-export function ArtPicker({ kind, value }: { kind: "COPY" | "REAL_ESTATE"; value?: string | null }) {
+/**
+ * The picture of an expert or a project: upload your own (it wins), or pick one of the artwork drawn for the platform (the fallback).
+ * "Automatic" picks artwork from the product's id.
+ */
+export function ArtPicker({ kind, value, imageId }: { kind: "COPY" | "REAL_ESTATE"; value?: string | null; imageId?: string | null }) {
   const current = value ?? "";
   const options = ["", ...artKeysFor(kind)];
   const round = kind === "COPY";
   return (
     <fieldset className="space-y-2" data-testid="art-picker">
       <legend className="text-sm font-medium">{round ? "Portrait" : "Cover picture"}</legend>
+      <EarnImageField key={imageId ?? "none"} kind={kind} imageId={imageId} />
+      <p className="text-xs text-muted-foreground">Or use one of our illustrations{imageId ? " (shown only if you remove your image)" : ""}:</p>
       <div className="flex flex-wrap gap-2">
         {options.map((key) => (
           <label key={key || "auto"} className="cursor-pointer">

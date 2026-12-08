@@ -16,7 +16,7 @@ export function ProjectCard({ product, isAdmin, disabled, closed }: { product: P
   return (
     <article data-testid={`project-${product.id}`} className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4">
       <div className="relative">
-        <ProjectHero product={product} className="h-44 rounded-xl" />
+        <ProjectHero product={product} className="aspect-video rounded-xl" />
         {isAdmin && (
           <Link href="/manage/earn?kind=REAL_ESTATE" className="absolute top-3 right-3 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/80">Edit</Link>
         )}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { recordCopyResultAction } from "@/actions/admin/earn";
 import { TextField } from "@/components/auth/text-field";
+import { ExpertAvatar, ProjectCover } from "@/components/earn/art";
 import { ActionDialog } from "@/components/manage/action-dialog";
 import { EarnProductForm } from "@/components/manage/earn-product-form";
 import { prisma } from "@/lib/db";
@@ -47,12 +48,16 @@ export default async function EarnAdminPage({ searchParams }: { searchParams: Pr
       <div className="grid gap-4 md:grid-cols-2" data-testid="earn-products">
         {products.map((product) => (
           <div key={product.id} className="space-y-3 rounded-xl border border-border p-4">
-            <h2 className="font-medium">
-              {product.name}{" "}
-              <span className="text-sm text-muted-foreground">
-                {product.activePositions} active of {product.positions} {product.positions === 1 ? "position" : "positions"}{product.enabled ? "" : ", hidden"}
-              </span>
-            </h2>
+            <div className="flex items-center gap-3">
+              {product.kind === "COPY" && <ExpertAvatar id={product.id} name={product.name} artKey={product.art} imageId={product.imageId} className="size-12" />}
+              {product.kind === "REAL_ESTATE" && <ProjectCover id={product.id} name={product.name} artKey={product.art} imageId={product.imageId} className="aspect-video h-12 w-auto shrink-0 rounded-md" />}
+              <h2 className="min-w-0 font-medium">
+                {product.name}{" "}
+                <span className="text-sm text-muted-foreground">
+                  {product.activePositions} active of {product.positions} {product.positions === 1 ? "position" : "positions"}{product.enabled ? "" : ", hidden"}
+                </span>
+              </h2>
+            </div>
             {kind === "REAL_ESTATE" && (
               <p className="text-sm text-muted-foreground" data-testid={`units-${product.id}`}>
                 {product.unitsSold} of {product.totalUnits ?? "unlimited"} shares sold.

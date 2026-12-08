@@ -52,7 +52,7 @@ export function EarnProductForm({ kind, product, assets }: { kind: EarnKindName;
           <TextField label="Trades" name="trades" inputMode="numeric" autoComplete="off" defaultValue={String(profile?.trades ?? 0)} required />
         </div>
       )}
-      {(copy || kind === "REAL_ESTATE") && <ArtPicker kind={kind} value={product?.art} />}
+      {(copy || kind === "REAL_ESTATE") && <ArtPicker kind={kind} value={product?.art} imageId={product?.imageId} />}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="enabled" defaultChecked={product ? product.enabled : true} /> Offered to users
       </label>

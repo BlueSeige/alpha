@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
-import { ART_LABEL, pickArt, type ExpertArtKey, type ProjectArtKey } from "@/lib/earn/art";
+import { UploadedImage } from "@/components/earn/uploaded-image";
+import { ART_LABEL, EARN_IMAGE_SIZE, pickArt, type ExpertArtKey, type ProjectArtKey } from "@/lib/earn/art";
 import { cn } from "@/lib/utils";
 
 /*
@@ -115,8 +116,20 @@ function Clothes({ p }: { p: Portrait }) {
   );
 }
 
-/** A circular, illustrated head-and-shoulders portrait of an expert. Drawn here; not a photograph and not a real person. */
-export function ExpertAvatar({ id, name, artKey, className = "size-14" }: { id: string; name: string; artKey?: string | null; className?: string }) {
+/**
+ * A circular portrait of an expert: the picture the administrator uploaded when there is one (`imageId`), otherwise the illustrated
+ * head-and-shoulders portrait drawn here (not a photograph and not a real person), which is also what shows if the upload cannot load.
+ */
+export function ExpertAvatar({ id, name, artKey, imageId, className = "size-14" }: { id: string; name: string; artKey?: string | null; imageId?: string | null; className?: string }) {
+  if (!imageId) return <PortraitArt id={id} name={name} artKey={artKey} className={className} />;
+  return (
+    <span className={cn("block shrink-0 overflow-hidden rounded-full bg-secondary", className)}>
+      <UploadedImage key={imageId} id={imageId} alt={`${name}, portrait`} {...EARN_IMAGE_SIZE.COPY} fallback={<PortraitArt id={id} name={name} artKey={artKey} className="size-full" />} />
+    </span>
+  );
+}
+
+function PortraitArt({ id, name, artKey, className }: { id: string; name: string; artKey?: string | null; className: string }) {
   const key = pickArt("COPY", id, artKey);
   const p = PORTRAITS[key];
   const uid = safeId(useId());
@@ -461,8 +474,20 @@ const SCENES: Record<ProjectArtKey, (props: SceneProps) => ReactNode> = {
   "towers-night": TowersNight,
 };
 
-/** A wide cover illustration for a real-estate project. It fills its box (set the size with `className`); not a photograph. */
-export function ProjectCover({ id, name, artKey, className }: { id: string; name: string; artKey?: string | null; className?: string }) {
+/**
+ * A wide cover for a real-estate project: the picture the administrator uploaded when there is one (`imageId`), otherwise the
+ * illustration drawn here (not a photograph), which is also what shows if the upload cannot load. It fills its box (set the size with `className`).
+ */
+export function ProjectCover({ id, name, artKey, imageId, className }: { id: string; name: string; artKey?: string | null; imageId?: string | null; className?: string }) {
+  if (!imageId) return <CoverArt id={id} name={name} artKey={artKey} className={className} />;
+  return (
+    <span className={cn("block h-full w-full overflow-hidden bg-secondary", className)}>
+      <UploadedImage key={imageId} id={imageId} alt={`${name}, cover`} {...EARN_IMAGE_SIZE.REAL_ESTATE} fallback={<CoverArt id={id} name={name} artKey={artKey} />} />
+    </span>
+  );
+}
+
+function CoverArt({ id, name, artKey, className }: { id: string; name: string; artKey?: string | null; className?: string }) {
   const key = pickArt("REAL_ESTATE", id, artKey);
   const uid = safeId(useId());
   const Scene = SCENES[key];

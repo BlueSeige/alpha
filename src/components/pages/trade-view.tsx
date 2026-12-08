@@ -12,13 +12,13 @@ import { DEMO_BANNER } from "@/lib/trades/labels";
 import { getTicketData, listMyTrades, listSwaps } from "@/lib/trades/queries";
 import { settleUserLazily } from "@/lib/trades/settle";
 
-type Props = { subject: Subject; mode: AccountMode; symbol?: string; readOnly?: boolean; simulation?: boolean };
+type Props = { subject: Subject; mode: AccountMode; symbol?: string; /** "convert" opens the ticket on its Convert tab. */ side?: string; readOnly?: boolean; simulation?: boolean };
 
 /**
  * The trade page for the subject. Read-only (an admin viewing a user) shows the history only: no chart, no ticket, no
  * Close now, and no settlement side effects. In simulation the workspace shows the built-in price display, never TradingView.
  */
-export async function TradeView({ subject, mode, symbol, readOnly = false, simulation = false }: Props) {
+export async function TradeView({ subject, mode, symbol, side, readOnly = false, simulation = false }: Props) {
   if (readOnly) {
     const [trades, swaps] = await Promise.all([listMyTrades(prisma, subject.userId, mode), listSwaps(prisma, subject.userId, mode)]);
     return (
@@ -67,6 +67,7 @@ export async function TradeView({ subject, mode, symbol, readOnly = false, simul
         swaps={swaps}
         lockedReason={lock ? `Trading is locked: ${lock.reason}` : null}
         simulation={simulation}
+        initialSide={side === "convert" ? "CONVERT" : undefined}
       />
     </section>
   );

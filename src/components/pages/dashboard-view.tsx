@@ -3,6 +3,7 @@ import { Receipt, Wallet } from "lucide-react";
 import Link from "next/link";
 import { ActivityPanel } from "@/components/assets/activity-panel";
 import { BalanceVisibilityToggle, HideableAmount } from "@/components/dashboard/balance-visibility";
+import { QuickActions } from "@/components/dashboard/quick-actions";
 import { DashboardTicket } from "@/components/dashboard/dashboard-ticket";
 import { MoveMoneyMenu } from "@/components/pages/move-money-menu";
 import type { Subject } from "@/components/pages/notifications-view";
@@ -59,7 +60,7 @@ export async function DashboardView({ subject, mode, readOnly = false }: Props) 
               </p>
             </div>
             {!readOnly && (
-              <div className="flex items-center gap-2">
+              <div className="hidden items-center gap-2 sm:flex">
                 <MoveMoneyMenu />
                 <div className="flex overflow-hidden rounded-lg bg-secondary">
                   <Button asChild variant="ghost" size="icon" className="size-11 rounded-none" aria-label="Assets" title="Assets">
@@ -72,6 +73,8 @@ export async function DashboardView({ subject, mode, readOnly = false }: Props) 
               </div>
             )}
           </div>
+
+          {!readOnly && <QuickActions />}
 
           <div>
             <div className="flex items-center justify-between">

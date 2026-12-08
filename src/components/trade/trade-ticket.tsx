@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { openTradeAction } from "@/actions/trades";
 import { SelectField } from "@/components/auth/select-field";
 import { TextField } from "@/components/auth/text-field";
@@ -16,7 +17,7 @@ import type { LiveQuote, TicketData } from "@/lib/trades/queries";
 import { cn } from "@/lib/utils";
 
 type Side = "BUY" | "SELL" | "CONVERT";
-type Props = { ticket: TicketData; symbol: string | null; onSymbol: (symbol: string) => void; live: Record<string, LiveQuote> | null; lockedReason: string | null };
+type Props = { ticket: TicketData; symbol: string | null; onSymbol: (symbol: string) => void; live: Record<string, LiveQuote> | null; lockedReason: string | null; initialSide?: Side };
 
 const AMOUNT = /^\d+(\.\d+)?$/;
 /** Active pill colour per side: Buy green, Sell red, Convert blue. The submit button of the order form follows the same colour. */
@@ -24,8 +25,8 @@ const SIDE_ACTIVE: Record<Side, string> = { BUY: "bg-emerald-500 text-emerald-95
 const SUBMIT_CLASS: Record<"BUY" | "SELL", string> = { BUY: "bg-emerald-500 text-emerald-950 hover:bg-emerald-400", SELL: "bg-red-500 text-white hover:bg-red-400" };
 const TABS: { id: Side; label: string }[] = [{ id: "BUY", label: "Buy" }, { id: "SELL", label: "Sell" }, { id: "CONVERT", label: "Convert" }];
 
-export function TradeTicket({ ticket, symbol, onSymbol, live, lockedReason }: Props) {
-  const [side, setSide] = useState<Side>("BUY");
+export function TradeTicket({ ticket, symbol, onSymbol, live, lockedReason, initialSide = "BUY" }: Props) {
+  const [side, setSide] = useState<Side>(initialSide);
   return (
     <div className="space-y-5" data-testid="trade-ticket">
       <div role="tablist" aria-label="Order" className="grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1">
@@ -107,7 +108,7 @@ function OrderForm({ direction, ticket, symbol, onSymbol, live, disabled }: Orde
       </SelectField>
       <TextField label="Amount (USD)" name="stake" inputMode="decimal" autoComplete="off" value={stake} onChange={(event) => setStake(event.target.value)} />
       <p className="flex justify-between gap-3 text-xs text-muted-foreground">
-        <span>Available: <span data-testid="usd-available">{formatMoney(Number(ticket.usdAvailable))}</span></span>
+        <span>Available: <HideableAmount><span data-testid="usd-available">{formatMoney(Number(ticket.usdAvailable))}</span></HideableAmount></span>
         <span>Price: <Flash value={price}><span data-testid="ticket-price">{formatPrice(price)}</span></Flash>{stale && " (waiting for a fresh price)"}</span>
       </p>
       <div className="space-y-1.5">

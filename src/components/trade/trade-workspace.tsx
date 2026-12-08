@@ -20,9 +20,10 @@ type Props = {
   lockedReason: string | null;
   /** In simulation mode the built-in price display replaces the TradingView chart, so its script is never loaded. */
   simulation?: boolean;
+  initialSide?: "BUY" | "SELL" | "CONVERT";
 };
 
-export function TradeWorkspace({ ticket, initialSymbol, open, closed, swaps, lockedReason, simulation = false }: Props) {
+export function TradeWorkspace({ ticket, initialSymbol, open, closed, swaps, lockedReason, simulation = false, initialSide }: Props) {
   const live = usePrices();
   const router = useRouter();
   const [symbol, setSymbol] = useState(initialSymbol);
@@ -68,7 +69,7 @@ export function TradeWorkspace({ ticket, initialSymbol, open, closed, swaps, loc
           )}
         </div>
         <div className="rounded-2xl bg-background p-5">
-          <TradeTicket ticket={ticket} symbol={symbol} onSymbol={choose} live={live?.instruments ?? null} lockedReason={lockedReason} />
+          <TradeTicket ticket={ticket} symbol={symbol} onSymbol={choose} live={live?.instruments ?? null} lockedReason={lockedReason} initialSide={initialSide} />
         </div>
       </div>
       <div className="rounded-2xl bg-background p-5">

@@ -8,6 +8,6 @@ export const metadata: Metadata = { title: "Trade" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await requireUser();
-  const { symbol } = await searchParams;
-  return <TradeView subject={{ userId: user.id }} mode={await getAccountMode()} symbol={symbol} simulation={isSimulation()} />;
+  const { symbol, side } = await searchParams;
+  return <TradeView subject={{ userId: user.id }} mode={await getAccountMode()} symbol={symbol} side={side} simulation={isSimulation()} />;
 }

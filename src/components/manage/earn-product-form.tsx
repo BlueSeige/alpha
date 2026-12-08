@@ -28,13 +28,14 @@ export function EarnProductForm({ kind, product, assets }: { kind: EarnKindName;
         <SelectField label="Cycle (display)" name="cycle" defaultValue={product?.cycle ?? "DAILY"}>
           {CYCLES.map((c) => <option key={c} value={c}>{CYCLE_LABEL[c]}</option>)}
         </SelectField>
-        <TextField label="Minimum" name="minAmount" inputMode="decimal" autoComplete="off" defaultValue={product?.minAmount} required />
+        <TextField label={kind === "REAL_ESTATE" ? "Price per share (the minimum)" : copy ? "Minimum startup" : "Minimum"} name="minAmount" inputMode="decimal" autoComplete="off" defaultValue={product?.minAmount} required />
         <TextField label="Maximum (optional)" name="maxAmount" inputMode="decimal" autoComplete="off" defaultValue={product?.maxAmount ?? ""} />
         <TextField label="Order" name="sortOrder" inputMode="numeric" autoComplete="off" defaultValue={String(product?.sortOrder ?? 0)} />
       </div>
       {kind === "MINING" && <TextField label="Hashrate (GH/s per unit, display only)" name="hashrateGhsPerUnit" inputMode="decimal" autoComplete="off" defaultValue={product?.hashrateGhsPerUnit ?? ""} />}
       {kind === "REAL_ESTATE" && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <TextField label="Shares on offer" name="totalUnits" inputMode="numeric" autoComplete="off" defaultValue={product?.totalUnits?.toString() ?? ""} required />
           <TextField label="Strategy" name="strategy" defaultValue={product?.strategy ?? ""} maxLength={EARN_LIMITS.textMax} />
           <TextField label="Location" name="location" defaultValue={product?.location ?? ""} maxLength={EARN_LIMITS.textMax} />
         </div>

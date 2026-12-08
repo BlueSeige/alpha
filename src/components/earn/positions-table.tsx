@@ -26,7 +26,7 @@ export function PositionsTable({ positions, empty, noun }: { positions: Position
             <tr key={p.id} data-testid={`position-${p.reference}`} className="border-t border-border">
               <td className="p-4 font-mono text-xs">{p.reference}</td>
               <td className="p-4 font-medium">{p.productName}</td>
-              <td className="p-4 tabular-nums"><HideableAmount>{p.principal} {p.assetSymbol}</HideableAmount></td>
+              <td className="p-4 tabular-nums"><HideableAmount>{p.principal} {p.assetSymbol}{p.units ? <span className="text-muted-foreground"> ({p.units} {p.units === 1 ? "share" : "shares"})</span> : null}</HideableAmount></td>
               <td className="p-4 tabular-nums">{p.roiPct}%{p.termDays ? ` / ${p.termDays}d` : ""}</td>
               <td className="p-4 whitespace-nowrap text-muted-foreground">{formatDateTime(p.startedAt)}</td>
               <td className="p-4 whitespace-nowrap text-muted-foreground">{p.maturesAt ? formatDateTime(p.maturesAt) : "-"}</td>

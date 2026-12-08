@@ -54,6 +54,18 @@ export async function listCopyResults(db: Db, productId: string, take: number = 
   return rows.map((row) => ({ id: row.id, percent: row.percent.toFixed(), reason: row.reason, createdAt: row.createdAt }));
 }
 
+/** The latest `perExpert` results of several experts at once (one query), newest first. */
+export async function listResultsByExpert(db: Db, productIds: string[], perExpert = 20): Promise<Map<string, CopyResultRow[]>> {
+  const by = new Map<string, CopyResultRow[]>(productIds.map((id) => [id, []]));
+  if (productIds.length === 0) return by;
+  const rows = await db.copyResult.findMany({ where: { productId: { in: productIds } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 500 });
+  for (const row of rows) {
+    const list = by.get(row.productId);
+    if (list && list.length < perExpert) list.push({ id: row.id, percent: row.percent.toFixed(), reason: row.reason, createdAt: row.createdAt });
+  }
+  return by;
+}
+
 type Running = { productId: string; principal: Amount; startedAt: Date; profitSharePct: Amount | null };
 export type RunningResult = { percentSum: string; result: string; share: string; payout: string; count: number };
 

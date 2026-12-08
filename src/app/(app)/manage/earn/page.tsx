@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { recordCopyResultAction } from "@/actions/admin/earn";
+import { TextField } from "@/components/auth/text-field";
+import { ActionDialog } from "@/components/manage/action-dialog";
 import { EarnProductForm } from "@/components/manage/earn-product-form";
 import { prisma } from "@/lib/db";
+import { listResultsByExpert } from "@/lib/earn/copy";
 import { listEarnProducts } from "@/lib/earn/admin";
 import { CAPTIONS, EARN_KIND_INFO, EARN_KINDS, parseEarnKind } from "@/lib/earn/labels";
 import { requireAdmin } from "@/lib/session";
@@ -15,6 +19,7 @@ export default async function EarnAdminPage({ searchParams }: { searchParams: Pr
   const kind = parseEarnKind(Array.isArray(raw) ? raw[0] : raw) ?? "STAKE";
   const { products, assets } = await listEarnProducts(prisma, admin.id, kind);
   const info = EARN_KIND_INFO[kind];
+  const results = kind === "COPY" ? await listResultsByExpert(prisma, products.map((p) => p.id), 50) : new Map();
   return (
     <section className="max-w-4xl space-y-6">
       <div>
@@ -48,7 +53,35 @@ export default async function EarnAdminPage({ searchParams }: { searchParams: Pr
                 {product.activePositions} active of {product.positions} {product.positions === 1 ? "position" : "positions"}{product.enabled ? "" : ", hidden"}
               </span>
             </h2>
+            {kind === "REAL_ESTATE" && (
+              <p className="text-sm text-muted-foreground" data-testid={`units-${product.id}`}>
+                {product.unitsSold} of {product.totalUnits ?? "unlimited"} shares sold.
+              </p>
+            )}
             <EarnProductForm kind={kind} product={product} assets={assets} />
+            {kind === "COPY" && (
+              <ActionDialog
+                trigger="Results"
+                title={`Results for ${product.name}`}
+                description={`Each result is a percent of the amount of every copy that started before it. ${CAPTIONS.statistics} Results cannot be edited or deleted.`}
+                action={recordCopyResultAction}
+                submitLabel="Add result"
+                testId={`copy-result-${product.id}`}
+              >
+                <input type="hidden" name="productId" value={product.id} />
+                <ul className="max-h-48 space-y-1 overflow-y-auto text-sm" data-testid={`copy-results-${product.id}`}>
+                  {(results.get(product.id) ?? []).map((r: { id: string; percent: string; reason: string; createdAt: Date }) => (
+                    <li key={r.id} className="flex justify-between gap-3 border-b border-border py-1">
+                      <span className="truncate">{r.createdAt.toISOString().slice(0, 10)} {r.reason}</span>
+                      <span className="font-medium tabular-nums">{r.percent.startsWith("-") ? "" : "+"}{r.percent}%</span>
+                    </li>
+                  ))}
+                  {(results.get(product.id) ?? []).length === 0 && <li className="text-muted-foreground">No results yet.</li>}
+                </ul>
+                <TextField label="Result (% of the amount, for example 5 or -2)" name="percent" inputMode="decimal" autoComplete="off" required />
+                <TextField label="Reason (shown to users as the trade)" name="reason" maxLength={500} required />
+              </ActionDialog>
+            )}
           </div>
         ))}
         {products.length === 0 && <p className="text-sm text-muted-foreground">No {info.label.toLowerCase()} products yet.</p>}

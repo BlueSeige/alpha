@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/shell/coming-soon";
+import { RealEstateView } from "@/components/pages/real-estate-view";
+import { prisma } from "@/lib/db";
+import { settleEarnLazily } from "@/lib/earn/settle";
+import { getAccountMode } from "@/lib/mode-server";
+import { isAdmin } from "@/lib/roles";
+import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Real Estate" };
 
-export default function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const user = await requireUser();
+  const raw = (await searchParams).tab;
+  await settleEarnLazily(prisma, user.id);
   return (
-    <ComingSoon
-      title="Real Estate"
-      phase={8}
-      description="Property listings and shares."
-    />
+    <div className="mx-auto max-w-5xl">
+      <RealEstateView variant="page" userId={user.id} mode={await getAccountMode()} tab={Array.isArray(raw) ? raw[0] : raw} isAdmin={isAdmin(user.role)} />
+    </div>
   );
 }

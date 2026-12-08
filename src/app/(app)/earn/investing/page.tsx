@@ -5,14 +5,17 @@ import { TextField } from "@/components/auth/text-field";
 import { BalanceVisibilityToggle, HideableAmount } from "@/components/dashboard/balance-visibility";
 import { SelectStockSheet } from "@/components/earn/select-stock-sheet";
 import { ActionDialog } from "@/components/manage/action-dialog";
+import { RealEstateView } from "@/components/pages/real-estate-view";
 import { ensureTradingAccounts } from "@/lib/accounts";
 import { formatUsd } from "@/lib/admin/format";
 import { prisma } from "@/lib/db";
 import { CAPTIONS } from "@/lib/earn/labels";
+import { settleEarnLazily } from "@/lib/earn/settle";
 import { listStocks } from "@/lib/investing/stocks";
 import { availableOf } from "@/lib/ledger/balances";
 import { dec, ZERO } from "@/lib/ledger/decimal";
 import { getAccountMode } from "@/lib/mode-server";
+import { isAdmin } from "@/lib/roles";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const user = await requireUser();
   const raw = (await searchParams).tab;
   const tab = TABS.find((t) => t.id === (Array.isArray(raw) ? raw[0] : raw))?.id ?? "stocks";
+  await settleEarnLazily(prisma, user.id);
   const mode = await getAccountMode();
   const accountId = (await ensureTradingAccounts(prisma, user.id))[mode];
   const [stocks, availableUsd] = await Promise.all([listStocks(prisma, user.id, mode), availableOf(prisma, accountId, "USD")]);
@@ -118,9 +122,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </>
       )}
 
-      {tab === "real-estate" && (
-        <p className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground" data-testid="real-estate-soon">Real estate investing is coming soon.</p>
-      )}
+      {tab === "real-estate" && <RealEstateView variant="embedded" userId={user.id} mode={mode} isAdmin={isAdmin(user.role)} />}
     </div>
   );
 }

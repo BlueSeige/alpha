@@ -1,12 +1,13 @@
 "use client";
 
-import { AlertCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { TextField } from "@/components/auth/text-field";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 import { authClient } from "@/lib/auth-client";
 import { notifyError, notifySuccess } from "@/lib/toast";
 import { twoFactorErrorText } from "@/lib/toast-message";
@@ -65,10 +66,7 @@ export function TwoFactorForm({ next }: { next: string }) {
           </label>
         )}
         {error && (
-          <p role="alert" data-testid="two-factor-error" className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
-            <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0 text-red-400" />
-            <span>{error}</span>
-          </p>
+          <FormError data-testid="two-factor-error">{error}</FormError>
         )}
         <Button type="submit" size="lg" className="h-11 w-full" disabled={pending}>
           {pending && <Loader2 aria-hidden className="animate-spin" />}

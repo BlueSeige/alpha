@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/notice";
 import type { Subject } from "@/components/pages/notifications-view";
 import { RestrictionBanner } from "@/components/shell/restriction-banner";
 import { TransferFilters } from "@/components/transfers/transfer-filters";
@@ -27,7 +28,7 @@ export async function WithdrawView({ subject, mode, filters, readOnly = false }:
         </div>
         <TransferFilters q={filters.q ?? ""} status={filters.status ?? ""} placeholder="Search for withdrawals" />
       </div>
-      {disabledReason && assets && <p role="status" className="text-sm text-muted-foreground">{disabledReason}</p>}
+      {disabledReason && assets && <Notice tone="warning" compact>{disabledReason}</Notice>}
       <TransferTable rows={rows} kind="WITHDRAWAL" filtered={Boolean(filters.q || filters.status)} />
     </section>
   );

@@ -16,7 +16,7 @@ type Props = React.ComponentProps<"div"> & { tone?: Tone; compact?: boolean };
 export function Notice({ tone = "info", compact = false, className, children, ...props }: Props) {
   const { box, icon, Icon } = TONES[tone];
   return (
-    <div role="status" className={cn("flex items-start gap-2.5 rounded-xl border text-sm", compact ? "p-2.5 text-xs" : "p-3.5", box, className)} {...props}>
+    <div role="status" data-testid="notice" className={cn("flex items-start gap-2.5 rounded-xl border text-sm", compact ? "p-2.5 text-xs" : "p-3.5", box, className)} {...props}>
       <Icon aria-hidden className={cn("mt-0.5 shrink-0", compact ? "size-3.5" : "size-4", icon)} />
       <div className="min-w-0 flex-1">{children}</div>
     </div>

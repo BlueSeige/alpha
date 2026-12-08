@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/notice";
 import { getActiveRestrictions } from "@/lib/admin/restrictions";
 import { prisma } from "@/lib/db";
 
@@ -11,8 +12,8 @@ export async function RestrictionBanner({ userId, kind }: { userId: string; kind
   const active = (await getActiveRestrictions(prisma, userId)).find((r) => r.kind === kind);
   if (!active) return null;
   return (
-    <p role="status" data-testid="restriction-banner" className="mx-auto mb-6 max-w-xl rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
+    <Notice tone="danger" data-testid="restriction-banner" className="mx-auto mb-6 max-w-xl">
       {TEXT[kind]}. Reason: {active.reason}
-    </p>
+    </Notice>
   );
 }

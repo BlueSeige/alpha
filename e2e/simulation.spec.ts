@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { ADMIN, login, register } from "./helpers";
+import { ADMIN, login, register, toast } from "./helpers";
 
 // Run with `pnpm e2e:sim`: the server must have SIMULATION_MODE=true and PRICE_FEED=stub (that command starts one).
 // Several tests drive two signed-in browsers through slow dev-server pages and server actions.
@@ -74,7 +74,7 @@ async function loadPrices(admin: Page) {
   await admin.getByRole("button", { name: "Load current market prices" }).click();
   await admin.getByRole("dialog").getByLabel("Reason").fill("e2e load");
   await submitDialog(admin, "Load prices", true);
-  await expect(admin.getByRole("dialog").locator("p[role='status']")).toContainText("Loaded");
+  await expect(toast(admin)).toContainText("Loaded");
   await admin.keyboard.press("Escape");
 }
 
@@ -87,12 +87,12 @@ async function setPrice(admin: Page, symbol: string, price: string): Promise<str
   await dialog.getByLabel("Price").fill(price);
   await dialog.getByLabel("Reason").fill("e2e price");
   await submitDialog(admin, "Set price", true);
-  const status = dialog.locator("p[role='status']");
+  const status = toast(admin, `${symbol} set to`);
   const unchanged = dialog.getByText("The price is unchanged");
   await expect(status.or(unchanged)).toBeVisible();
   // A leftover price from an earlier test is fine; nothing was written, so no trade closed.
   const message = (await unchanged.count()) > 0 ? "" : ((await status.textContent()) ?? "");
-  if (message) expect(message).toContain(`${symbol} set to ${price} USD.`);
+  if (message) expect(message).toContain(`${symbol} set to ${price} USD`);
   await admin.keyboard.press("Escape");
   return message;
 }
@@ -110,8 +110,8 @@ async function placeTrade(page: Page, amount: string, takeProfit?: string): Prom
   await form.getByRole("button", { name: "Buy BTC" }).click();
   await expect(form.locator("p[role='alert']")).toContainText(`The most you can lose is $${Number(amount).toFixed(2)}`);
   await form.getByRole("button", { name: "Confirm" }).click();
-  const status = form.locator("p[role='status']");
-  await expect(status).toContainText("Buy trade TRD-");
+  const status = toast(page, "Trade opened");
+  await expect(status).toContainText("BTC Buy");
   const reference = ((await status.textContent()) ?? "").match(/TRD-[A-Z0-9]{8}/)?.[0];
   if (!reference) throw new Error("No trade reference in the confirmation");
   return reference;
@@ -126,7 +126,7 @@ async function setAddress(admin: Page, slotId: string, label: string, address: s
   const enabled = slot.getByRole("checkbox", { name: "Enabled" });
   if (!(await enabled.isChecked())) await enabled.check();
   await slot.getByRole("button", { name: "Save address" }).click();
-  await expect(slot.locator("p[role='status']")).toHaveText("Address saved");
+  await expect(toast(admin)).toContainText("Address saved");
 }
 
 test("the notice shows on login, user, admin and view-as pages", async ({ page, browser }) => {
@@ -249,7 +249,7 @@ test("admin closes a REAL trade at an entered price and the user sees Simulated 
   await dialog.getByLabel("Price").fill("51500");
   await dialog.getByLabel("Reason").fill("agreed with the student");
   await submitDialog(admin, "Close at price", false);
-  await expect(dialog.locator("p[role='status']")).toContainText(`Trade ${reference} closed at 51500 USD`);
+  await expect(toast(admin)).toContainText(`Trade ${reference} closed at 51500 USD`);
   await admin.keyboard.press("Escape");
   await expect(openRow(admin, reference)).toHaveCount(0);
   await expect(admin.getByTestId("trades-closed").getByTestId(/^trade-row-/).filter({ hasText: reference })).toContainText("Simulated");
@@ -278,7 +278,7 @@ test("admin sets a result on a REAL trade", async ({ page, browser }) => {
   await dialog.getByLabel("Result (USD)").fill("30");
   await dialog.getByLabel("Reason").fill("agreed with the student");
   await submitDialog(admin, "Close with result", false);
-  await expect(dialog.locator("p[role='status']")).toContainText(`Trade ${reference} closed with a simulated result`);
+  await expect(toast(admin)).toContainText(`Trade ${reference} closed with a simulated result`);
   await admin.keyboard.press("Escape");
   await expect(openRow(admin, reference)).toHaveCount(0);
 

@@ -50,6 +50,12 @@ export async function logout(page: Page) {
   await expect(page).toHaveURL(/\/login/);
 }
 
+/** The newest toast (sonner puts new ones first), optionally the newest one containing `text`. Confirmations are toasts now, not inline paragraphs. */
+export const toast = (page: Page, text?: string | RegExp) => {
+  const all = page.locator("[data-sonner-toast]");
+  return (text === undefined ? all : all.filter({ hasText: text })).first();
+};
+
 /** Visible form/status errors. Avoids role=alert queries, which also match Next's route announcer. */
 export const errorText = (page: Page) => page.locator("p[role='alert']");
 

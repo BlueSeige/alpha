@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { ADMIN, PASSWORD, login, register } from "./helpers";
+import { ADMIN, PASSWORD, login, register, toast } from "./helpers";
 
 // Each test drives two signed-in browsers through several slow page loads and server actions on the dev server.
 // (Run e2e on the dev server: a production build rate-limits sign-in to 3 per 10 seconds per address.)
@@ -30,7 +30,7 @@ test("admin funds a user's real account and the user sees it in the header", asy
   await admin.getByLabel("Amount").fill("250");
   await admin.getByLabel("Reason").fill("welcome credit");
   await admin.getByRole("button", { name: "Apply" }).click();
-  await expect(admin.locator("p[role='status']")).toHaveText("Balance updated");
+  await expect(toast(admin)).toContainText("Balance updated");
   await expect(admin.getByTestId("total-balance")).toHaveText("$250.00");
   await expect(admin.getByTestId("history")).toContainText("Admin credit or debit");
 
@@ -55,7 +55,7 @@ test("suspending a user signs them out, blocks sign-in with the reason, and unsu
   await admin.getByLabel("Reason").fill("chargeback dispute");
   await admin.getByRole("button", { name: "Suspend user" }).last().click();
   await admin.getByRole("button", { name: "Confirm" }).click();
-  await expect(admin.locator("p[role='status']")).toHaveText("Restriction applied");
+  await expect(toast(admin)).toContainText("Restriction applied");
 
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login/);
@@ -66,7 +66,7 @@ test("suspending a user signs them out, blocks sign-in with the reason, and unsu
   await admin.getByRole("button", { name: "Unsuspend user" }).click();
   await admin.getByLabel("Reason").fill("resolved");
   await admin.getByRole("button", { name: "Unsuspend user" }).last().click();
-  await expect(admin.locator("p[role='status']")).toHaveText("Restriction lifted");
+  await expect(toast(admin)).toContainText("Restriction lifted");
   await login(page, email, PASSWORD);
   await expect(page).toHaveURL(/\/dashboard$/);
 });
@@ -79,7 +79,7 @@ test("a withdrawal lock shows its reason to the user on the Withdraw page", asyn
   await admin.getByLabel("Reason").fill("source of funds review");
   await admin.getByRole("button", { name: "Lock withdrawals" }).last().click();
   await admin.getByRole("button", { name: "Confirm" }).click();
-  await expect(admin.locator("p[role='status']")).toHaveText("Restriction applied");
+  await expect(toast(admin)).toContainText("Restriction applied");
   await page.goto("/withdraw");
   await expect(page.getByTestId("restriction-banner")).toContainText("source of funds review");
 });
@@ -92,7 +92,7 @@ test("a pop-up appears once, a notification stays in the list", async ({ page, b
   await admin.getByLabel("Title").fill("Welcome");
   await admin.getByLabel("Message", { exact: true }).fill("Your account is ready");
   await admin.getByRole("button", { name: "Send pop-up" }).last().click();
-  await expect(admin.locator("p[role='status']")).toHaveText("Pop-up sent");
+  await expect(toast(admin)).toContainText("Pop-up sent");
 
   await page.reload();
   await expect(page.getByTestId("popup")).toContainText("Your account is ready");
@@ -117,14 +117,14 @@ test("a global deposit address shows for the user; an override wins; removing it
   const slot = admin.getByTestId("slot-ETH-ERC20");
   await slot.getByLabel("ETH Erc20 address").fill(global);
   await slot.getByRole("button", { name: "Save address" }).click();
-  await expect(slot.locator("p[role='status']")).toHaveText("Address saved");
+  await expect(toast(admin)).toContainText("Address saved");
 
   await openUser(admin, email, "Wallets");
   const userSlot = admin.getByTestId("slot-ETH-ERC20");
   await expect(userSlot.getByLabel("ETH Erc20 address")).toHaveValue(global);
   await userSlot.getByLabel("ETH Erc20 address").fill(own);
   await userSlot.getByRole("button", { name: "Save address" }).click();
-  await expect(userSlot.locator("p[role='status']").first()).toHaveText("Address saved");
+  await expect(toast(admin)).toContainText("Address saved");
   await admin.reload();
   await expect(admin.getByTestId("slot-ETH-ERC20").getByLabel("ETH Erc20 address")).toHaveValue(own);
   const row = admin.getByTestId("slot-ETH-ERC20");
@@ -141,7 +141,7 @@ test("the audit log lists admin actions, and a normal user cannot reach the cons
   await admin.getByLabel("Amount").fill("5");
   await admin.getByLabel("Reason").fill("audit check");
   await admin.getByRole("button", { name: "Apply" }).click();
-  await expect(admin.locator("p[role='status']")).toHaveText("Balance updated");
+  await expect(toast(admin)).toContainText("Balance updated");
   await admin.goto("/manage/audit?action=balance.credit");
   await expect(admin.getByTestId("audit-table")).toContainText("balance.credit");
 

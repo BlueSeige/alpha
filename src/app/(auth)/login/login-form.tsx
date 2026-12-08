@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -7,7 +8,10 @@ import { AuthCard } from "@/components/auth/auth-card";
 import { PasswordField } from "@/components/auth/password-field";
 import { TextField } from "@/components/auth/text-field";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
+import { Notice } from "@/components/ui/notice";
 import { authClient } from "@/lib/auth-client";
+import { notifyError } from "@/lib/toast";
 import { firstErrors, loginSchema } from "@/lib/validation/auth";
 
 export function LoginForm({ next, passwordWasReset }: { next: string; passwordWasReset: boolean }) {
@@ -36,7 +40,9 @@ export function LoginForm({ next, passwordWasReset }: { next: string; passwordWa
       password: parsed.data.password,
     });
     if (error) {
-      setFormError(error.message ?? "Could not log in. Please try again.");
+      const message = error.message ?? "Could not log in. Please try again.";
+      setFormError(message);
+      notifyError("Could not log in", message);
       setPending(false);
       return;
     }
@@ -49,19 +55,14 @@ export function LoginForm({ next, passwordWasReset }: { next: string; passwordWa
   return (
     <AuthCard title="Welcome back!" subtitle="Log in to your account">
       {passwordWasReset && (
-        <p role="status" className="mb-4 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">
-          Your password has been reset. Log in with your new password.
-        </p>
+        <Notice tone="success" className="mb-4">Your password has been reset. Log in with your new password.</Notice>
       )}
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <TextField label="Email address" name="email" type="email" autoComplete="email" error={errors.email} />
         <PasswordField label="Password" name="password" autoComplete="current-password" error={errors.password} />
-        {formError && (
-          <p role="alert" className="text-sm text-destructive">
-            {formError}
-          </p>
-        )}
+        {formError && <FormError>{formError}</FormError>}
         <Button type="submit" size="lg" className="h-11 w-full" disabled={pending}>
+          {pending && <Loader2 aria-hidden className="animate-spin" />}
           {pending ? "Logging in…" : "Log in"}
         </Button>
       </form>

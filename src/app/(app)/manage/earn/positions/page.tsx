@@ -1,3 +1,4 @@
+import { StatusPill } from "@/components/ui/status-pill";
 import { Layers } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { Metadata } from "next";
@@ -83,7 +84,7 @@ export default async function EarnPositionsPage({ searchParams }: { searchParams
                 <td className="p-4 tabular-nums">{p.principal} {p.assetSymbol}</td>
                 <td className="p-4 tabular-nums">{p.status === "CLOSED" ? `${p.payout} paid${p.closedByAdmin ? " (admin)" : ""}` : `${p.roiPct}%`}</td>
                 <td className="p-4 whitespace-nowrap text-muted-foreground">{p.maturesAt ? formatDateTime(p.maturesAt) : "-"}</td>
-                <td className="p-4">{POSITION_STATUS_LABEL[p.status]}</td>
+                <td className="p-4"><StatusPill status={p.status} label={POSITION_STATUS_LABEL[p.status]} /></td>
                 <td className="w-44 p-4">
                   {p.status === "ACTIVE" && (
                     <ActionDialog

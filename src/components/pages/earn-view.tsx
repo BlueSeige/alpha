@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/notice";
 import Link from "next/link";
 import { EarnHeaderStats } from "@/components/earn/earn-header-stats";
 import { EarnTabs } from "@/components/earn/earn-tabs";
@@ -33,9 +34,9 @@ export async function EarnView({ kind, userId, mode, tab: rawTab, isAdmin }: Pro
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       {!allowed && (
-        <p role="status" data-testid="demo-only-notice" className="rounded-xl border border-border bg-card p-4 text-sm">
+        <Notice tone="warning" data-testid="demo-only-notice">
           {PLATFORM_PRODUCT_DEMO_ONLY}. Switch to your demo account to try {info.label.toLowerCase()}.
-        </p>
+        </Notice>
       )}
       <EarnHeaderStats
         kind={kind}

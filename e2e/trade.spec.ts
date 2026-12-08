@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { ADMIN, login, register } from "./helpers";
+import { ADMIN, login, register, toast } from "./helpers";
 
 // Several tests drive two signed-in browsers through slow dev-server pages and server actions.
 test.describe.configure({ timeout: 180_000 });
@@ -62,8 +62,8 @@ async function placeTrade(page: Page, amount: string, direction: "Buy" | "Sell" 
   await form.getByRole("button", { name: `${direction} BTC` }).click();
   await expect(form.locator("p[role='alert']")).toContainText(`The most you can lose is $${Number(amount).toFixed(2)}`);
   await form.getByRole("button", { name: "Confirm" }).click();
-  const status = form.locator("p[role='status']");
-  await expect(status).toContainText(`${direction} trade TRD-`);
+  const status = toast(page, "Trade opened");
+  await expect(status).toContainText(`${direction}`);
   const reference = ((await status.textContent()) ?? "").match(/TRD-[A-Z0-9]{8}/)?.[0];
   if (!reference) throw new Error("No trade reference in the confirmation");
   return reference;
@@ -222,7 +222,7 @@ test("Convert swaps two assets, appears under Swaps and moves the balances", asy
   await form.getByLabel("Amount").fill("100");
   await expect(form.getByTestId("convert-estimate")).not.toHaveText("0.00000000");
   await form.getByRole("button", { name: "Convert" }).click();
-  await expect(form.locator("p[role='status']")).toContainText("Converted. You received");
+  await expect(toast(page, "Swap confirmed")).toContainText("Converted. You received");
 
   await page.getByTestId("my-trades").getByRole("tab", { name: "Swaps" }).click();
   await expect(page.getByTestId("swaps-table").locator("tbody tr").first()).toContainText("-100 USD");
@@ -246,7 +246,7 @@ test("a trading lock shows its reason and blocks the ticket", async ({ page, bro
   await admin.getByLabel("Reason").fill("risk review");
   await admin.getByRole("button", { name: "Lock trading" }).last().click();
   await admin.getByRole("button", { name: "Confirm" }).click();
-  await expect(admin.locator("p[role='status']")).toHaveText("Restriction applied");
+  await expect(toast(admin)).toContainText("Restriction applied");
 
   await page.goto("/trade?symbol=BTC");
   await expect(page.getByTestId("restriction-banner")).toContainText("risk review");

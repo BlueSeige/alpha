@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/notice";
 import type { Subject } from "@/components/pages/notifications-view";
 import { DepositLauncher } from "@/components/transfers/deposit-launcher";
 import { TransferFilters } from "@/components/transfers/transfer-filters";
@@ -25,7 +26,7 @@ export async function DepositView({ subject, mode, filters, readOnly = false }: 
         </div>
         <TransferFilters q={filters.q ?? ""} status={filters.status ?? ""} placeholder="Search for deposits" />
       </div>
-      {disabledReason && choices && <p role="status" className="text-sm text-muted-foreground">{disabledReason}</p>}
+      {disabledReason && choices && <Notice tone="warning" compact>{disabledReason}</Notice>}
       <TransferTable rows={rows} kind="DEPOSIT" filtered={Boolean(filters.q || filters.status)} />
     </section>
   );

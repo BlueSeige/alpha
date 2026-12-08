@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -8,7 +9,9 @@ import { PasswordField } from "@/components/auth/password-field";
 import { SelectField } from "@/components/auth/select-field";
 import { TextField } from "@/components/auth/text-field";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 import { authClient } from "@/lib/auth-client";
+import { notifyError, notifySuccess } from "@/lib/toast";
 import { DIAL_CODES, type Country } from "@/lib/countries";
 import { CURRENCIES, firstErrors, registerSchema, toSignUpPayload } from "@/lib/validation/auth";
 
@@ -55,14 +58,15 @@ export function RegisterForm({ countries, initialReferral = "" }: { countries: C
     const { error } = await authClient.signUp.email(toSignUpPayload(parsed.data));
     if (error) {
       const duplicate = error.status === 422 || /exist/i.test(error.message ?? "");
-      setFormError(
-        duplicate
-          ? "An account with this email already exists. Log in instead."
-          : (error.message ?? "Could not create your account. Please try again."),
-      );
+      const message = duplicate
+        ? "An account with this email already exists. Log in instead."
+        : (error.message ?? "Could not create your account. Please try again.");
+      setFormError(message);
+      notifyError("Account not created", message);
       setPending(false);
       return;
     }
+    notifySuccess("Welcome aboard", "Your account is ready.");
     router.push("/dashboard");
     router.refresh();
   }
@@ -119,12 +123,9 @@ export function RegisterForm({ countries, initialReferral = "" }: { countries: C
             Have a referral code?
           </button>
         )}
-        {formError && (
-          <p role="alert" className="text-sm text-destructive">
-            {formError}
-          </p>
-        )}
+        {formError && <FormError>{formError}</FormError>}
         <Button type="submit" size="lg" className="h-11 w-full" disabled={pending}>
+          {pending && <Loader2 aria-hidden className="animate-spin" />}
           {pending ? "Creating account…" : "Create account"}
         </Button>
       </form>

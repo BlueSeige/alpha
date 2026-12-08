@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/notice";
 import Link from "next/link";
 import { EarnTabs } from "@/components/earn/earn-tabs";
 import { PositionsTable } from "@/components/earn/positions-table";
@@ -53,9 +54,9 @@ export async function RealEstateView(props: Props) {
   return (
     <div className="space-y-6">
       {!allowed && (
-        <p role="status" data-testid="demo-only-notice" className="rounded-xl border border-border bg-card p-4 text-sm">
+        <Notice tone="warning" data-testid="demo-only-notice">
           {PLATFORM_PRODUCT_DEMO_ONLY}. Switch to your demo account to try real estate.
-        </p>
+        </Notice>
       )}
       <section className="flex flex-wrap items-start justify-between gap-4">
         <div>

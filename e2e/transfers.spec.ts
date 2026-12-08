@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { ADMIN, login, register } from "./helpers";
+import { ADMIN, login, register, toast } from "./helpers";
 
 // Each test drives two signed-in browsers through slow dev-server pages and server actions.
 test.describe.configure({ timeout: 180_000 });
@@ -34,7 +34,7 @@ async function setAddress(admin: Page, slotId: string, label: string, address: s
   const enabled = slot.getByRole("checkbox", { name: "Enabled" });
   if (!(await enabled.isChecked())) await enabled.check();
   await slot.getByRole("button", { name: "Save address" }).click();
-  await expect(slot.locator("p[role='status']")).toHaveText("Address saved");
+  await expect(toast(admin)).toContainText("Address saved");
 }
 
 /** The waiting row of a user, found by their unique e-mail address. */
@@ -225,7 +225,7 @@ test("a withdrawal lock refuses the request with its reason and locks nothing", 
   await admin.getByLabel("Reason").fill("source of funds review");
   await admin.getByRole("button", { name: "Lock withdrawals" }).last().click();
   await admin.getByRole("button", { name: "Confirm" }).click();
-  await expect(admin.locator("p[role='status']")).toHaveText("Restriction applied");
+  await expect(toast(admin)).toContainText("Restriction applied");
 
   await useRealAccount(page);
   await page.goto("/withdraw");

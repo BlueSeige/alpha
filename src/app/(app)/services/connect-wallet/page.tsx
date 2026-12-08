@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/notice";
 import { Wallet } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ShieldCheck } from "lucide-react";
@@ -47,7 +48,7 @@ export default async function Page() {
       </section>
       <section className="rounded-2xl border border-border bg-card p-5">
         <h2 className="mb-4 font-semibold">Connect a wallet</h2>
-        {full && <p role="status" className="mb-3 text-sm text-muted-foreground">You have reached the limit. Remove a wallet to add another.</p>}
+        {full && <Notice tone="warning" compact className="mb-3">You have reached the limit. Remove a wallet to add another.</Notice>}
         <AddWalletForm disabled={full} />
       </section>
     </div>

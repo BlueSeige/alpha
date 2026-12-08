@@ -1,3 +1,4 @@
+import { StatusPill } from "@/components/ui/status-pill";
 import Link from "next/link";
 import { loadViewSubject } from "@/app/view/[userId]/load";
 import { PositionsTable } from "@/components/earn/positions-table";
@@ -71,7 +72,7 @@ export default async function ViewEarn({
               <>
                 <p className="mt-1 font-mono font-semibold">{maskCard(card.last4)}</p>
                 <p className="text-muted-foreground">
-                  {CARD_STATUS_LABEL[card.status]}, expires {formatExpiry(card.expMonth, card.expYear)}
+                  <StatusPill status={card.status} label={CARD_STATUS_LABEL[card.status]} className="mr-1" /> expires {formatExpiry(card.expMonth, card.expYear)}
                   {card.status === "DECLINED" && card.declineReason ? `, reason: ${card.declineReason}` : ""}
                 </p>
               </>

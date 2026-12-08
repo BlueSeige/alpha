@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/notice";
 import { History, Radio } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Plus } from "lucide-react";
@@ -86,7 +87,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
       {tab === "signals" && (
         <div className="space-y-6">
-          {blockedReason && <p role="status" className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">{blockedReason}. Switch to your demo account to buy a signal.</p>}
+          {blockedReason && <Notice tone="warning" compact>{blockedReason}. Switch to your demo account to buy a signal.</Notice>}
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">Signals</h2>
             {isAdmin && (

@@ -1,12 +1,15 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { PasswordField } from "@/components/auth/password-field";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 import { authClient } from "@/lib/auth-client";
+import { notifyError } from "@/lib/toast";
 import { firstErrors, resetConfirmSchema } from "@/lib/validation/auth";
 
 const INVALID_LINK = "This reset link is invalid or has expired.";
@@ -20,9 +23,7 @@ export function ConfirmResetForm({ token }: { token: string | null }) {
   if (!token) {
     return (
       <AuthCard title="Reset link problem">
-        <p role="alert" className="text-sm text-destructive">
-          {INVALID_LINK}
-        </p>
+        <FormError>{INVALID_LINK}</FormError>
         <Link href="/reset-password" className="mt-4 inline-block text-sm text-primary underline underline-offset-4">
           Request a new link
         </Link>
@@ -47,6 +48,7 @@ export function ConfirmResetForm({ token }: { token: string | null }) {
     const { error } = await authClient.resetPassword({ newPassword: parsed.data.password, token: token! });
     if (error) {
       setFormError(`${INVALID_LINK} Request a new one.`);
+      notifyError("Password not reset", INVALID_LINK);
       setPending(false);
       return;
     }
@@ -58,12 +60,9 @@ export function ConfirmResetForm({ token }: { token: string | null }) {
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <PasswordField label="New password" name="password" autoComplete="new-password" error={errors.password} />
         <PasswordField label="Repeat new password" name="confirmPassword" autoComplete="new-password" error={errors.confirmPassword} />
-        {formError && (
-          <p role="alert" className="text-sm text-destructive">
-            {formError}
-          </p>
-        )}
+        {formError && <FormError>{formError}</FormError>}
         <Button type="submit" size="lg" className="h-11 w-full" disabled={pending}>
+          {pending && <Loader2 aria-hidden className="animate-spin" />}
           {pending ? "Saving…" : "Reset password"}
         </Button>
       </form>

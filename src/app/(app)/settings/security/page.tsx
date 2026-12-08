@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Notice } from "@/components/ui/notice";
 import { PasswordForm } from "@/components/settings/password-form";
 import { SettingsCard, SettingsPage } from "@/components/settings/settings-page";
 import { TwoFactorPanel } from "@/components/settings/two-factor-panel";
@@ -11,9 +12,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   return (
     <SettingsPage title="Security" subtitle="Email, password and two-factor authentication.">
       {required === "1" && !user.twoFactorEnabled && (
-        <p role="status" className="rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">
-          Administrator accounts must turn on two-factor authentication before using the console.
-        </p>
+        <Notice tone="warning">Administrator accounts must turn on two-factor authentication before using the console.</Notice>
       )}
       <SettingsCard title="Email">
         <p className="break-all text-sm font-medium" data-testid="security-email">{user.email}</p>

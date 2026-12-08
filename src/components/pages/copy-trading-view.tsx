@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/notice";
 import { SearchX, Users } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
@@ -35,10 +36,10 @@ export async function CopyTradingView({ userId, mode, isAdmin, isPrime, tab: raw
   return (
     <div className="space-y-6">
       {blocked && (
-        <p role="status" data-testid="copy-blocked-notice" className="rounded-xl border border-border bg-card p-4 text-sm">
+        <Notice tone="warning" data-testid="copy-blocked-notice">
           {blocked}
           {allowed && !isPrime && <> <Link href="/services/subscribe" className="font-medium text-primary hover:underline">See the plans</Link>.</>}
-        </p>
+        </Notice>
       )}
       <EarnTabs base="/earn/copy-trading" tabs={TABS} active={tab} label="Copy trading sections" />
 

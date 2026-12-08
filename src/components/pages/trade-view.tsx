@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/notice";
 import type { Subject } from "@/components/pages/notifications-view";
 import { RestrictionBanner } from "@/components/shell/restriction-banner";
 import { MyTrades } from "@/components/trade/my-trades";
@@ -55,9 +56,9 @@ export async function TradeView({ subject, mode, symbol, readOnly = false, simul
       <h1 className="sr-only">Trade</h1>
       <RestrictionBanner userId={subject.userId} kind="TRADING_LOCKED" />
       {mode === "DEMO" && (
-        <p role="status" data-testid="demo-banner" className="rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm">{DEMO_BANNER}</p>
+        <Notice tone="info" compact data-testid="demo-banner">{DEMO_BANNER}</Notice>
       )}
-      {unavailable && <p role="status" className="text-sm text-muted-foreground">{unavailable}</p>}
+      {unavailable && <Notice tone="warning" compact>{unavailable}</Notice>}
       <TradeWorkspace
         ticket={ticket}
         initialSymbol={selected?.symbol ?? null}

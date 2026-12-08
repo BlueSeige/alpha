@@ -49,9 +49,11 @@ export function TradeTicket({ ticket, symbol, onSymbol, live, lockedReason }: Pr
 type OrderProps = { direction: "BUY" | "SELL"; ticket: TicketData; symbol: string | null; onSymbol: (symbol: string) => void; live: Record<string, LiveQuote> | null; disabled: boolean };
 
 /** "BTCUSD Buy, $100.00 at 25x", built from what was submitted. */
-function orderSummary(data: FormData): string {
+function orderSummary(data: FormData, message: string): string {
   const stake = Number(data.get("stake"));
-  return `${data.get("symbol")} ${data.get("directionLabel")}, ${formatMoney(Number.isFinite(stake) ? stake : 0)} at ${data.get("leverage")}x`;
+  const reference = message.match(/TRD-[A-Z0-9]+/)?.[0];
+  const summary = `${data.get("symbol")} ${data.get("directionLabel")}, ${formatMoney(Number.isFinite(stake) ? stake : 0)} at ${data.get("leverage")}x`;
+  return reference ? `${summary} · ${reference}` : summary;
 }
 
 function OrderForm({ direction, ticket, symbol, onSymbol, live, disabled }: OrderProps) {
@@ -87,8 +89,8 @@ function OrderForm({ direction, ticket, symbol, onSymbol, live, disabled }: Orde
       testId="order-form"
       confirm={{ message: "Open a {directionLabel} trade on {symbol} of {stakeLabel} at {leverage}x, about {units} units. The most you can lose is {stakeLabel}." }}
       onSuccess={() => setStake("")}
-      toast={{ title: "Trade opened", description: (data) => orderSummary(data), errorTitle: "Trade not opened" }}
-      celebrate={{ title: "Trade opened", description: (data) => orderSummary(data) }}
+      toast={{ title: "Trade opened", description: orderSummary, errorTitle: "Trade not opened" }}
+      celebrate={{ title: "Trade opened", description: orderSummary }}
     >
       <input type="hidden" name="direction" value={direction} />
       <input type="hidden" name="directionLabel" value={word} />

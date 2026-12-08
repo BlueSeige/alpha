@@ -1,9 +1,9 @@
+import { DirectionPill } from "@/components/ui/status-pill";
 import { followIdeaAction } from "@/actions/signals";
 import { TextField } from "@/components/auth/text-field";
 import { ActionForm } from "@/components/manage/action-form";
 import type { IdeaRow } from "@/lib/signals/queries";
 import { DIRECTION_LABEL, DURATION_LABEL, MIN_STAKE_USD, type DurationSeconds } from "@/lib/trades/labels";
-import { cn } from "@/lib/utils";
 
 export function TradeIdeaCard({ idea }: { idea: IdeaRow }) {
   return (
@@ -11,7 +11,7 @@ export function TradeIdeaCard({ idea }: { idea: IdeaRow }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="font-semibold">
-            {idea.symbol} <span className={cn("ml-1", idea.direction === "BUY" ? "text-emerald-400" : "text-destructive")}>{DIRECTION_LABEL[idea.direction]}</span>
+            {idea.symbol} <DirectionPill direction={idea.direction} label={DIRECTION_LABEL[idea.direction]} className="ml-1" />
           </h3>
           <p className="text-xs text-muted-foreground">{idea.name} · {idea.planName}</p>
         </div>

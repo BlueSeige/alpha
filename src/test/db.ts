@@ -15,4 +15,14 @@ export async function resetDb() {
   if (rows.length === 0) return;
   const list = rows.map((r) => `"${r.tablename}"`).join(", ");
   await prisma.$executeRawUnsafe(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);
+  await seedMigrationData();
+}
+
+/** Re-inserts the rows the migrations seed (plans and the referral rate) that TRUNCATE just removed. */
+async function seedMigrationData() {
+  await prisma.$executeRawUnsafe(`
+    INSERT INTO "SubscriptionPlan" ("plan", "name", "priceUsd", "durationDays", "features", "enabled") VALUES
+      ('STARTER', 'Starter', 0, 0, ARRAY['Trading, markets and conversions', 'Deposits and withdrawals', 'Signals, staking and cold storage']::TEXT[], true),
+      ('PRIME', 'Prime', 49, 30, ARRAY['Everything in Starter', 'Follow copy-trading experts', 'Priority features as they launch']::TEXT[], true)`);
+  await prisma.$executeRawUnsafe(`INSERT INTO "PlatformSetting" ("key", "value") VALUES ('referral.commissionPct', '10')`);
 }

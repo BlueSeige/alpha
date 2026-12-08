@@ -1,12 +1,16 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { PasswordField } from "@/components/auth/password-field";
 import { TextField } from "@/components/auth/text-field";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
+import { StatusPill } from "@/components/ui/status-pill";
 import { authClient } from "@/lib/auth-client";
+import { notifyError, notifySuccess } from "@/lib/toast";
+import { twoFactorErrorText } from "@/lib/toast-message";
 
 type Setup = { totpURI: string; secret: string; backupCodes: string[] };
 
@@ -46,19 +50,22 @@ export function TwoFactorPanel({ enabled }: { enabled: boolean }) {
   const router = useRouter();
   const [setup, setSetup] = useState<Setup | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  function fail(title: string, message: string) {
+    setError(message);
+    notifyError(title, message);
+  }
 
   async function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const password = String(new FormData(event.currentTarget).get("password") ?? "");
     if (!password) return setError("Enter your password");
     setError(null);
-    setNotice(null);
     setPending(true);
     const { data, error: failure } = await authClient.twoFactor.enable({ password });
     setPending(false);
-    if (failure || !data || !("totpURI" in data)) return setError(failure?.message ?? "Could not start two-factor setup.");
+    if (failure || !data || !("totpURI" in data)) return fail("Could not start setup", failure?.message ?? "Could not start two-factor setup.");
     setSetup({ totpURI: data.totpURI, secret: secretOf(data.totpURI), backupCodes: data.backupCodes });
   }
 
@@ -70,9 +77,9 @@ export function TwoFactorPanel({ enabled }: { enabled: boolean }) {
     setPending(true);
     const { error: failure } = await authClient.twoFactor.verifyTotp({ code });
     setPending(false);
-    if (failure) return setError(failure.message ?? "That code is not correct.");
+    if (failure) return fail("Code not accepted", twoFactorErrorText(failure.message, false));
     setSetup(null);
-    setNotice("Two-factor authentication is on.");
+    notifySuccess("Two-factor is on", "You will be asked for a code each time you sign in.");
     router.refresh();
   }
 
@@ -84,21 +91,12 @@ export function TwoFactorPanel({ enabled }: { enabled: boolean }) {
     setPending(true);
     const { error: failure } = await authClient.twoFactor.disable({ password });
     setPending(false);
-    if (failure) return setError(failure.message ?? "Could not turn off two-factor authentication.");
-    setNotice("Two-factor authentication is off.");
+    if (failure) return fail("Could not turn it off", failure.message ?? "Could not turn off two-factor authentication.");
+    notifySuccess("Two-factor is off", "Your account is protected by your password only.");
     router.refresh();
   }
 
-  const errorLine = error && (
-    <p role="alert" className="text-sm text-destructive">
-      {error}
-    </p>
-  );
-  const noticeLine = notice && (
-    <p role="status" className="text-sm text-emerald-400">
-      {notice}
-    </p>
-  );
+  const errorLine = error && <FormError>{error}</FormError>;
 
   if (setup) {
     return (
@@ -131,6 +129,7 @@ export function TwoFactorPanel({ enabled }: { enabled: boolean }) {
         </div>
         {errorLine}
         <Button type="submit" size="lg" className="h-11 w-full" disabled={pending}>
+          {pending && <Loader2 aria-hidden className="animate-spin" />}
           {pending ? "Checking…" : "Turn on two-factor"}
         </Button>
       </form>
@@ -139,16 +138,14 @@ export function TwoFactorPanel({ enabled }: { enabled: boolean }) {
 
   return (
     <form onSubmit={enabled ? disable : start} noValidate className="space-y-4" data-testid={enabled ? "two-factor-disable" : "two-factor-enable"}>
-      <p className="text-sm">
-        Status:{" "}
-        <span data-testid="two-factor-state" className={enabled ? "font-medium text-emerald-400" : "font-medium text-muted-foreground"}>
-          {enabled ? "On" : "Off"}
-        </span>
+      <p className="flex items-center gap-2 text-sm">
+        Status:
+        <StatusPill data-testid="two-factor-state" status={enabled ? "ACTIVE" : "NOT_SUBMITTED"} label={enabled ? "On" : "Off"} />
       </p>
       <PasswordField label="Your password" name="password" autoComplete="current-password" />
       {errorLine}
-      {noticeLine}
       <Button type="submit" size="lg" variant={enabled ? "destructive" : "default"} className="h-11 w-full" disabled={pending}>
+        {pending && <Loader2 aria-hidden className="animate-spin" />}
         {pending ? "Working…" : enabled ? "Turn off two-factor" : "Set up two-factor"}
       </Button>
     </form>

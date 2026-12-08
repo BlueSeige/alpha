@@ -1,5 +1,7 @@
 "use client";
 
+import { SearchX } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Search } from "lucide-react";
 import { useState } from "react";
 import { DepositDialog, type DepositStart } from "@/components/transfers/deposit-dialog";
@@ -84,7 +86,7 @@ export function AssetsTable({ rows, depositChoices, withdrawAssets, disabledReas
             ))}
           </tbody>
         </table>
-        {shown.length === 0 && <p className="px-4 py-10 text-sm text-muted-foreground">No assets match your search.</p>}
+        {shown.length === 0 && <EmptyState icon={SearchX} title="No assets match your search" description="Try a different name or symbol." />}
       </div>
       {depositChoices && <DepositDialog open={depositOpen} onOpenChange={setDepositOpen} choices={depositChoices} start={deposit} simulation={simulation} />}
       {withdrawAssets && <WithdrawDialog open={withdrawOpen} onOpenChange={setWithdrawOpen} assets={withdrawAssets} start={withdraw} simulation={simulation} />}

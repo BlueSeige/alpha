@@ -9,6 +9,7 @@ import { TextareaField } from "@/components/manage/textarea-field";
 import { DialogTop } from "@/components/transfers/dialog-top";
 import { ExampleDetailsNotice } from "@/components/transfers/example-details-notice";
 import { Button } from "@/components/ui/button";
+import { SuccessPanel } from "@/components/ui/success-check";
 import { Dialog, DialogClose, DialogContent, DialogDescription } from "@/components/ui/dialog";
 import { formatUsd } from "@/lib/admin/format";
 import { BANK_DETAILS_MIN } from "@/lib/transfers/labels";
@@ -74,7 +75,7 @@ function WithdrawFlow({ assets, start, simulation }: { assets: WithdrawAsset[]; 
       <>
         <DialogTop title="Withdrawal requested" />
         <DialogDescription>An administrator will review your request.</DialogDescription>
-        <p role="status" className="mt-4 rounded-xl bg-secondary/60 p-4 text-sm">{doneMessage}</p>
+        <SuccessPanel title="Sent for review" description={doneMessage} className="mt-2" />
         <DialogClose asChild><Button className="mt-6 h-11 w-full">Done</Button></DialogClose>
       </>
     );
@@ -125,6 +126,7 @@ function WithdrawFlow({ assets, start, simulation }: { assets: WithdrawAsset[]; 
         onSuccess={(message) => { setDoneMessage(message); setStep("done"); }}
         className="mt-4"
         testId="withdraw-form"
+        toast={{ title: "Withdrawal requested", errorTitle: "Withdrawal not requested" }}
       >
         <input type="hidden" name="method" value={method} />
         {method === "CRYPTO" ? (

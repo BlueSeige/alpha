@@ -1,9 +1,10 @@
 "use client";
 
-import { AlertCircle, AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 import { SuccessPanel } from "@/components/ui/success-check";
 import type { ActionResult } from "@/lib/admin/action";
 import { confirmMessage, type ConfirmSpec } from "@/lib/admin/form";
@@ -107,10 +108,7 @@ export function ActionForm({
         </p>
       )}
       {failure && (
-        <p role="alert" className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
-          <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0 text-red-400" />
-          <span>{failure}</span>
-        </p>
+<FormError>{failure}</FormError>
       )}
       <Button type="submit" size="lg" variant={variant} className="h-11 w-full" disabled={pending || disabled}>
         {pending && <Loader2 aria-hidden className="animate-spin" />}

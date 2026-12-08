@@ -1,3 +1,5 @@
+import { Vault } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { addToVaultAction, removeFromVaultAction } from "@/actions/vaults";
@@ -66,6 +68,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   action={addToVaultAction}
                   submitLabel="Move to cold storage"
                   disabled={candidates.length === 0}
+                  toast={{ title: "Moved to cold storage" }}
+                  celebrate={{ title: "Locked in cold storage", description: (_data, message) => message }}
                 >
                   <SelectField label="Asset" name="symbol" required defaultValue="">
                     <option value="" disabled>Choose an asset</option>
@@ -104,6 +108,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                           description="The amount becomes available again straight away."
                           action={removeFromVaultAction}
                           submitLabel="Move to wallet"
+                          toast={{ title: "Moved to your wallet" }}
                         >
                           <input type="hidden" name="symbol" value={row.symbol} />
                           <TextField label="Amount" name="amount" inputMode="decimal" autoComplete="off" defaultValue={row.amount.toFixed()} endAdornment={<span className="text-sm font-semibold">{row.symbol}</span>} className="pr-20" required />
@@ -112,7 +117,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     </tr>
                   ))}
                   {vault.length === 0 && (
-                    <tr><td colSpan={5} className="p-6 font-medium" data-testid="vault-empty">No cold storage assets found</td></tr>
+                    <tr><td colSpan={5} data-testid="vault-empty"><EmptyState icon={Vault} title="No cold storage assets found" description="Add an asset to lock it away from trading." /></td></tr>
                   )}
                 </tbody>
               </table>

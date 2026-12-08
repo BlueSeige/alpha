@@ -1,3 +1,5 @@
+import { SearchX } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { UserBadges } from "@/components/manage/badges";
@@ -82,7 +84,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               </tr>
             ))}
             {rows.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">No users match.</td></tr>
+              <tr><td colSpan={6}><EmptyState icon={SearchX} title="No users match" description="Try a different name or email." /></td></tr>
             )}
           </tbody>
         </table>

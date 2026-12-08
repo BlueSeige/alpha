@@ -1,9 +1,10 @@
 import { formatDateTime, formatUsd } from "@/lib/admin/format";
 import { METHOD_LABEL, PROVIDERS, STATUS_LABEL, isProvider } from "@/lib/transfers/labels";
 import type { TransferRow } from "@/lib/transfers/queries";
-import { cn } from "@/lib/utils";
+import { ArrowDownToLine, ArrowUpFromLine, SearchX } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StatusPill } from "@/components/ui/status-pill";
 
-const STATUS_STYLE = { PENDING: "text-amber-400", COMPLETED: "text-emerald-400", DECLINED: "text-destructive" } as const;
 const th = "px-4 py-3 font-medium";
 
 function methodLabel(row: TransferRow): string {
@@ -29,7 +30,7 @@ export function TransferTable({ rows, kind, filtered }: { rows: TransferRow[]; k
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id} className="border-t border-border" data-testid={`transfer-${row.reference}`}>
+            <tr key={row.id} className="row-in border-t border-border" data-testid={`transfer-${row.reference}`}>
               <td className="px-4 py-3 text-muted-foreground">{formatDateTime(row.createdAt)}</td>
               <td className="px-4 py-3 font-mono text-xs">{row.reference}</td>
               <td className="px-4 py-3">{methodLabel(row)}</td>
@@ -37,7 +38,7 @@ export function TransferTable({ rows, kind, filtered }: { rows: TransferRow[]; k
               <td className="px-4 py-3 text-right tabular-nums">{row.amount} {row.symbol}</td>
               <td className="px-4 py-3 text-right tabular-nums">{formatUsd(row.usdValue)}</td>
               <td className="px-4 py-3">
-                <span className={cn("font-medium", STATUS_STYLE[row.status])}>{STATUS_LABEL[row.status]}</span>
+                <StatusPill status={row.status} label={STATUS_LABEL[row.status]} />
                 {row.status === "DECLINED" && row.declineReason && <p className="mt-0.5 max-w-xs text-xs text-muted-foreground">{row.declineReason}</p>}
               </td>
             </tr>
@@ -45,9 +46,12 @@ export function TransferTable({ rows, kind, filtered }: { rows: TransferRow[]; k
         </tbody>
       </table>
       {rows.length === 0 && (
-        <p className="px-4 py-10 text-sm text-muted-foreground">
-          {filtered ? `No ${noun} match your search.` : `You have not made any ${noun} yet.`}
-        </p>
+        <EmptyState
+          icon={filtered ? SearchX : kind === "DEPOSIT" ? ArrowDownToLine : ArrowUpFromLine}
+          title={filtered ? `No ${noun} match your search` : `You have not made any ${noun} yet`}
+          description={filtered ? "Try a different reference or amount." : kind === "DEPOSIT" ? "Your deposits and their review status appear here." : "Your withdrawal requests and their review status appear here."}
+          action={filtered ? undefined : { label: kind === "DEPOSIT" ? "Make a deposit" : "Request a withdrawal", href: kind === "DEPOSIT" ? "/deposit" : "/withdraw" }}
+        />
       )}
     </div>
   );

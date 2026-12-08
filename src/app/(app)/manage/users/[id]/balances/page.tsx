@@ -1,3 +1,5 @@
+import { History, Wallet } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { fundUserAction } from "@/actions/admin/funding";
 import { SelectField } from "@/components/auth/select-field";
@@ -110,7 +112,7 @@ export default async function BalancesPage({
                 </tr>
               ))}
               {holdings.length === 0 && (
-                <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">No assets in this account.</td></tr>
+                <tr><td colSpan={4}><EmptyState icon={Wallet} title="No assets in this account" /></td></tr>
               )}
             </tbody>
           </table>
@@ -141,7 +143,7 @@ export default async function BalancesPage({
                 </tr>
               ))}
               {history.rows.length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">No activity yet.</td></tr>
+                <tr><td colSpan={5}><EmptyState icon={History} title="No activity yet" /></td></tr>
               )}
             </tbody>
           </table>

@@ -1,3 +1,5 @@
+import { History, Radio } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -94,7 +96,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             )}
           </div>
           {plans.length === 0 ? (
-            <p className="text-sm text-muted-foreground" data-testid="signals-empty">No signals are available yet.</p>
+            <EmptyState icon={Radio} title="No signals are available yet" description="New signal plans appear here when they are published." data-testid="signals-empty" />
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {plans.map((plan) => (
@@ -115,7 +117,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
       {tab === "history" && (
         purchases.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground" data-testid="history-empty">No signal purchases on this account yet.</p>
+          <EmptyState icon={History} title="No signal purchases on this account yet" data-testid="history-empty" />
         ) : (
           <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-5 text-sm" data-testid="history-list">
             {purchases.map((p) => (

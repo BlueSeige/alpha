@@ -11,6 +11,8 @@ import { DialogTop } from "@/components/transfers/dialog-top";
 import { ExampleDetailsNotice } from "@/components/transfers/example-details-notice";
 import { Stepper, type StepItem } from "@/components/transfers/stepper";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/form-error";
+import { SuccessPanel } from "@/components/ui/success-check";
 import { Dialog, DialogClose, DialogContent, DialogDescription } from "@/components/ui/dialog";
 import { brand } from "@/config/brand";
 import { formatUsd } from "@/lib/admin/format";
@@ -83,7 +85,7 @@ function DepositFlow({ choices, start, simulation }: { choices: DepositChoices; 
       <>
         <DialogTop title="Deposit submitted" />
         <DialogDescription>An administrator will review your payment.</DialogDescription>
-        <p role="status" className="mt-4 rounded-xl bg-secondary/60 p-4 text-sm">{doneMessage}</p>
+        <SuccessPanel title="Sent for review" description={doneMessage} className="mt-2" />
         <DialogClose asChild><Button className="mt-6 h-11 w-full">Done</Button></DialogClose>
       </>
     );
@@ -130,6 +132,7 @@ function DepositFlow({ choices, start, simulation }: { choices: DepositChoices; 
           onSuccess={(message) => { setDoneMessage(message); setStep("done"); }}
           className="mt-4"
           testId="deposit-form"
+          toast={{ title: "Deposit submitted", errorTitle: "Deposit not submitted" }}
         >
           <input type="hidden" name="method" value={method} />
           {method !== "BANK" && <input type="hidden" name="symbol" value={symbol} />}
@@ -175,7 +178,7 @@ function DepositFlow({ choices, start, simulation }: { choices: DepositChoices; 
               />
             </label>
             {fileError ? (
-              <p role="alert" className="text-sm text-destructive">{fileError}</p>
+              <FieldError>{fileError}</FieldError>
             ) : (
               <p className="text-xs text-muted-foreground">PNG, JPEG, WebP or PDF, up to 4 MB.</p>
             )}

@@ -1,3 +1,5 @@
+import { History } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatDateTime, formatUsd } from "@/lib/admin/format";
 import type { ActivityRow } from "@/lib/assets/view";
 import { cn } from "@/lib/utils";
@@ -9,7 +11,7 @@ export function ActivityPanel({ rows }: { rows: ActivityRow[] }) {
       <h2 className="text-sm font-semibold">Recent activity</h2>
       <ul className="mt-3 flex-1 space-y-2 overflow-y-auto" data-testid="activity-list">
         {rows.map((row) => (
-          <li key={row.id} className="flex items-center justify-between gap-3 rounded-xl bg-secondary/40 px-3 py-2.5 text-sm">
+          <li key={row.id} className="row-in flex items-center justify-between gap-3 rounded-xl bg-secondary/40 px-3 py-2.5 text-sm">
             <div className="min-w-0">
               <p className="font-medium">{row.label}</p>
               <p className="text-xs text-muted-foreground">{formatDateTime(row.createdAt)}</p>
@@ -22,7 +24,7 @@ export function ActivityPanel({ rows }: { rows: ActivityRow[] }) {
             </div>
           </li>
         ))}
-        {rows.length === 0 && <li className="py-10 text-center text-sm text-muted-foreground">No recent activity yet.</li>}
+        {rows.length === 0 && <li><EmptyState icon={History} title="No recent activity yet" description="Deposits, trades and swaps show up here." /></li>}
       </ul>
     </div>
   );

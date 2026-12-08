@@ -1,3 +1,5 @@
+import { CreditCard } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { Metadata } from "next";
 import { PlanForm } from "@/components/manage/plan-form";
 import { ReferralRateForm } from "@/components/manage/referral-rate-form";
@@ -40,7 +42,7 @@ export default async function PlansPage() {
       <div className="space-y-3">
         <h2 className="font-medium">Recent subscriptions</h2>
         {subscriptions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No subscriptions yet.</p>
+          <EmptyState className="rounded-xl border border-border" icon={CreditCard} title="No subscriptions yet" />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm" data-testid="subscriptions-table">

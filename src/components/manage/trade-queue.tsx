@@ -1,3 +1,6 @@
+import { DirectionPill, StatusPill } from "@/components/ui/status-pill";
+import { Inbox } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { closeTradeAtLiveAction, closeTradeAtPriceAction, closeTradeWithResultAction } from "@/actions/admin/trades";
 import { TextField } from "@/components/auth/text-field";
@@ -66,18 +69,18 @@ function Actions({ row, simulation }: { row: QueueTrade; simulation: boolean }) 
 function Row({ row, simulation }: { row: QueueTrade; simulation: boolean }) {
   const open = row.status === "OPEN";
   return (
-    <li data-testid={`trade-row-${row.id}`} className="rounded-xl border border-border bg-background p-4">
+    <li data-testid={`trade-row-${row.id}`} className="row-in rounded-xl border border-border bg-background p-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <p className="font-medium">
-            {row.reference} <Badge variant={row.mode === "REAL" ? "default" : "secondary"} className="ml-1">{row.mode === "REAL" ? "Real" : "Demo"}</Badge>
+            {row.reference} <Badge variant={row.mode === "REAL" ? "default" : "secondary"} className="ml-1">{row.mode === "REAL" ? "Real" : "Demo"}</Badge> <StatusPill status={row.status} className="ml-1" />
           </p>
           <p className="text-sm">
             <Link href={`/manage/users/${row.userId}`} className="text-primary hover:underline">{row.userName}</Link>{" "}
             <span className="text-muted-foreground">{row.userEmail}</span>
           </p>
           <p className="text-sm tabular-nums">
-            <span className={row.direction === "BUY" ? "text-emerald-400" : "text-destructive"}>{DIRECTION_LABEL[row.direction]}</span>{" "}
+            <DirectionPill direction={row.direction} label={DIRECTION_LABEL[row.direction]} />{" "}
             {row.symbol} · {formatMoney(Number(row.stake))} at {row.leverage}x · {SHORT_DURATION[row.durationSeconds as DurationSeconds] ?? `${row.durationSeconds}s`} · entry {formatPrice(row.entryPrice)}
           </p>
           {open ? (
@@ -106,14 +109,14 @@ export function TradeQueue({ open, closed, simulation = false }: { open: QueueTr
         <h2 className="font-medium">Open trades ({open.length})</h2>
         <ul className="mt-3 space-y-3" data-testid="trades-open">
           {open.map((row) => <Row key={row.id} row={row} simulation={simulation} />)}
-          {open.length === 0 && <li className="rounded-xl border border-border p-6 text-sm text-muted-foreground">No open trades.</li>}
+          {open.length === 0 && <li className="rounded-xl border border-border"><EmptyState icon={Inbox} title="No open trades." /></li>}
         </ul>
       </div>
       <div>
         <h2 className="font-medium">Recently closed</h2>
         <ul className="mt-3 space-y-3" data-testid="trades-closed">
           {closed.map((row) => <Row key={row.id} row={row} simulation={simulation} />)}
-          {closed.length === 0 && <li className="rounded-xl border border-border p-6 text-sm text-muted-foreground">No closed trades yet.</li>}
+          {closed.length === 0 && <li className="rounded-xl border border-border"><EmptyState icon={Inbox} title="No closed trades yet." /></li>}
         </ul>
       </div>
     </div>

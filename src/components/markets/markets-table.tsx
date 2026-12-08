@@ -1,10 +1,14 @@
 "use client";
 
-import { Search, Star } from "lucide-react";
+import { SearchX, Search, Star } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toggleWatchAction } from "@/actions/trades";
+import { notifyError } from "@/lib/toast";
 import { usePrices } from "@/components/markets/use-prices";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Flash } from "@/components/ui/flash";
+import { FormError } from "@/components/ui/form-error";
 import { Input } from "@/components/ui/input";
 import type { InstrumentCategory } from "@/generated/prisma/enums";
 import { formatPercent, formatPrice, pnlTone } from "@/lib/trades/format";
@@ -41,6 +45,7 @@ export function MarketsTable({ rows, simulation = false }: { rows: MarketRow[]; 
       if (!result.ok) {
         setStars((current) => flip(current, symbol, was));
         setError(result.error);
+        notifyError("Watchlist not updated", result.error);
       }
     });
   }
@@ -75,8 +80,8 @@ export function MarketsTable({ rows, simulation = false }: { rows: MarketRow[]; 
       </div>
       {tab === "STOCK" && <p className="text-sm text-muted-foreground" data-testid="stock-note">{STOCK_NOTE}.</p>}
       {!simulation && (tab === "FOREX" || tab === "COMMODITY") && <p className="text-sm text-muted-foreground" data-testid="forex-note">{FOREX_NOTE}</p>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <div className="relative overflow-x-auto">
+      {error && <FormError>{error}</FormError>}
+      <div key={tab} className="tab-in relative overflow-x-auto">
         <table className="w-full text-left text-sm" data-testid="markets-table">
           <thead className="text-xs text-muted-foreground">
             <tr>
@@ -94,7 +99,7 @@ export function MarketsTable({ rows, simulation = false }: { rows: MarketRow[]; 
               const stale = quote ? quote.stale : row.stale;
               const starred = stars.has(row.symbol);
               return (
-                <tr key={row.symbol} className="border-t border-border" data-testid={`market-${row.symbol}`}>
+                <tr key={row.symbol} className="row-in border-t border-border" data-testid={`market-${row.symbol}`}>
                   <td className="px-4 py-3">
                     {row.tradable ? (
                       <Link href={`/trade?symbol=${encodeURIComponent(row.symbol)}`} className="font-medium hover:text-primary">{row.symbol}</Link>
@@ -105,10 +110,10 @@ export function MarketsTable({ rows, simulation = false }: { rows: MarketRow[]; 
                     {row.category === "STOCK" && <p className="text-xs text-muted-foreground">{STOCK_NOTE}</p>}
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">
-                    {formatPrice(price)}
+                    <Flash value={price}>{formatPrice(price)}</Flash>
                     {stale && price !== null && <span className="ml-2 text-xs text-amber-400" title="The live feed is not answering; this is the last good price">stale</span>}
                   </td>
-                  <td className={cn("px-4 py-3 text-right tabular-nums", pnlTone(change))}>{formatPercent(change)}</td>
+                  <td className={cn("px-4 py-3 text-right tabular-nums", pnlTone(change))}><Flash value={change}>{formatPercent(change)}</Flash></td>
                   <td className="px-4 py-3">
                     <button
                       type="button"
@@ -125,7 +130,7 @@ export function MarketsTable({ rows, simulation = false }: { rows: MarketRow[]; 
             })}
           </tbody>
         </table>
-        {shown.length === 0 && <p className="px-4 py-10 text-sm text-muted-foreground">No markets match your search.</p>}
+        {shown.length === 0 && <EmptyState icon={SearchX} title="No markets match your search" description="Try a different name or symbol." />}
       </div>
     </div>
   );

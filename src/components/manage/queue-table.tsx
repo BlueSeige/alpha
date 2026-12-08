@@ -1,3 +1,6 @@
+import { StatusPill } from "@/components/ui/status-pill";
+import { Inbox } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { approveWithdrawalAction, confirmDepositAction, declineDepositAction, declineWithdrawalAction } from "@/actions/admin/transfers";
 import { TextField } from "@/components/auth/text-field";
@@ -6,9 +9,7 @@ import { TextareaField } from "@/components/manage/textarea-field";
 import { formatDateTime, formatUsd } from "@/lib/admin/format";
 import { METHOD_LABEL, PROVIDERS, STATUS_LABEL, isProvider } from "@/lib/transfers/labels";
 import type { QueueRow } from "@/lib/transfers/queue";
-import { cn } from "@/lib/utils";
 
-const STATUS_STYLE = { PENDING: "text-amber-400", COMPLETED: "text-emerald-400", DECLINED: "text-destructive" } as const;
 
 function methodLabel(row: QueueRow): string {
   const base = METHOD_LABEL[row.method];
@@ -69,7 +70,7 @@ function Actions({ kind, row }: { kind: "DEPOSIT" | "WITHDRAWAL"; row: QueueRow 
 function Row({ kind, row }: { kind: "DEPOSIT" | "WITHDRAWAL"; row: QueueRow }) {
   const pending = row.status === "PENDING";
   return (
-    <li data-testid={`queue-row-${row.id}`} className="rounded-xl border border-border bg-background p-4">
+    <li data-testid={`queue-row-${row.id}`} className="row-in rounded-xl border border-border bg-background p-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <p className="font-medium">{row.reference} <span className="font-normal text-muted-foreground">· {methodLabel(row)}</span></p>
@@ -91,7 +92,7 @@ function Row({ kind, row }: { kind: "DEPOSIT" | "WITHDRAWAL"; row: QueueRow }) {
           <Actions kind={kind} row={row} />
         ) : (
           <div className="text-right text-sm">
-            <p className={cn("font-medium", STATUS_STYLE[row.status])}>{STATUS_LABEL[row.status]}</p>
+            <StatusPill status={row.status} label={STATUS_LABEL[row.status]} />
             {row.decidedAt && <p className="text-xs text-muted-foreground">{formatDateTime(row.decidedAt)}</p>}
             {row.declineReason && <p className="mt-1 max-w-xs text-xs text-muted-foreground">{row.declineReason}</p>}
           </div>
@@ -109,14 +110,14 @@ export function QueueTable({ kind, pending, decided }: { kind: "DEPOSIT" | "WITH
         <h2 className="font-medium">Waiting for review ({pending.length})</h2>
         <ul className="mt-3 space-y-3" data-testid="queue-pending">
           {pending.map((row) => <Row key={row.id} kind={kind} row={row} />)}
-          {pending.length === 0 && <li className="rounded-xl border border-border p-6 text-sm text-muted-foreground">No {noun} are waiting.</li>}
+          {pending.length === 0 && <li className="rounded-xl border border-border"><EmptyState icon={Inbox} title={`No ${noun} are waiting.`} /></li>}
         </ul>
       </div>
       <div>
         <h2 className="font-medium">Recently decided</h2>
         <ul className="mt-3 space-y-3" data-testid="queue-decided">
           {decided.map((row) => <Row key={row.id} kind={kind} row={row} />)}
-          {decided.length === 0 && <li className="rounded-xl border border-border p-6 text-sm text-muted-foreground">Nothing has been decided yet.</li>}
+          {decided.length === 0 && <li className="rounded-xl border border-border"><EmptyState icon={Inbox} title="Nothing has been decided yet." /></li>}
         </ul>
       </div>
     </div>

@@ -6,6 +6,8 @@ import { cancelMyCardAction, freezeMyCardAction, requestCardAction, unfreezeMyCa
 import { BalanceVisibilityToggle } from "@/components/dashboard/balance-visibility";
 import { ActionForm } from "@/components/manage/action-form";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { StatusPill } from "@/components/ui/status-pill";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
   CARD_CVV_MASK, CARD_EXPIRY_MASK, CARD_FUNDING_NOTE, CARD_NOTICE, CARD_STATUS_LABEL, CARD_VERIFY_FIRST, formatExpiry, maskCard,
@@ -25,14 +27,6 @@ export type CardView = {
   requestedAt: string;
 };
 
-const STATUS_STYLE: Record<CardStatus, string> = {
-  REQUESTED: "border-amber-400/50 text-amber-400",
-  ACTIVE: "border-primary/60 text-primary",
-  FROZEN: "border-sky-400/50 text-sky-300",
-  DECLINED: "border-destructive/60 text-destructive",
-  CANCELLED: "border-muted-foreground/40 text-muted-foreground",
-};
-
 function CardFace({ card }: { card: CardView }) {
   const live = card.status === "ACTIVE" || card.status === "FROZEN";
   return (
@@ -40,7 +34,7 @@ function CardFace({ card }: { card: CardView }) {
       <div className="flex items-start justify-between">
         <p className="flex items-center gap-2 text-sm font-medium">
           Regular card
-          <span className={cn("rounded-full border px-2 py-0.5 text-xs", STATUS_STYLE[card.status])} data-testid="card-status">{CARD_STATUS_LABEL[card.status]}</span>
+          <StatusPill status={card.status} label={CARD_STATUS_LABEL[card.status]} data-testid="card-status" />
         </p>
         <CreditCard className="size-4 text-muted-foreground" aria-hidden />
       </div>
@@ -59,7 +53,7 @@ function CardFace({ card }: { card: CardView }) {
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return <div className="flex items-center justify-between py-3"><dt className="text-muted-foreground">{label}</dt><dd className="font-medium">{value}</dd></div>;
 }
 
@@ -77,19 +71,19 @@ export function CardPanel({ card, verified }: { card: CardView | null; verified:
         </div>
       )}
 
-      {card?.status === "REQUESTED" && <p role="status" className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">Your request is waiting for review. We will notify you when it is decided.</p>}
+      {card?.status === "REQUESTED" && <Notice tone="warning">Your request is waiting for review. We will notify you when it is decided.</Notice>}
       {card?.status === "DECLINED" && (
-        <p role="status" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm">Your last request was declined{card.declineReason ? `: ${card.declineReason}` : "."} You can request a new card.</p>
+        <Notice tone="danger">Your last request was declined{card.declineReason ? `: ${card.declineReason}` : "."} You can request a new card.</Notice>
       )}
-      {card?.status === "FROZEN" && <p role="status" className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">{card.frozenByAdmin ? "An administrator froze this card. Contact support to unfreeze it." : "This card is frozen. Unfreeze it from Settings."}</p>}
+      {card?.status === "FROZEN" && <Notice tone="info">{card.frozenByAdmin ? "An administrator froze this card. Contact support to unfreeze it." : "This card is frozen. Unfreeze it from Settings."}</Notice>}
 
       {!open && (
         <div className="space-y-2">
-          <ActionForm action={requestCardAction} submitLabel="Request a card" resetOnSuccess={false} disabled={!verified} testId="request-card">{null}</ActionForm>
+          <ActionForm action={requestCardAction} submitLabel="Request a card" resetOnSuccess={false} disabled={!verified} testId="request-card" celebrate={{ title: "Card requested", description: "An administrator will review your request." }}>{null}</ActionForm>
           {!verified && (
-            <p role="status" className="text-xs text-muted-foreground" data-testid="card-verify-note">
+            <Notice tone="warning" compact data-testid="card-verify-note">
               {CARD_VERIFY_FIRST}. <Link href="/settings/verification" className="text-primary hover:underline">Verify now</Link>
-            </p>
+            </Notice>
           )}
         </div>
       )}
@@ -114,7 +108,7 @@ export function CardPanel({ card, verified }: { card: CardView | null; verified:
                   <DetailRow label="Card holder" value={card.holderName} />
                   <DetailRow label="Card number" value={maskCard(card.status === "ACTIVE" || card.status === "FROZEN" ? card.last4 : null)} />
                   <DetailRow label="Expiry" value={formatExpiry(card.expMonth, card.expYear)} />
-                  <DetailRow label="Status" value={CARD_STATUS_LABEL[card.status]} />
+                  <DetailRow label="Status" value={<StatusPill status={card.status} label={CARD_STATUS_LABEL[card.status]} />} />
                   <DetailRow label="Requested" value={card.requestedAt} />
                 </dl>
               </SheetContent>

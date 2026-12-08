@@ -1,3 +1,5 @@
+import { CandlestickChart, History } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { Metadata } from "next";
 import { loadMarketPricesAction, setInstrumentPriceAction, setStockPriceAction } from "@/actions/admin/prices";
 import { TextField } from "@/components/auth/text-field";
@@ -93,7 +95,7 @@ export default async function PricesPage() {
               </tr>
             ))}
             {rows.length === 0 && (
-              <tr><td colSpan={8} className="p-6 text-muted-foreground">No instruments have a market price yet.</td></tr>
+              <tr><td colSpan={8}><EmptyState icon={CandlestickChart} title="No instruments have a market price yet" /></td></tr>
             )}
           </tbody>
         </table>
@@ -138,7 +140,7 @@ export default async function PricesPage() {
                   </td>
                 </tr>
               ))}
-              {stocks.length === 0 && <tr><td colSpan={5} className="p-6 text-muted-foreground">No stocks are listed.</td></tr>}
+              {stocks.length === 0 && <tr><td colSpan={5}><EmptyState icon={CandlestickChart} title="No stocks are listed" /></td></tr>}
             </tbody>
           </table>
         </div>
@@ -157,7 +159,7 @@ export default async function PricesPage() {
               <p className="mt-1 text-xs text-muted-foreground">{change.reason}</p>
             </li>
           ))}
-          {changes.length === 0 && <li className="rounded-xl border border-border p-6 text-sm text-muted-foreground">No prices have been set yet.</li>}
+          {changes.length === 0 && <li className="rounded-xl border border-border"><EmptyState icon={History} title="No prices have been set yet" /></li>}
         </ul>
       </div>
     </section>

@@ -1,3 +1,5 @@
+import { ScrollText } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { Metadata } from "next";
 import { Pager } from "@/components/manage/pager";
 import { Button } from "@/components/ui/button";
@@ -69,7 +71,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
               </tr>
             ))}
             {rows.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">Nothing recorded yet.</td></tr>
+              <tr><td colSpan={5}><EmptyState icon={ScrollText} title="Nothing recorded yet" /></td></tr>
             )}
           </tbody>
         </table>

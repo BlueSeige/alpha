@@ -6,6 +6,8 @@ import { SelectField } from "@/components/auth/select-field";
 import { TextField } from "@/components/auth/text-field";
 import { ActionForm } from "@/components/manage/action-form";
 import { ConvertForm } from "@/components/trade/convert-form";
+import { Flash } from "@/components/ui/flash";
+import { Notice } from "@/components/ui/notice";
 import type { InstrumentCategory } from "@/generated/prisma/enums";
 import { formatMoney } from "@/lib/money";
 import { formatPrice } from "@/lib/trades/format";
@@ -32,17 +34,25 @@ export function TradeTicket({ ticket, symbol, onSymbol, live, lockedReason }: Pr
           </button>
         ))}
       </div>
-      {lockedReason && <p role="status" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{lockedReason}</p>}
-      {side === "CONVERT" ? (
-        <ConvertForm assets={ticket.convertAssets} live={live} disabled={lockedReason !== null} />
-      ) : (
-        <OrderForm key={side} direction={side} ticket={ticket} symbol={symbol} onSymbol={onSymbol} live={live} disabled={lockedReason !== null} />
-      )}
+      {lockedReason && <Notice tone="danger">{lockedReason}</Notice>}
+      <div key={side === "CONVERT" ? "convert" : "order"} className="tab-in">
+        {side === "CONVERT" ? (
+          <ConvertForm assets={ticket.convertAssets} live={live} disabled={lockedReason !== null} />
+        ) : (
+          <OrderForm key={side} direction={side} ticket={ticket} symbol={symbol} onSymbol={onSymbol} live={live} disabled={lockedReason !== null} />
+        )}
+      </div>
     </div>
   );
 }
 
 type OrderProps = { direction: "BUY" | "SELL"; ticket: TicketData; symbol: string | null; onSymbol: (symbol: string) => void; live: Record<string, LiveQuote> | null; disabled: boolean };
+
+/** "BTCUSD Buy, $100.00 at 25x", built from what was submitted. */
+function orderSummary(data: FormData): string {
+  const stake = Number(data.get("stake"));
+  return `${data.get("symbol")} ${data.get("directionLabel")}, ${formatMoney(Number.isFinite(stake) ? stake : 0)} at ${data.get("leverage")}x`;
+}
 
 function OrderForm({ direction, ticket, symbol, onSymbol, live, disabled }: OrderProps) {
   const current = ticket.instruments.find((i) => i.symbol === symbol) ?? ticket.instruments[0];
@@ -77,6 +87,8 @@ function OrderForm({ direction, ticket, symbol, onSymbol, live, disabled }: Orde
       testId="order-form"
       confirm={{ message: "Open a {directionLabel} trade on {symbol} of {stakeLabel} at {leverage}x, about {units} units. The most you can lose is {stakeLabel}." }}
       onSuccess={() => setStake("")}
+      toast={{ title: "Trade opened", description: (data) => orderSummary(data), errorTitle: "Trade not opened" }}
+      celebrate={{ title: "Trade opened", description: (data) => orderSummary(data) }}
     >
       <input type="hidden" name="direction" value={direction} />
       <input type="hidden" name="directionLabel" value={word} />
@@ -91,7 +103,7 @@ function OrderForm({ direction, ticket, symbol, onSymbol, live, disabled }: Orde
       <TextField label="Amount (USD)" name="stake" inputMode="decimal" autoComplete="off" value={stake} onChange={(event) => setStake(event.target.value)} />
       <p className="flex justify-between gap-3 text-xs text-muted-foreground">
         <span>Available: <span data-testid="usd-available">{formatMoney(Number(ticket.usdAvailable))}</span></span>
-        <span>Price: <span data-testid="ticket-price">{formatPrice(price)}</span>{stale && " (waiting for a fresh price)"}</span>
+        <span>Price: <Flash value={price}><span data-testid="ticket-price">{formatPrice(price)}</span></Flash>{stale && " (waiting for a fresh price)"}</span>
       </p>
       <div className="space-y-1.5">
         <div className="flex justify-between text-sm">

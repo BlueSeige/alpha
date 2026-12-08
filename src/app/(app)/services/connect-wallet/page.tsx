@@ -1,3 +1,5 @@
+import { Wallet } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { AddWalletForm, RemoveWalletForm } from "@/components/services/connect-wallet-forms";
@@ -28,7 +30,7 @@ export default async function Page() {
       <section className="rounded-2xl border border-border bg-card p-5">
         <h2 className="font-semibold">Your wallets</h2>
         {wallets.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground" data-testid="wallets-empty">No wallets connected yet.</p>
+          <EmptyState icon={Wallet} title="No wallets connected yet" description="Add a wallet below to keep an eye on it." data-testid="wallets-empty" />
         ) : (
           <ul className="mt-3 divide-y divide-border" data-testid="wallets-list">
             {wallets.map((wallet) => (

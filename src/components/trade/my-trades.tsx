@@ -1,10 +1,13 @@
 "use client";
 
+import { ArrowLeftRight, CandlestickChart, History } from "lucide-react";
 import { useState } from "react";
 import { closeTradeAction } from "@/actions/trades";
 import { ActionForm } from "@/components/manage/action-form";
 import { Countdown } from "@/components/trade/countdown";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { DirectionPill, StatusPill } from "@/components/ui/status-pill";
 import { formatDateTime } from "@/lib/admin/format";
 import { formatMoney } from "@/lib/money";
 import { formatPrice, formatSignedUsd, pnlTone } from "@/lib/trades/format";
@@ -24,7 +27,6 @@ type Props = {
 const th = "px-3 py-3 font-medium";
 const td = "px-3 py-3";
 const label = (row: TradeRow) => `${row.symbol} · ${row.leverage}x · ${SHORT_DURATION[row.durationSeconds as DurationSeconds] ?? `${row.durationSeconds}s`}`;
-const directionTone = (row: TradeRow) => (row.direction === "BUY" ? "text-emerald-400" : "text-destructive");
 
 export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props) {
   const [tab, setTab] = useState<"all" | "swaps">("all");
@@ -43,7 +45,7 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
       </div>
 
       {tab === "all" ? (
-        <>
+        <div className="tab-in space-y-5">
           <div>
             <h3 className="text-sm font-medium">Open ({open.length})</h3>
             <div className="mt-2 overflow-x-auto">
@@ -59,10 +61,10 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
                   {open.map((row) => {
                     const pnl = live?.[row.id]?.pnl ?? row.livePnl;
                     return (
-                      <tr key={row.id} className="border-t border-border" data-testid={`trade-${row.reference}`}>
+                      <tr key={row.id} className="row-in border-t border-border" data-testid={`trade-${row.reference}`}>
                         <td className={`${td} text-muted-foreground`}>{formatDateTime(row.openedAt)}</td>
-                        <td className={td}>{label(row)}</td>
-                        <td className={cn(td, "font-medium", directionTone(row))}>{DIRECTION_LABEL[row.direction]}</td>
+                        <td className={td}>{label(row)} <StatusPill status="OPEN" className="ml-1" /></td>
+                        <td className={td}><DirectionPill direction={row.direction} label={DIRECTION_LABEL[row.direction]} /></td>
                         <td className={`${td} text-right tabular-nums`}>{formatMoney(Number(row.stake))}</td>
                         <td className={`${td} text-right tabular-nums`}>{formatPrice(row.entryPrice)}</td>
                         <td className={cn(td, "text-right tabular-nums", pnlTone(pnl))} data-testid={`pnl-${row.reference}`} data-pnl={pnl ?? ""}>{formatSignedUsd(pnl)}</td>
@@ -71,7 +73,7 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
                           {readOnly ? (
                             <span className="text-muted-foreground">—</span>
                           ) : (
-                            <ActionForm action={closeTradeAction} submitLabel="Close now" variant="secondary" resetOnSuccess={false} className="w-32 space-y-1">
+                            <ActionForm action={closeTradeAction} submitLabel="Close now" variant="secondary" resetOnSuccess={false} className="w-32 space-y-1" toast={{ title: "Trade closed" }}>
                               <input type="hidden" name="tradeId" value={row.id} />
                             </ActionForm>
                           )}
@@ -81,7 +83,7 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
                   })}
                 </tbody>
               </table>
-              {open.length === 0 && <p className="px-3 py-6 text-sm text-muted-foreground">No open trades.</p>}
+              {open.length === 0 && <EmptyState icon={CandlestickChart} title="No open trades" description="Trades you open show up here with live profit." />}
             </div>
           </div>
           <div>
@@ -97,10 +99,10 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
                 </thead>
                 <tbody>
                   {closed.map((row) => (
-                    <tr key={row.id} className="border-t border-border" data-testid={`trade-${row.reference}`}>
+                    <tr key={row.id} className="row-in border-t border-border" data-testid={`trade-${row.reference}`}>
                       <td className={`${td} text-muted-foreground`}>{row.closedAt ? formatDateTime(row.closedAt) : ""}</td>
-                      <td className={td}>{label(row)}</td>
-                      <td className={cn(td, "font-medium", directionTone(row))}>{DIRECTION_LABEL[row.direction]}</td>
+                      <td className={td}>{label(row)} <StatusPill status="CLOSED" className="ml-1" /></td>
+                      <td className={td}><DirectionPill direction={row.direction} label={DIRECTION_LABEL[row.direction]} /></td>
                       <td className={`${td} text-right tabular-nums`}>{formatMoney(Number(row.stake))}</td>
                       <td className={`${td} text-right tabular-nums`}>{formatPrice(row.entryPrice)}</td>
                       <td className={`${td} text-right tabular-nums`}>{formatPrice(row.exitPrice)}</td>
@@ -114,19 +116,19 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
                   ))}
                 </tbody>
               </table>
-              {closed.length === 0 && <p className="px-3 py-6 text-sm text-muted-foreground">No closed trades yet.</p>}
+              {closed.length === 0 && <EmptyState icon={History} title="No closed trades yet" description="Finished trades and their results are listed here." />}
             </div>
           </div>
-        </>
+        </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="tab-in overflow-x-auto">
           <table className="w-full text-left text-sm" data-testid="swaps-table">
             <thead className="text-xs text-muted-foreground">
               <tr><th className={th}>Date</th><th className={th}>From</th><th className={th}>To</th><th className={`${th} text-right`}>Rate</th></tr>
             </thead>
             <tbody>
               {swaps.map((row) => (
-                <tr key={row.id} className="border-t border-border" data-testid={`swap-${row.id}`}>
+                <tr key={row.id} className="row-in border-t border-border" data-testid={`swap-${row.id}`}>
                   <td className={`${td} text-muted-foreground`}>{formatDateTime(row.createdAt)}</td>
                   <td className={`${td} tabular-nums`}>-{row.fromAmount} {row.from}</td>
                   <td className={`${td} tabular-nums text-emerald-400`}>+{row.toAmount} {row.to}</td>
@@ -135,7 +137,7 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
               ))}
             </tbody>
           </table>
-          {swaps.length === 0 && <p className="px-3 py-6 text-sm text-muted-foreground">No conversions yet.</p>}
+          {swaps.length === 0 && <EmptyState icon={ArrowLeftRight} title="No conversions yet" description="Use the Convert tab to swap one asset for another." />}
         </div>
       )}
     </div>

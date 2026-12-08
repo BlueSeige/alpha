@@ -1,3 +1,5 @@
+import { Layers } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { closePositionEarlyAction } from "@/actions/admin/earn";
@@ -100,7 +102,7 @@ export default async function EarnPositionsPage({ searchParams }: { searchParams
                 </td>
               </tr>
             ))}
-            {positions.length === 0 && <tr><td colSpan={8} className="p-6 text-muted-foreground">No positions found.</td></tr>}
+            {positions.length === 0 && <tr><td colSpan={8}><EmptyState icon={Layers} title="No positions found" /></td></tr>}
           </tbody>
         </table>
       </div>

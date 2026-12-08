@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { subscribeAction } from "@/actions/plans";
 import { ActionForm } from "@/components/manage/action-form";
+import { Notice } from "@/components/ui/notice";
 import { formatUsd } from "@/lib/admin/format";
 import { dec } from "@/lib/ledger/decimal";
 import type { SubscribeView } from "@/lib/plans/queries";
@@ -52,6 +53,8 @@ export function PlanCards({ view }: { view: SubscribeView }) {
                     disabled={!affordable}
                     testId={`subscribe-${plan.plan}`}
                     confirm={{ message: `${formatUsd(plan.priceUsd)} will be taken from your live USD balance.` }}
+                    toast={{ title: isCurrent ? "Plan renewed" : "Subscribed" }}
+                    celebrate={{ title: isCurrent ? "Plan renewed" : "You are subscribed", description: `${plan.name} is active.` }}
                   >
                     <input type="hidden" name="plan" value={plan.plan} />
                   </ActionForm>
@@ -59,10 +62,10 @@ export function PlanCards({ view }: { view: SubscribeView }) {
                     <p className="mt-2 text-xs text-muted-foreground">Renewing adds {plan.durationDays} days to {dateOf(view.expiresAt)}.</p>
                   )}
                   {!affordable && (
-                    <p role="status" className="mt-2 text-xs text-muted-foreground">
+                    <Notice tone="warning" compact className="mt-3">
                       Your live USD balance is {formatUsd(view.realUsd)}.{" "}
                       <Link href="/deposit" className="text-primary underline-offset-4 hover:underline">Deposit</Link> to subscribe.
-                    </p>
+                    </Notice>
                   )}
                 </>
               ) : (

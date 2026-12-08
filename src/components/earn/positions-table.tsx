@@ -1,9 +1,11 @@
+import { Layers } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StatusPill } from "@/components/ui/status-pill";
 import { ProjectCover } from "@/components/earn/art";
 import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { formatDateTime } from "@/lib/admin/format";
 import { POSITION_STATUS_LABEL } from "@/lib/earn/labels";
 import type { PositionRow } from "@/lib/earn/queries";
-import { cn } from "@/lib/utils";
 
 /** A user's history of one kind. Active rows show the return earned so far (pro rata, display only); closed rows show what was paid. */
 export function PositionsTable({ positions, empty, noun }: { positions: PositionRow[]; empty: string; noun: string }) {
@@ -24,7 +26,7 @@ export function PositionsTable({ positions, empty, noun }: { positions: Position
         </thead>
         <tbody>
           {positions.map((p) => (
-            <tr key={p.id} data-testid={`position-${p.reference}`} className="border-t border-border">
+            <tr key={p.id} data-testid={`position-${p.reference}`} className="row-in border-t border-border">
               <td className="p-4 font-mono text-xs">{p.reference}</td>
               <td className="p-4 font-medium">
                 {p.kind === "REAL_ESTATE" ? (
@@ -46,13 +48,11 @@ export function PositionsTable({ positions, empty, noun }: { positions: Position
                 )}
               </td>
               <td className="p-4">
-                <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", p.status === "ACTIVE" ? "bg-primary/15 text-primary" : "bg-secondary text-muted-foreground")}>
-                  {POSITION_STATUS_LABEL[p.status]}
-                </span>
+                <StatusPill status={p.status} label={POSITION_STATUS_LABEL[p.status]} />
               </td>
             </tr>
           ))}
-          {positions.length === 0 && <tr><td colSpan={8} className="p-6 text-muted-foreground" data-testid="positions-empty">{empty}</td></tr>}
+          {positions.length === 0 && <tr><td colSpan={8} data-testid="positions-empty"><EmptyState icon={Layers} title={empty} /></td></tr>}
         </tbody>
       </table>
     </div>

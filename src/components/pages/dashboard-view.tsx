@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state";
 import { Receipt, Wallet } from "lucide-react";
 import Link from "next/link";
 import { ActivityPanel } from "@/components/assets/activity-panel";
@@ -93,7 +94,7 @@ export async function DashboardView({ subject, mode, readOnly = false }: Props) 
                   </div>
                 </li>
               ))}
-              {data.topAssets.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">No assets yet.</li>}
+              {data.topAssets.length === 0 && <li><EmptyState icon={Wallet} title="No assets yet" description="Make a deposit to get started." action={{ label: "Deposit", href: "/deposit" }} /></li>}
             </ul>
           </div>
         </div>

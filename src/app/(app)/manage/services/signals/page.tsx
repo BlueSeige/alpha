@@ -1,3 +1,5 @@
+import { Lightbulb } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { Metadata } from "next";
 import { CloseIdeaForm, PublishIdeaForm, SignalPlanForm } from "@/components/manage/signal-forms";
 import { formatDateTime, formatUsd } from "@/lib/admin/format";
@@ -41,7 +43,7 @@ export default async function SignalsAdminPage() {
           <div className="rounded-xl border border-border p-4"><PublishIdeaForm plans={plans.map((p) => ({ id: p.id, name: p.name }))} instruments={instruments} /></div>
         )}
         {ideas.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No ideas published yet.</p>
+          <EmptyState className="rounded-xl border border-border" icon={Lightbulb} title="No ideas published yet" />
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border" data-testid="ideas-list">
             {ideas.map((idea) => (

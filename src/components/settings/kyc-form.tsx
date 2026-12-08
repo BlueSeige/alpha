@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { submitKycAction } from "@/actions/kyc";
 import { SelectField } from "@/components/auth/select-field";
 import { ActionForm } from "@/components/manage/action-form";
+import { FieldError } from "@/components/ui/form-error";
 import { KYC_DOC_LABEL, KYC_DOC_TYPES, KYC_SIDE_LABEL, isKycDocType, requiredSides, type KycDocTypeValue, type KycSideValue } from "@/lib/kyc/labels";
 import { checkProofClientSide, MAX_PROOF_BYTES } from "@/lib/transfers/labels";
 import { downscaleImage } from "./downscale-image";
@@ -59,11 +60,7 @@ function FileSlot({ side, onPick, onBusy }: { side: KycSideValue; onPick: (side:
           onChange={(event) => void pick(event.target)}
         />
       </label>
-      {problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <FieldError>{problem}</FieldError>}
     </div>
   );
 }
@@ -76,7 +73,7 @@ export function KycForm() {
   const total = Object.values(sizes).reduce((sum, n) => sum + (n ?? 0), 0);
   const tooBig = total > MAX_PROOF_BYTES;
   return (
-    <ActionForm action={submitKycAction} submitLabel="Submit for review" disabled={tooBig || working} testId="kyc-form" onSuccess={() => setSizes({})}>
+    <ActionForm action={submitKycAction} submitLabel="Submit for review" disabled={tooBig || working} testId="kyc-form" onSuccess={() => setSizes({})} toast={{ title: "Documents submitted" }} celebrate={{ title: "Documents submitted", description: "We will notify you when they have been reviewed." }}>
       <SelectField
         label="Document type"
         name="docType"
@@ -101,9 +98,7 @@ export function KycForm() {
         ))}
       </div>
       {tooBig ? (
-        <p role="alert" className="text-sm text-destructive">
-          The files are too large together. Keep the total under 4 MB.
-        </p>
+        <FieldError>The files are too large together. Keep the total under 4 MB.</FieldError>
       ) : (
         <p className="text-xs text-muted-foreground">PNG, JPEG, WebP or PDF. All files together up to 4 MB. Photos are shrunk automatically before upload. Make sure every detail is readable.</p>
       )}

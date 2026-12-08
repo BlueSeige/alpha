@@ -1,3 +1,6 @@
+import { StatusPill } from "@/components/ui/status-pill";
+import { Inbox } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { approveCardAction, declineCardAction, freezeCardAction, unfreezeCardAction } from "@/actions/admin/cards";
 import { ActionDialog } from "@/components/manage/action-dialog";
@@ -22,7 +25,7 @@ function Who({ row }: { row: CardQueueRow }) {
 function Row({ row }: { row: CardQueueRow }) {
   const id = <input type="hidden" name="cardId" value={row.id} />;
   return (
-    <li data-testid={`card-row-${row.id}`} className="rounded-xl border border-border bg-background p-4">
+    <li data-testid={`card-row-${row.id}`} className="row-in rounded-xl border border-border bg-background p-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <Who row={row} />
         {row.status === "REQUESTED" && (
@@ -46,7 +49,7 @@ function Row({ row }: { row: CardQueueRow }) {
         )}
         {row.status === "FROZEN" && (
           <div className="flex w-40 flex-col items-end gap-2">
-            <p className="text-sm font-medium text-amber-400">{row.frozenByAdmin ? "Frozen by admin" : "Frozen by owner"}</p>
+            <StatusPill status="FROZEN" label={row.frozenByAdmin ? "Frozen by admin" : "Frozen by owner"} />
             <ActionDialog trigger="Unfreeze" title="Unfreeze card" description="The user is notified." action={unfreezeCardAction} submitLabel="Unfreeze card">
               {id}
               <TextareaField label="Reason" name="reason" required maxLength={500} />
@@ -55,7 +58,7 @@ function Row({ row }: { row: CardQueueRow }) {
         )}
         {(row.status === "DECLINED" || row.status === "CANCELLED") && (
           <div className="text-right text-sm">
-            <p className="font-medium text-muted-foreground">{CARD_STATUS_LABEL[row.status]}</p>
+            <StatusPill status={row.status} label={CARD_STATUS_LABEL[row.status]} />
             {row.declineReason && <p className="mt-1 max-w-xs text-xs text-muted-foreground">{row.declineReason}</p>}
           </div>
         )}
@@ -70,7 +73,7 @@ function Group({ title, rows, empty, testId }: { title: string; rows: CardQueueR
       <h2 className="font-medium">{title}</h2>
       <ul className="mt-3 space-y-3" data-testid={testId}>
         {rows.map((row) => <Row key={row.id} row={row} />)}
-        {rows.length === 0 && <li className="rounded-xl border border-border p-6 text-sm text-muted-foreground">{empty}</li>}
+        {rows.length === 0 && <li className="rounded-xl border border-border"><EmptyState icon={Inbox} title={empty} /></li>}
       </ul>
     </div>
   );

@@ -24,7 +24,7 @@ export function TradeIdeaCard({ idea }: { idea: IdeaRow }) {
         <div><dt className="text-muted-foreground">Stop loss</dt><dd className="font-medium">{idea.stopLoss ?? "-"}</dd></div>
       </dl>
       {idea.note && <p className="mt-3 text-sm text-muted-foreground">{idea.note}</p>}
-      <ActionForm action={followIdeaAction} submitLabel="Trade this idea" resetOnSuccess={false} className="mt-4" testId={`follow-${idea.id}`}>
+      <ActionForm action={followIdeaAction} submitLabel="Trade this idea" resetOnSuccess={false} className="mt-4" testId={`follow-${idea.id}`} toast={{ title: "Trade opened" }} celebrate={{ title: "Trade opened", description: `${idea.symbol} ${DIRECTION_LABEL[idea.direction]} from ${idea.planName}.` }}>
         <input type="hidden" name="ideaId" value={idea.id} />
         <TextField label="Stake" name="stake" inputMode="decimal" autoComplete="off" placeholder={`Minimum ${MIN_STAKE_USD}`} endAdornment={<span className="text-sm font-semibold">USD</span>} className="pr-16" required />
       </ActionForm>

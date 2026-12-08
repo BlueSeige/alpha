@@ -1,5 +1,7 @@
 "use client";
 
+import { SearchX } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useState } from "react";
 import { buyStockAction } from "@/actions/investing";
@@ -46,7 +48,7 @@ export function SelectStockSheet({ stocks, availableUsd }: { stocks: SheetStock[
               <div className="flex justify-between py-3"><dt className="text-muted-foreground">You hold</dt><dd className="font-medium">{picked.quantity} {picked.symbol}</dd></div>
               <div className="flex justify-between py-3"><dt className="text-muted-foreground">Available USD</dt><dd className="font-medium">{usd(availableUsd)}</dd></div>
             </dl>
-            <ActionForm action={buyStockAction} submitLabel="Buy" resetOnSuccess={false} testId="buy-stock" confirm={{ message: "{usdAmount} USD will be taken from your available balance." }}>
+            <ActionForm action={buyStockAction} submitLabel="Buy" resetOnSuccess={false} testId="buy-stock" confirm={{ message: "{usdAmount} USD will be taken from your available balance." }} toast={{ title: "Order filled" }} celebrate={{ title: "Order filled", description: (_data, message) => message }}>
               <input type="hidden" name="symbol" value={picked.symbol} />
               <TextField label="Amount" name="usdAmount" inputMode="decimal" autoComplete="off" placeholder="Minimum 1" endAdornment={<span className="text-sm font-semibold">USD</span>} className="pr-16" required />
             </ActionForm>
@@ -78,7 +80,7 @@ export function SelectStockSheet({ stocks, availableUsd }: { stocks: SheetStock[
                   </button>
                 </li>
               ))}
-              {shown.length === 0 && <li className="p-4 text-center text-sm text-muted-foreground">No stocks match your search.</li>}
+              {shown.length === 0 && <li><EmptyState icon={SearchX} title="No stocks match your search" /></li>}
             </ul>
           </div>
         )}

@@ -1,3 +1,6 @@
+import { Copy } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StatusPill } from "@/components/ui/status-pill";
 import { stopCopyAction } from "@/actions/earn";
 import { ExpertAvatar } from "@/components/earn/art";
 import { HideableAmount } from "@/components/dashboard/balance-visibility";
@@ -28,7 +31,7 @@ export function CopyingList({ rows }: { rows: CopyingRow[] }) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id} data-testid={`position-${row.reference}`} className="border-t border-border">
+              <tr key={row.id} data-testid={`position-${row.reference}`} className="row-in border-t border-border">
                 <td className="p-4 font-mono text-xs">{row.reference}</td>
                 <td className="p-4">
                   <span className="flex items-center gap-3">
@@ -49,9 +52,7 @@ export function CopyingList({ rows }: { rows: CopyingRow[] }) {
                   )}
                 </td>
                 <td className="p-4">
-                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", row.status === "ACTIVE" ? "bg-primary/15 text-primary" : "bg-secondary text-muted-foreground")}>
-                    {row.status === "ACTIVE" ? "Copying" : row.closedByAdmin ? "Closed by admin" : POSITION_STATUS_LABEL[row.status]}
-                  </span>
+                  <StatusPill status={row.status} label={row.status === "ACTIVE" ? "Copying" : row.closedByAdmin ? "Closed by admin" : POSITION_STATUS_LABEL[row.status]} />
                 </td>
                 <td className="w-32 p-4">
                   {row.running && (
@@ -71,7 +72,7 @@ export function CopyingList({ rows }: { rows: CopyingRow[] }) {
                 </td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={7} className="p-6 text-muted-foreground" data-testid="copying-empty">You are not copying anyone yet.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={7} data-testid="copying-empty"><EmptyState icon={Copy} title="You are not copying anyone yet" description="Pick an expert and copy their trades." action={{ label: "Browse experts", href: "/earn/copy-trading" }} /></td></tr>}
           </tbody>
         </table>
       </div>

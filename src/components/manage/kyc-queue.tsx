@@ -1,3 +1,6 @@
+import { StatusPill } from "@/components/ui/status-pill";
+import { Inbox } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { approveKycAction, rejectKycAction } from "@/actions/admin/kyc";
 import { ActionDialog } from "@/components/manage/action-dialog";
@@ -5,15 +8,13 @@ import { TextareaField } from "@/components/manage/textarea-field";
 import { formatDateTime } from "@/lib/admin/format";
 import { KYC_DOC_LABEL, KYC_SIDE_LABEL, KYC_STATUS_LABEL } from "@/lib/kyc/labels";
 import type { KycQueueRow } from "@/lib/kyc/review";
-import { cn } from "@/lib/utils";
 
-const STATUS_STYLE = { PENDING: "text-amber-400", APPROVED: "text-emerald-400", REJECTED: "text-destructive" } as const;
 
 function Row({ row }: { row: KycQueueRow }) {
   const pending = row.status === "PENDING";
   const id = <input type="hidden" name="submissionId" value={row.id} />;
   return (
-    <li data-testid={`kyc-row-${row.id}`} className="rounded-xl border border-border bg-background p-4">
+    <li data-testid={`kyc-row-${row.id}`} className="row-in rounded-xl border border-border bg-background p-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <p className="font-medium">{KYC_DOC_LABEL[row.docType]}</p>
@@ -51,7 +52,7 @@ function Row({ row }: { row: KycQueueRow }) {
           </div>
         ) : (
           <div className="text-right text-sm">
-            <p className={cn("font-medium", STATUS_STYLE[row.status])}>{KYC_STATUS_LABEL[row.status]}</p>
+            <StatusPill status={row.status} label={KYC_STATUS_LABEL[row.status]} />
             {row.decidedAt && <p className="text-xs text-muted-foreground">{formatDateTime(row.decidedAt)}</p>}
             {row.rejectReason && <p className="mt-1 max-w-xs text-xs text-muted-foreground">{row.rejectReason}</p>}
           </div>
@@ -68,14 +69,14 @@ export function KycQueue({ pending, decided }: { pending: KycQueueRow[]; decided
         <h2 className="font-medium">Waiting for review ({pending.length})</h2>
         <ul className="mt-3 space-y-3" data-testid="kyc-pending">
           {pending.map((row) => <Row key={row.id} row={row} />)}
-          {pending.length === 0 && <li className="rounded-xl border border-border p-6 text-sm text-muted-foreground">No verifications are waiting.</li>}
+          {pending.length === 0 && <li className="rounded-xl border border-border"><EmptyState icon={Inbox} title="No verifications are waiting." /></li>}
         </ul>
       </div>
       <div>
         <h2 className="font-medium">Recently decided</h2>
         <ul className="mt-3 space-y-3" data-testid="kyc-decided">
           {decided.map((row) => <Row key={row.id} row={row} />)}
-          {decided.length === 0 && <li className="rounded-xl border border-border p-6 text-sm text-muted-foreground">Nothing has been decided yet.</li>}
+          {decided.length === 0 && <li className="rounded-xl border border-border"><EmptyState icon={Inbox} title="Nothing has been decided yet." /></li>}
         </ul>
       </div>
     </div>

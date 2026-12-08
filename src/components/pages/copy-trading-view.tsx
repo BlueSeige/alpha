@@ -1,3 +1,5 @@
+import { SearchX, Users } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { CopyingList } from "@/components/earn/copying-list";
@@ -75,7 +77,7 @@ export async function CopyTradingView({ userId, mode, isAdmin, isPrime, tab: raw
                 />
               );
             })}
-            {experts.length === 0 && <p className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground md:col-span-2">{needle ? "No experts match your search." : "No experts are available right now."}</p>}
+            {experts.length === 0 && <EmptyState icon={needle ? SearchX : Users} title={needle ? "No experts match your search" : "No experts are available right now"} className="rounded-2xl border border-border bg-card md:col-span-2" />}
           </div>
           <p className="text-xs text-muted-foreground">{CAPTIONS.statistics}</p>
         </section>

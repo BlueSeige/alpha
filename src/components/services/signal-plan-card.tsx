@@ -2,6 +2,7 @@ import Link from "next/link";
 import { purchaseSignalAction } from "@/actions/signals";
 import { TextField } from "@/components/auth/text-field";
 import { ActionForm } from "@/components/manage/action-form";
+import { Notice } from "@/components/ui/notice";
 import { formatUsd } from "@/lib/admin/format";
 import { dec } from "@/lib/ledger/decimal";
 import type { SignalPlanCard as Plan } from "@/lib/signals/queries";
@@ -54,13 +55,15 @@ export function SignalPlanCard({ plan, balanceUsd, blockedReason, isAdmin }: Pro
           disabled={blockedReason !== null || !affordable}
           testId={`purchase-${plan.id}`}
           confirm={{ message: `${formatUsd(plan.priceUsd)} will be taken from your active account.` }}
+          toast={{ title: "Signal purchased" }}
+          celebrate={{ title: "Signal purchased", description: `${plan.name} is active for ${plan.durationDays} days.` }}
         >
           <input type="hidden" name="planId" value={plan.id} />
         </ActionForm>
         {blockedReason ? (
-          <p role="status" className="mt-2 text-xs text-muted-foreground">{blockedReason}</p>
+          <Notice tone="warning" compact className="mt-3">{blockedReason}</Notice>
         ) : !affordable ? (
-          <p role="status" className="mt-2 text-xs text-muted-foreground">Not enough available USD. <Link href="/deposit" className="text-primary hover:underline">Deposit</Link></p>
+          <Notice tone="warning" compact className="mt-3">Not enough available USD. <Link href="/deposit" className="text-primary hover:underline">Deposit</Link></Notice>
         ) : null}
       </div>
     </section>

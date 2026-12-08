@@ -1,12 +1,15 @@
 "use client";
 
-import { Search, Users } from "lucide-react";
+import { Loader2, Search, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { claimReferralAction } from "@/actions/referrals";
 import { CopyField } from "@/components/transfers/copy-field";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
+import { SuccessCheck } from "@/components/ui/success-check";
 import { formatUsd } from "@/lib/admin/format";
+import { toastResult } from "@/lib/toast";
 import { planLabel } from "@/lib/user-display";
 import type { ReferralsView } from "@/lib/referrals";
 
@@ -18,15 +21,25 @@ function ClaimBox({ balanceUsd }: { balanceUsd: string }) {
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const empty = Number(balanceUsd) <= 0;
 
+  // The tick settles away after a moment; the toast and the new balance remain.
+  useEffect(() => {
+    if (!result?.ok) return;
+    const timer = setTimeout(() => setResult(null), 3200);
+    return () => clearTimeout(timer);
+  }, [result]);
+
   function claim() {
     startTransition(async () => {
       try {
         const outcome = await claimReferralAction();
+        toastResult(outcome, { title: outcome.ok ? "Referral rewards claimed" : "Could not claim", errorTitle: "Could not claim" });
         setResult(outcome.ok ? { ok: true, text: outcome.message } : { ok: false, text: outcome.error });
         if (outcome.ok) router.refresh();
       } catch (error) {
         console.error("Claim failed", error);
-        setResult({ ok: false, text: "Could not send the request. Check your connection and try again." });
+        const text = "Could not send the request. Check your connection and try again.";
+        toastResult({ ok: false, error: text }, { errorTitle: "Could not claim" });
+        setResult({ ok: false, text });
       }
     });
   }
@@ -38,14 +51,17 @@ function ClaimBox({ balanceUsd }: { balanceUsd: string }) {
           {formatUsd(balanceUsd)}
         </p>
         <Button type="button" size="lg" variant="secondary" className="h-12 px-5 font-semibold uppercase tracking-wide" disabled={pending || empty} onClick={claim} data-testid="claim-referral">
+          {pending && <Loader2 aria-hidden className="animate-spin" />}
           {pending ? "Working…" : "Claim"}
         </Button>
       </div>
-      {result && (
-        <p role={result.ok ? "status" : "alert"} className={result.ok ? "mt-2 text-sm text-emerald-400" : "mt-2 text-sm text-destructive"}>
-          {result.text}
-        </p>
+      {result?.ok && (
+        <div role="status" className="mt-3 flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+          <SuccessCheck className="size-9 shrink-0 text-emerald-400" />
+          <span>{result.text}</span>
+        </div>
       )}
+      {result && !result.ok && <FormError className="mt-3">{result.text}</FormError>}
     </div>
   );
 }

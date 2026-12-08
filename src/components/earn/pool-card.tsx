@@ -27,6 +27,8 @@ export function OpenPositionDialog({ product, trigger, disabled, noun }: { produ
       action={openPositionAction}
       submitLabel={`Open ${noun}`}
       disabled={disabled}
+      toast={{ title: `${noun} opened` }}
+      celebrate={{ title: `${noun} opened`, description: (data) => `${data.get("amount")} ${product.assetSymbol} in ${product.name}.` }}
     >
       <input type="hidden" name="productId" value={product.id} />
       <TextField label="Amount" name="amount" inputMode="decimal" autoComplete="off" placeholder={product.minAmount} endAdornment={<span className="text-sm font-semibold">{product.assetSymbol}</span>} className="pr-20" required />

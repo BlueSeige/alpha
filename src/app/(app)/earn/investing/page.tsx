@@ -1,3 +1,5 @@
+import { LineChart } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { sellStockAction } from "@/actions/investing";
@@ -113,7 +115,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     );
                   })}
                   {positions.length === 0 && (
-                    <tr><td colSpan={5} className="p-6 text-muted-foreground" data-testid="stocks-empty">You do not hold any stocks yet. Choose Buy stocks to start.</td></tr>
+                    <tr><td colSpan={5} data-testid="stocks-empty"><EmptyState icon={LineChart} title="You do not hold any stocks yet" description="Choose Buy stocks to start." /></td></tr>
                   )}
                 </tbody>
               </table>

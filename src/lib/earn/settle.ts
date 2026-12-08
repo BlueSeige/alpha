@@ -17,6 +17,8 @@ export type CloseOutcome = {
   pnl: Prisma.Decimal;
   /** The administrator, or null when the system closes the position at maturity. */
   closedBy: string | null;
+  /** The ledger actor when it differs from `closedBy` (a user stopping their own copy: closedBy stays null, the actor is the user). */
+  actorId?: string | null;
   reason: string;
   at: Date;
 };
@@ -38,7 +40,7 @@ export async function closeInTx(tx: Tx, position: PositionWithProduct, outcome: 
   await post(tx, {
     legs,
     type: "EARN_CLOSE",
-    actorId: outcome.closedBy,
+    actorId: outcome.actorId !== undefined ? outcome.actorId : outcome.closedBy,
     reason: outcome.reason,
     reference: position.reference,
     idempotencyKey: `earn:${position.id}:close`,

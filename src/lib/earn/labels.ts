@@ -29,7 +29,6 @@ export const CYCLE_LABEL: Record<(typeof CYCLES)[number], string> = { DAILY: "Da
 export const POSITION_STATUS_LABEL = { ACTIVE: "Active", CLOSED: "Closed" } as const;
 
 export const EARN_NO_EXIT = "A position cannot be closed early. The principal and the return are paid when the term ends.";
-export const COPY_NOT_OPEN = "Copy trading is not open yet";
 export const POSITION_CLOSED = "This position is already closed";
 
 /** Plain-language text of the "How it works" tabs. */

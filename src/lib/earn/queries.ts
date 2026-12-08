@@ -28,11 +28,14 @@ export type ProductRow = {
   strategy: string | null;
   location: string | null;
   profile: CopyProfile | null;
+  /** REAL_ESTATE only: shares on offer (null = no cap) and shares sold. One share costs `minAmount`. */
+  totalUnits: number | null;
+  unitsSold: number;
 };
 
 type ProductWithAsset = Prisma.EarnProductGetPayload<{ include: { asset: true } }>;
 
-function toProfile(value: Prisma.JsonValue | null): CopyProfile | null {
+export function toProfile(value: Prisma.JsonValue | null): CopyProfile | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const v = value as Record<string, unknown>;
   const num = (key: string) => (typeof v[key] === "number" && Number.isFinite(v[key]) ? (v[key] as number) : 0);
@@ -47,6 +50,7 @@ export const toProductRow = (p: ProductWithAsset): ProductRow => ({
   assetScale: p.asset.scale, roiPct: p.roiPct.toFixed(), termDays: p.termDays, cycle: p.cycle, minAmount: p.minAmount.toFixed(),
   maxAmount: p.maxAmount?.toFixed() ?? null, enabled: p.enabled, sortOrder: p.sortOrder,
   hashrateGhsPerUnit: p.hashrateGhsPerUnit?.toFixed() ?? null, strategy: p.strategy, location: p.location, profile: toProfile(p.profile),
+  totalUnits: p.totalUnits, unitsSold: p.unitsSold,
 });
 
 /** Products of one kind in display order. Disabled ones are for the admin screens (and the Closed tab of real estate). */
@@ -67,6 +71,8 @@ export type PositionRow = {
   productName: string;
   assetSymbol: string;
   principal: string;
+  /** REAL_ESTATE only: the shares bought. */
+  units: number | null;
   roiPct: string;
   termDays: number | null;
   startedAt: Date;
@@ -89,7 +95,7 @@ export function toPositionRow(row: PositionWithRefs, now: Date): PositionRow {
   const expected = computeYield(row.principal, row.roiPct, row.asset.scale);
   return {
     id: row.id, reference: row.reference, kind: row.kind, productId: row.productId, productName: row.product.name, assetSymbol: row.asset.symbol,
-    principal: row.principal.toFixed(), roiPct: row.roiPct.toFixed(), termDays: row.termDays, startedAt: row.startedAt, maturesAt: row.maturesAt,
+    principal: row.principal.toFixed(), units: row.units, roiPct: row.roiPct.toFixed(), termDays: row.termDays, startedAt: row.startedAt, maturesAt: row.maturesAt,
     status: row.status, closedAt: row.closedAt, closedByAdmin: row.closedBy !== null, payout: row.payout?.toFixed() ?? null,
     pnl: row.pnl?.toFixed() ?? null, accrued: accrued.toFixed(), expectedYield: expected.toFixed(),
   };

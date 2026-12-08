@@ -14,6 +14,7 @@ type Seed = {
   hashrateGhsPerUnit?: string;
   strategy?: string;
   location?: string;
+  totalUnits?: number;
   profile?: Prisma.InputJsonValue;
 };
 
@@ -23,8 +24,8 @@ const SEEDS: Seed[] = [
   { kind: "STAKE", name: "Steady USDT Pool", description: "A 14-day USDT pool with a fixed return.", symbol: "USDT", roiPct: "2.8", termDays: 14, cycle: "DAILY", minAmount: "100", maxAmount: "50000" },
   { kind: "MINING", name: "Orbit Miner", description: "A 90-day BTC mining contract.", symbol: "BTC", roiPct: "18", termDays: 90, cycle: "DAILY", minAmount: "0.01", maxAmount: "5", hashrateGhsPerUnit: "1200000" },
   { kind: "MINING", name: "Delta Hash", description: "A 60-day LTC mining contract.", symbol: "LTC", roiPct: "12", termDays: 60, cycle: "DAILY", minAmount: "5", maxAmount: "500", hashrateGhsPerUnit: "800" },
-  { kind: "REAL_ESTATE", name: "Harbor Logistics Park", description: "A warehouse and distribution site (placeholder project).", symbol: "USD", roiPct: "12", termDays: 180, cycle: "MONTHLY", minAmount: "500", maxAmount: "50000", strategy: "Fixed income", location: "Example Harbor" },
-  { kind: "REAL_ESTATE", name: "Maple Court Apartments", description: "A residential block let to long-term tenants (placeholder project).", symbol: "USD", roiPct: "8.5", termDays: 120, cycle: "MONTHLY", minAmount: "250", maxAmount: null, strategy: "Rental income", location: "Example Heights" },
+  { kind: "REAL_ESTATE", name: "Harbor Logistics Park", description: "A warehouse and distribution site (placeholder project).", symbol: "USD", roiPct: "12", termDays: 180, cycle: "MONTHLY", minAmount: "500", maxAmount: "50000", strategy: "Fixed income", location: "Example Harbor", totalUnits: 400 },
+  { kind: "REAL_ESTATE", name: "Maple Court Apartments", description: "A residential block let to long-term tenants (placeholder project).", symbol: "USD", roiPct: "8.5", termDays: 120, cycle: "MONTHLY", minAmount: "250", maxAmount: null, strategy: "Rental income", location: "Example Heights", totalUnits: 600 },
   { kind: "COPY", name: "Expert Alpha", description: "A placeholder expert profile.", symbol: "USD", roiPct: "0", termDays: null, cycle: "DAILY", minAmount: "100", maxAmount: null, profile: { handle: "@alpha", followers: 1200, winRatePct: 68, profitSharePct: 15, wins: 41, losses: 19, trades: 60 } },
   { kind: "COPY", name: "Expert Beta", description: "A placeholder expert profile.", symbol: "USD", roiPct: "0", termDays: null, cycle: "DAILY", minAmount: "250", maxAmount: null, profile: { handle: "@beta", followers: 640, winRatePct: 59, profitSharePct: 20, wins: 33, losses: 23, trades: 56 } },
 ];
@@ -44,7 +45,7 @@ export async function seedEarnProducts(db: PrismaClient): Promise<{ created: num
       data: {
         kind: seed.kind, name: seed.name, description: seed.description, assetId: asset.id, roiPct: seed.roiPct, termDays: seed.termDays,
         cycle: seed.cycle, minAmount: seed.minAmount, maxAmount: seed.maxAmount, sortOrder: index, hashrateGhsPerUnit: seed.hashrateGhsPerUnit,
-        strategy: seed.strategy, location: seed.location, profile: seed.profile,
+        strategy: seed.strategy, location: seed.location, totalUnits: seed.totalUnits, profile: seed.profile,
       },
     });
     created += 1;

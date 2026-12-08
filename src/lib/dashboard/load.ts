@@ -24,10 +24,10 @@ export type DashboardData = {
 const TOP_ASSETS = 5;
 const ACTIVITY_ROWS = 5;
 
-/** Stub until B8b: the principal of the account's ACTIVE real-estate positions. */
+/** The principal of the account's ACTIVE real-estate positions (USD). */
 async function realEstateUsd(db: Db, accountId: string): Promise<Prisma.Decimal> {
-  void db; void accountId;
-  return ZERO;
+  const total = await db.earnPosition.aggregate({ where: { accountId, kind: "REAL_ESTATE", status: "ACTIVE" }, _sum: { principal: true } });
+  return dec(total._sum.principal ?? 0);
 }
 
 /** Whole percentages that sum to 100 (largest remainder), or all zeros for an empty portfolio. */

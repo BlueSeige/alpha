@@ -52,6 +52,8 @@ export type SaveEarnProductInput = {
   hashrateGhsPerUnit?: string;
   strategy?: string;
   location?: string;
+  /** REAL_ESTATE only: the shares on offer (one share costs the minimum). */
+  totalUnits?: string;
   /** COPY only. */
   profile?: { handle: string; followers: string; winRatePct: string; profitSharePct: string; wins: string; losses: string; trades: string };
 };
@@ -114,6 +116,11 @@ export async function saveEarnProduct(db: PrismaClient, input: SaveEarnProductIn
   const location = optionalText(input.location, "The location");
   if ((strategy || location) && kind !== "REAL_ESTATE") throw new ValidationError("Strategy and location apply to real estate only");
 
+  const unitsRaw = (input.totalUnits ?? "").trim();
+  if (unitsRaw && kind !== "REAL_ESTATE") throw new ValidationError("Shares apply to real estate only");
+  if (kind === "REAL_ESTATE" && !unitsRaw) throw new ValidationError("The number of shares is required");
+  const totalUnits = unitsRaw ? wholeNumber(unitsRaw, "The number of shares", 1, 1_000_000) : null;
+
   let profile: Prisma.InputJsonValue | typeof Prisma.DbNull = Prisma.DbNull;
   if (kind === "COPY") {
     const p = input.profile;
@@ -132,7 +139,7 @@ export async function saveEarnProduct(db: PrismaClient, input: SaveEarnProductIn
   return db.$transaction(async (tx) => {
     const data = {
       name, description, assetId: asset.id, roiPct, termDays, cycle, minAmount, maxAmount, enabled: input.enabled, sortOrder,
-      hashrateGhsPerUnit: hashrate, strategy, location, profile,
+      hashrateGhsPerUnit: hashrate, strategy, location, profile, totalUnits,
     };
     let id = input.id;
     let before: Prisma.InputJsonValue | null = null;
@@ -140,9 +147,10 @@ export async function saveEarnProduct(db: PrismaClient, input: SaveEarnProductIn
       const existing = await tx.earnProduct.findUnique({ where: { id }, include: { asset: true } });
       if (!existing) throw new NotFoundError("Unknown product");
       if (existing.kind !== kind) throw new ValidationError("The type of a product cannot be changed");
+      if (totalUnits !== null && totalUnits < existing.unitsSold) throw new ValidationError(`${existing.unitsSold} shares are already sold, so the total cannot be lower`);
       before = {
         name: existing.name, asset: existing.asset.symbol, roiPct: existing.roiPct.toFixed(), termDays: existing.termDays, cycle: existing.cycle,
-        minAmount: existing.minAmount.toFixed(), maxAmount: existing.maxAmount?.toFixed() ?? null, enabled: existing.enabled,
+        minAmount: existing.minAmount.toFixed(), maxAmount: existing.maxAmount?.toFixed() ?? null, enabled: existing.enabled, totalUnits: existing.totalUnits,
       };
       await tx.earnProduct.update({ where: { id }, data });
     } else {
@@ -153,7 +161,7 @@ export async function saveEarnProduct(db: PrismaClient, input: SaveEarnProductIn
       meta: {
         created: !input.id, kind, from: before,
         to: {
-          name, asset: asset.symbol, roiPct: roiPct.toFixed(), termDays, cycle, minAmount: minAmount.toFixed(), maxAmount: maxAmount?.toFixed() ?? null, enabled: input.enabled,
+          name, asset: asset.symbol, roiPct: roiPct.toFixed(), termDays, cycle, minAmount: minAmount.toFixed(), maxAmount: maxAmount?.toFixed() ?? null, enabled: input.enabled, totalUnits,
         },
       },
     });

@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const settleDue = vi.fn();
+const settleMatured = vi.fn();
 const refreshQuotes = vi.fn();
 const feed = { name: "test" };
 vi.mock("@/lib/db", () => ({ prisma: {} }));
 vi.mock("@/lib/markets/feed", () => ({ getFeed: () => feed }));
 vi.mock("@/lib/markets/prices", () => ({ refreshQuotes: (...args: unknown[]) => refreshQuotes(...args) }));
+vi.mock("@/lib/earn/settle", () => ({ settleMatured: (...args: unknown[]) => settleMatured(...args) }));
 vi.mock("@/lib/trades/settle", () => ({ settleDue: (...args: unknown[]) => settleDue(...args) }));
 
 import { GET } from "@/app/api/cron/settle-trades/route";
@@ -17,6 +19,7 @@ const call = (authorization?: string) =>
 beforeEach(() => {
   settleDue.mockReset().mockResolvedValue({ checked: 2, closed: 1, pending: 1 });
   refreshQuotes.mockReset().mockResolvedValue(true);
+  settleMatured.mockReset().mockResolvedValue({ checked: 0, settled: 0, skipped: 0, failed: 0 });
   process.env.CRON_SECRET = SECRET;
 });
 afterEach(() => {
@@ -51,5 +54,33 @@ describe("GET /api/cron/settle-trades", () => {
     expect((await call(`Bearer ${SECRET}`)).status).toBe(200);
     expect(settleDue).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ name: "simulation" }), { limit: 100 });
     expect(refreshQuotes).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ name: "simulation" }));
+  });
+
+  it("settles matured earn positions after the trades and leaves the response unchanged when none were checked", async () => {
+    const order: string[] = [];
+    settleDue.mockImplementation(async () => { order.push("trades"); return { checked: 2, closed: 1, pending: 1 }; });
+    settleMatured.mockImplementation(async () => { order.push("earn"); return { checked: 0, settled: 0, skipped: 0, failed: 0 }; });
+    const response = await call(`Bearer ${SECRET}`);
+    expect(await response.json()).toEqual({ checked: 2, closed: 1, pending: 1 });
+    expect(settleMatured).toHaveBeenCalledWith(expect.anything(), { limit: 100 });
+    expect(order).toEqual(["trades", "earn"]);
+  });
+
+  it("adds an earn key when something was checked", async () => {
+    settleMatured.mockResolvedValue({ checked: 3, settled: 2, skipped: 1, failed: 0 });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toEqual({ checked: 2, closed: 1, pending: 1, earn: { checked: 3, settled: 2, skipped: 1, failed: 0 } });
+  });
+
+  it("an earn failure never hides the trade result", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    settleMatured.mockRejectedValue(new Error("earn broke"));
+    const response = await call(`Bearer ${SECRET}`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ checked: 2, closed: 1, pending: 1 });
+  });
+
+  it("does not settle earn positions for an unauthorised caller", async () => {
+    await call("Bearer wrong");
+    expect(settleMatured).not.toHaveBeenCalled();
   });
 });

@@ -1,13 +1,21 @@
 // Every admin domain function, called by a normal user or an unknown actor, must refuse and write nothing.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listAudit } from "@/lib/admin/audit-read";
+import { loadAnalytics } from "@/lib/admin/analytics";
 import { fundUser, getUserFinancials, listUserHistory, resetDemo } from "@/lib/admin/funding";
 import { sendNotification, sendPasswordReset, sendUserEmail } from "@/lib/admin/notify";
 import { liftRestriction, restrictUser } from "@/lib/admin/restrictions";
 import { changeEmail, getUserDetail, listUsers, setVerification, updateProfile } from "@/lib/admin/users";
 import { clearUserAddress, listAddressSlots } from "@/lib/admin/wallets";
+import { adminSetCardFrozen, approveCard, declineCard, listCardQueue, pendingCardCount } from "@/lib/cards";
+import { closePositionEarly, listEarnPositions, listEarnProducts, saveEarnProduct } from "@/lib/earn/admin";
+import { recordCopyResult } from "@/lib/earn/copy";
+import { approveKyc, listKycQueue, pendingKycCount, rejectKyc } from "@/lib/kyc/review";
 import { NotAdminError } from "@/lib/ledger/errors";
-import { listInstrumentPrices, listPriceChanges, loadMarketPrices, setInstrumentPrice } from "@/lib/markets/admin-prices";
+import { listPlansAdmin, listSubscriptions, setReferralRate, updatePlan } from "@/lib/plans/admin";
+import { closeIdea, listSignalPlansAdmin, publishIdea, saveSignalPlan } from "@/lib/signals/admin";
+import { listConnectedWallets } from "@/lib/wallets/connected";
+import { listInstrumentPrices, listPriceChanges, listStockPrices, loadMarketPrices, setInstrumentPrice, setStockPrice } from "@/lib/markets/admin-prices";
 import { listBankDetails, saveBankDetail } from "@/lib/transfers/bank-details";
 import { approveWithdrawal, confirmDeposit, declineDeposit, declineWithdrawal } from "@/lib/transfers/decide";
 import { listQueue, pendingCounts } from "@/lib/transfers/queue";
@@ -35,6 +43,8 @@ const simulationCalls = (actorId: string): Record<string, () => Promise<unknown>
   loadMarketPrices: () => loadMarketPrices(db, createFakeFeed(), { actorId, reason: "x" }),
   listInstrumentPrices: () => listInstrumentPrices(db, actorId),
   listPriceChanges: () => listPriceChanges(db, actorId),
+  setStockPrice: () => setStockPrice(db, { actorId, symbol: "AAPL", price: "1", reason: "x" }),
+  listStockPrices: () => listStockPrices(db, actorId),
 });
 
 it("refuses a normal user and an unknown actor on every admin function and writes nothing", async () => {
@@ -70,6 +80,32 @@ it("refuses a normal user and an unknown actor on every admin function and write
     sendUserEmail: () => sendUserEmail(db, { actorId, userId: target, subject: "s", body: "b" }, async () => {}),
     sendPasswordReset: () => sendPasswordReset(db, { actorId, userId: target }, async () => {}),
     listAudit: () => listAudit(db, actorId),
+    loadAnalytics: () => loadAnalytics(db, actorId),
+    listKycQueue: () => listKycQueue(db, actorId),
+    pendingKycCount: () => pendingKycCount(db, actorId),
+    approveKyc: () => approveKyc(db, { actorId, submissionId: "k" }),
+    rejectKyc: () => rejectKyc(db, { actorId, submissionId: "k", reason: "x" }),
+    listCardQueue: () => listCardQueue(db, actorId),
+    pendingCardCount: () => pendingCardCount(db, actorId),
+    approveCard: () => approveCard(db, { actorId, cardId: "c" }),
+    declineCard: () => declineCard(db, { actorId, cardId: "c", reason: "x" }),
+    adminSetCardFrozen: () => adminSetCardFrozen(db, { actorId, cardId: "c", frozen: true, reason: "x" }),
+    listPlansAdmin: () => listPlansAdmin(db, actorId),
+    updatePlan: () => updatePlan(db, { actorId, plan: "PRIME", name: "Prime", priceUsd: "1", durationDays: "30", features: [], enabled: true }),
+    setReferralRate: () => setReferralRate(db, { actorId, pct: "1" }),
+    listSubscriptions: () => listSubscriptions(db, actorId),
+    listSignalPlansAdmin: () => listSignalPlansAdmin(db, actorId),
+    saveSignalPlan: () => saveSignalPlan(db, { actorId, name: "S", description: "", priceUsd: "1", durationDays: "7", strength: "50", enabled: true }),
+    publishIdea: () => publishIdea(db, { actorId, planId: "p", symbol: "BTC", direction: "BUY", leverage: "5", durationSeconds: "120", note: "", activeHours: "1" }),
+    closeIdea: () => closeIdea(db, { actorId, ideaId: "i" }),
+    listConnectedWallets: () => listConnectedWallets(db, actorId, target),
+    listEarnProducts: () => listEarnProducts(db, actorId),
+    saveEarnProduct: () => saveEarnProduct(db, {
+      actorId, kind: "STAKE", name: "P", description: "", assetSymbol: "BTC", roiPct: "1", termDays: "7", cycle: "DAILY", minAmount: "1", maxAmount: "", enabled: true, sortOrder: "",
+    }),
+    listEarnPositions: () => listEarnPositions(db, actorId),
+    closePositionEarly: () => closePositionEarly(db, { actorId, positionId: "p", reason: "x" }),
+    recordCopyResult: () => recordCopyResult(db, { actorId, productId: "p", percent: "5", reason: "x" }),
   });
   for (const actorId of [normal, "ghost"]) {
     for (const [name, call] of Object.entries(calls(actorId))) {
@@ -84,6 +120,14 @@ it("refuses a normal user and an unknown actor on every admin function and write
   expect(await db.bankDetail.count()).toBe(0);
   expect(await db.trade.count()).toBe(0);
   expect(await db.instrumentPriceChange.count()).toBe(0);
+  expect(await db.kycSubmission.count()).toBe(0);
+  expect(await db.card.count()).toBe(0);
+  expect(await db.earnProduct.count()).toBe(0);
+  expect(await db.copyResult.count()).toBe(0);
+  expect(await db.signalPlan.count()).toBe(0);
+  expect(await db.tradeIdea.count()).toBe(0);
+  expect((await db.subscriptionPlan.findUniqueOrThrow({ where: { plan: "PRIME" } })).priceUsd.toFixed()).toBe("49");
+  expect((await db.platformSetting.findUniqueOrThrow({ where: { key: "referral.commissionPct" } })).value).toBe("10");
   expect((await db.user.findUniqueOrThrow({ where: { id: target } })).email).toContain("@example.com");
 });
 

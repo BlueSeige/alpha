@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
+import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { subscribeAction } from "@/actions/plans";
 import { ActionForm } from "@/components/manage/action-form";
 import { Notice } from "@/components/ui/notice";
@@ -63,7 +64,7 @@ export function PlanCards({ view }: { view: SubscribeView }) {
                   )}
                   {!affordable && (
                     <Notice tone="warning" compact className="mt-3">
-                      Your live USD balance is {formatUsd(view.realUsd)}.{" "}
+                      Your live USD balance is <HideableAmount>{formatUsd(view.realUsd)}</HideableAmount>.{" "}
                       <Link href="/deposit" className="text-primary underline-offset-4 hover:underline">Deposit</Link> to subscribe.
                     </Notice>
                   )}

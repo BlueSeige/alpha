@@ -4,6 +4,7 @@ import { AccountSwitcher } from "@/components/shell/account-switcher";
 import { MobileNav } from "@/components/shell/mobile-nav";
 import { NotificationsBell } from "@/components/shell/notifications-bell";
 import { PageTitle } from "@/components/shell/page-title";
+import { PrivacyToggle } from "@/components/shell/privacy-toggle";
 import { ProfilePopover } from "@/components/shell/profile-popover";
 import { Button } from "@/components/ui/button";
 import type { AccountBalances } from "@/lib/balances";
@@ -32,6 +33,7 @@ export function Header({ user, mode, balances, summary, unread }: HeaderProps) {
             <Globe className="size-5" />
           </Link>
         </Button>
+        <PrivacyToggle />
         <AccountSwitcher mode={mode} balances={balances} />
         <NotificationsBell count={unread} />
         <ProfilePopover user={user} summary={summary} />

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { PlanCards } from "@/components/services/plan-cards";
 import { formatUsd } from "@/lib/admin/format";
 import { prisma } from "@/lib/db";
@@ -30,7 +31,7 @@ export default async function Page() {
         </div>
         <div>
           <p className="text-muted-foreground">Live USD balance</p>
-          <p className="mt-0.5 text-base font-semibold">{formatUsd(view.realUsd)}</p>
+          <p className="mt-0.5 text-base font-semibold"><HideableAmount>{formatUsd(view.realUsd)}</HideableAmount></p>
         </div>
       </section>
       <PlanCards view={view} />

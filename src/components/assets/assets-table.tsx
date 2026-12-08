@@ -1,6 +1,7 @@
 "use client";
 
 import { SearchX } from "lucide-react";
+import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Search } from "lucide-react";
 import { useState } from "react";
@@ -70,8 +71,8 @@ export function AssetsTable({ rows, depositChoices, withdrawAssets, disabledReas
                 <td data-label="Type" className="px-4 py-3">{row.kind === "FIAT" ? "Fiat" : "Crypto"}</td>
                 <td data-label="Price (USD)" className="px-4 py-3 tabular-nums">{formatMoney(Number(row.priceUsd))}/{row.symbol}</td>
                 <td data-label="In your wallet" className="px-4 py-3 tabular-nums">
-                  <span data-testid={`holding-${row.symbol}`}>{row.total} {row.symbol}</span>{" "}
-                  <span className="text-muted-foreground">{formatMoney(Number(row.valueUsd))}</span>
+                  <HideableAmount><span data-testid={`holding-${row.symbol}`}>{row.total} {row.symbol}</span>{" "}
+                  <span className="text-muted-foreground">{formatMoney(Number(row.valueUsd))}</span></HideableAmount>
                   {row.locked !== "0" && <span className="ml-2 text-xs text-amber-400">({row.locked} locked)</span>}
                 </td>
                 {actions && (

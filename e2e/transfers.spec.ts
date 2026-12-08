@@ -211,7 +211,7 @@ test("a withdrawal locks the funds, an approval removes them, and a decline give
   // The hide toggle masks the total.
   await page.goto("/assets");
   await page.getByRole("button", { name: "Hide balance" }).click();
-  await expect(page.getByTestId("assets-total")).toContainText("•");
+  await expect(page.getByTestId("assets-total")).toContainText("*");
 });
 
 test("a withdrawal lock refuses the request with its reason and locks nothing", async ({ page, browser }) => {

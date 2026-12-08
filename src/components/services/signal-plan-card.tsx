@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { purchaseSignalAction } from "@/actions/signals";
 import { TextField } from "@/components/auth/text-field";
 import { ActionForm } from "@/components/manage/action-form";
@@ -45,7 +46,7 @@ export function SignalPlanCard({ plan, balanceUsd, blockedReason, isAdmin }: Pro
       </dl>
       <div className="mt-3">
         <TextField label="Amount" value={`${plan.priceUsd}`} readOnly tabIndex={-1} endAdornment={<span className="text-sm font-semibold">USD</span>} className="pr-16" />
-        <p className="mt-2 flex justify-between text-xs"><span>Current balance</span><span>{formatUsd(balanceUsd)}</span></p>
+        <p className="mt-2 flex justify-between text-xs"><span>Current balance</span><span><HideableAmount>{formatUsd(balanceUsd)}</HideableAmount></span></p>
       </div>
       <div className="mt-4">
         <ActionForm

@@ -1,3 +1,4 @@
+import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { formatDateTime, formatUsd } from "@/lib/admin/format";
 import { METHOD_LABEL, PROVIDERS, STATUS_LABEL, isProvider } from "@/lib/transfers/labels";
 import type { TransferRow } from "@/lib/transfers/queries";
@@ -35,8 +36,8 @@ export function TransferTable({ rows, kind, filtered }: { rows: TransferRow[]; k
               <td data-label="Reference" className="px-4 py-3 font-mono text-xs">{row.reference}</td>
               <td data-label="Method" className="px-4 py-3">{methodLabel(row)}</td>
               <td data-label="Type" className="px-4 py-3">{row.assetKind === "FIAT" ? "Fiat" : "Crypto"}</td>
-              <td data-label="Amount" className="px-4 py-3 text-right tabular-nums">{row.amount} {row.symbol}</td>
-              <td data-label="Total (USD)" className="px-4 py-3 text-right tabular-nums">{formatUsd(row.usdValue)}</td>
+              <td data-label="Amount" className="px-4 py-3 text-right tabular-nums"><HideableAmount>{row.amount} {row.symbol}</HideableAmount></td>
+              <td data-label="Total (USD)" className="px-4 py-3 text-right tabular-nums"><HideableAmount>{formatUsd(row.usdValue)}</HideableAmount></td>
               <td data-label="Status" className="px-4 py-3">
                 <StatusPill status={row.status} label={STATUS_LABEL[row.status]} />
                 {row.status === "DECLINED" && row.declineReason && <p className="mt-0.5 max-w-xs text-xs text-muted-foreground">{row.declineReason}</p>}

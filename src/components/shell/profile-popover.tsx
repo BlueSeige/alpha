@@ -3,12 +3,13 @@
 import { Bell, Diamond, LogOut, Settings, SquareMinus, SquarePlus, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AccountLabel } from "@/components/shell/account-label";
 import { UserAvatar } from "@/components/shell/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { authClient } from "@/lib/auth-client";
+import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { DISPLAY_CURRENCY, formatMoney } from "@/lib/money";
 import type { AccountSummary } from "@/lib/summary";
 import { fullName, planLabel, showVerifiedBadge, type ShellUser } from "@/lib/user-display";
@@ -24,7 +25,7 @@ export function ProfilePopover({ user, summary }: { user: ShellUser; summary: Ac
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const verified = showVerifiedBadge(user.verificationStatus);
-  const money = (value: number) => formatMoney(value, DISPLAY_CURRENCY);
+  const money = (value: number) => <HideableAmount>{formatMoney(value, DISPLAY_CURRENCY)}</HideableAmount>;
 
   async function logOut() {
     await authClient.signOut();
@@ -33,7 +34,7 @@ export function ProfilePopover({ user, summary }: { user: ShellUser; summary: Ac
     router.refresh();
   }
 
-  const rows: [string, string][] = [
+  const rows: [string, ReactNode][] = [
     ["Total Deposits", money(summary.totalDeposits)],
     ["Total Withdrawals", money(summary.totalWithdrawals)],
     ["Total Profits", money(summary.totalProfits)],

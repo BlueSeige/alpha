@@ -1,4 +1,5 @@
 import { History } from "lucide-react";
+import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatDateTime, formatUsd } from "@/lib/admin/format";
 import type { ActivityRow } from "@/lib/assets/view";
@@ -18,9 +19,9 @@ export function ActivityPanel({ rows }: { rows: ActivityRow[] }) {
             </div>
             <div className="text-right tabular-nums">
               <p className={cn("font-medium", row.amount.startsWith("-") ? "text-destructive" : "text-emerald-400")}>
-                {row.amount.startsWith("-") ? "" : "+"}{row.amount} {row.symbol}
+                <HideableAmount>{row.amount.startsWith("-") ? "" : "+"}{row.amount} {row.symbol}</HideableAmount>
               </p>
-              <p className="text-xs text-muted-foreground">{formatUsd(row.valueUsd)}</p>
+              <p className="text-xs text-muted-foreground"><HideableAmount>{formatUsd(row.valueUsd)}</HideableAmount></p>
             </div>
           </li>
         ))}

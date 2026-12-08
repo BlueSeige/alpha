@@ -3,6 +3,7 @@
 import { ChevronDown, Clock, CreditCard, type LucideIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 import { setAccountMode } from "@/actions/mode";
+import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { AccountBalances } from "@/lib/balances";
 import { DISPLAY_CURRENCY, formatMoney } from "@/lib/money";
@@ -35,7 +36,7 @@ export function AccountSwitcher({ mode, balances }: AccountSwitcherProps) {
           data-testid="account-switcher"
           className="flex h-11 items-center gap-1.5 rounded-xl bg-secondary px-3 text-sm sm:gap-2 sm:px-4 font-semibold transition-colors hover:bg-secondary/80"
         >
-          <span>{formatMoney(balances[mode], DISPLAY_CURRENCY)}</span>
+          <HideableAmount>{formatMoney(balances[mode], DISPLAY_CURRENCY)}</HideableAmount>
           <span data-testid="active-mode" className="text-primary">
             {mode}
           </span>
@@ -55,7 +56,7 @@ export function AccountSwitcher({ mode, balances }: AccountSwitcherProps) {
           >
             <span>
               <span className="block text-sm font-medium text-primary">{label}</span>
-              <span className="mt-1 block text-lg font-bold">{formatMoney(balances[optionMode], DISPLAY_CURRENCY)}</span>
+              <span className="mt-1 block text-lg font-bold"><HideableAmount>{formatMoney(balances[optionMode], DISPLAY_CURRENCY)}</HideableAmount></span>
             </span>
             <span
               className={cn(

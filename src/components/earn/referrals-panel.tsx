@@ -3,6 +3,7 @@
 import { Loader2, Search, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { claimReferralAction } from "@/actions/referrals";
 import { CopyField } from "@/components/transfers/copy-field";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ function ClaimBox({ balanceUsd }: { balanceUsd: string }) {
     <div>
       <div className="flex items-stretch gap-2">
         <p className="flex h-12 flex-1 items-center rounded-xl bg-secondary/60 px-4 text-lg font-semibold" data-testid="referral-balance">
-          {formatUsd(balanceUsd)}
+          <HideableAmount>{formatUsd(balanceUsd)}</HideableAmount>
         </p>
         <Button type="button" size="lg" variant="secondary" className="h-12 px-5 font-semibold uppercase tracking-wide" disabled={pending || empty} onClick={claim} data-testid="claim-referral">
           {pending && <Loader2 aria-hidden className="animate-spin" />}
@@ -97,7 +98,7 @@ export function ReferralsPanel({ view, link, ratePct, search }: Props) {
           </div>
           <div>
             <dt className="text-sm text-muted-foreground">Rewards claimed</dt>
-            <dd className="mt-1 text-2xl font-semibold" data-testid="referral-claimed">{formatUsd(view.claimedUsd)}</dd>
+            <dd className="mt-1 text-2xl font-semibold" data-testid="referral-claimed"><HideableAmount>{formatUsd(view.claimedUsd)}</HideableAmount></dd>
           </div>
         </dl>
       </section>

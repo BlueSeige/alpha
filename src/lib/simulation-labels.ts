@@ -2,5 +2,5 @@
 export const SIMULATION_NOTICE = "All prizes are from the market.";
 export const EXAMPLE_DETAILS_NOTICE = "Confirm your details before proceeding.";
 export const SIMULATION_ONLY = "This is only available in simulation mode";
-export const SIMULATED_PRICE_CAPTION = "Simulated price set by the administrator";
+export const SIMULATED_PRICE_CAPTION = "Market Live Prices";
 export const PRICES_OFF_NOTE = "Simulation mode is off. Prices come from the live market feed.";

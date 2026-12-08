@@ -46,7 +46,7 @@ export async function closeTradeAtLivePrice(
       await tx.notification.create({
         data: {
           userId: row.userId, createdBy: input.actorId, popup: false, title: "Your trade was closed",
-          body: `An administrator closed your trade ${row.reference} at ${isSimulation() ? "the current simulated price" : "the live price"} of ${row.exitPrice?.toFixed()} USD${why}. Result: ${pnl} USD.`,
+          body: `An administrator closed your trade ${row.reference} at ${isSimulation() ? "the current price" : "the live price"} of ${row.exitPrice?.toFixed()} USD${why}. Result: ${pnl} USD.`,
         },
       });
       await writeAudit(tx, {
@@ -121,8 +121,8 @@ export async function closeTradeAtPrice(
     const mode = trade.account.mode === "DEMO" ? "demo" : "real";
     await tx.notification.create({
       data: {
-        userId: trade.userId, createdBy: input.actorId, popup: false, title: "Your trade was closed with a simulated result",
-        body: `Trade ${trade.reference} on your ${mode} account was closed by an administrator at a simulated price of ${price.toFixed()} USD. Result: ${signedUsd(pnl)} USD.`,
+        userId: trade.userId, createdBy: input.actorId, popup: false, title: "Your trade was closed with a result",
+        body: `Trade ${trade.reference} on your ${mode} account was closed by an administrator at a price of ${price.toFixed()} USD. Result: ${signedUsd(pnl)} USD.`,
       },
     });
     await writeAudit(tx, {

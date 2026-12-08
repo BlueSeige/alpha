@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 function Actions({ row, simulation }: { row: QueueTrade; simulation: boolean }) {
   const id = <input type="hidden" name="tradeId" value={row.id} />;
-  const where = simulation ? "the current simulated price" : "the current market price";
+  const where = simulation ? "the current price" : "the current market price";
   return (
     <div className="flex w-48 flex-col gap-2">
       <ActionDialog

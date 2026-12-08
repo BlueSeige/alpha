@@ -71,6 +71,7 @@ model User {
   signalPurchases  SignalPurchase[]
   connectedWallets ConnectedWallet[]
   cards            Card[]
+  earnPositions    EarnPosition[]
 
   @@index([referredById])
   @@map("user")
@@ -176,6 +177,8 @@ model Asset {
   instruments      Instrument[]
   swapsFrom        Swap[]           @relation("SwapFrom")
   swapsTo          Swap[]           @relation("SwapTo")
+  earnProducts     EarnProduct[]
+  earnPositions    EarnPosition[]
 }
 
 model TradingAccount {
@@ -189,6 +192,7 @@ model TradingAccount {
   trades          Trade[]
   signalPurchases SignalPurchase[]
   swaps           Swap[]
+  earnPositions   EarnPosition[]
 
   @@unique([userId, mode])
 }
@@ -714,4 +718,96 @@ model Card {
 
   @@index([userId, requestedAt(sort: Desc)])
   @@index([status, requestedAt])
+}
+
+enum EarnKind {
+  STAKE
+  MINING
+  REAL_ESTATE
+  COPY
+}
+
+enum EarnCycle {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum EarnPositionStatus {
+  ACTIVE
+  CLOSED
+}
+
+/// One product table for Stake, Mining, Real Estate and Copy trading. Columns that apply to one kind only are null for the others.
+model EarnProduct {
+  id                 String          @id @default(cuid())
+  kind               EarnKind
+  name               String
+  description        String          @default("")
+  assetId            String
+  roiPct             Decimal         @db.Decimal(10, 4)
+  termDays           Int?
+  cycle              EarnCycle       @default(DAILY)
+  minAmount          Decimal         @db.Decimal(38, 18)
+  maxAmount          Decimal?        @db.Decimal(38, 18)
+  enabled            Boolean         @default(true)
+  sortOrder          Int             @default(0)
+  hashrateGhsPerUnit Decimal?        @db.Decimal(38, 18)
+  strategy           String?
+  location           String?
+  /// COPY only: handle, followers, winRatePct, profitSharePct, wins, losses, trades.
+  profile            Json?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @default(now()) @updatedAt
+  asset              Asset           @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  positions          EarnPosition[]
+  copyResults        CopyResult[]
+
+  @@index([kind, enabled, sortOrder])
+}
+
+/// The economics (roiPct, termDays, profitSharePct) are snapshots taken when the position opened.
+model EarnPosition {
+  id             String             @id @default(cuid())
+  reference      String             @unique
+  productId      String
+  kind           EarnKind
+  userId         String
+  accountId      String
+  assetId        String
+  principal      Decimal            @db.Decimal(38, 18)
+  roiPct         Decimal            @db.Decimal(10, 4)
+  termDays       Int?
+  profitSharePct Decimal?           @db.Decimal(10, 4)
+  startedAt      DateTime
+  maturesAt      DateTime?
+  status         EarnPositionStatus @default(ACTIVE)
+  closedAt       DateTime?
+  closedBy       String?
+  payout         Decimal?           @db.Decimal(38, 18)
+  pnl            Decimal?           @db.Decimal(38, 18)
+  idempotencyKey String             @unique
+  createdAt      DateTime           @default(now())
+  product        EarnProduct        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  user           User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  account        TradingAccount     @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  asset          Asset              @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@index([userId, kind, status])
+  @@index([accountId, kind, startedAt(sort: Desc)])
+  @@index([status, maturesAt])
+  @@index([productId])
+}
+
+/// Append-only (trigger in the migration): a result entered for a copy-trading expert.
+model CopyResult {
+  id        String      @id @default(cuid())
+  productId String
+  percent   Decimal     @db.Decimal(10, 4)
+  reason    String
+  actorId   String
+  createdAt DateTime    @default(now())
+  product   EarnProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([productId, createdAt(sort: Desc)])
 }

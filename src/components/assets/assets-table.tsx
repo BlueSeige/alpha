@@ -53,7 +53,7 @@ export function AssetsTable({ rows, depositChoices, withdrawAssets, disabledReas
         </div>
       </div>
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-left text-sm" data-testid="assets-table">
+        <table className="stack-table w-full text-left text-sm" data-testid="assets-table">
           <thead className="text-xs text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium">Asset</th>
@@ -66,16 +66,16 @@ export function AssetsTable({ rows, depositChoices, withdrawAssets, disabledReas
           <tbody>
             {shown.map((row) => (
               <tr key={row.symbol} className="border-t border-border" data-testid={`asset-${row.symbol}`}>
-                <td className="px-4 py-3 font-medium">{row.name} <span className="text-muted-foreground">{row.symbol}</span></td>
-                <td className="px-4 py-3">{row.kind === "FIAT" ? "Fiat" : "Crypto"}</td>
-                <td className="px-4 py-3 tabular-nums">{formatMoney(Number(row.priceUsd))}/{row.symbol}</td>
-                <td className="px-4 py-3 tabular-nums">
+                <td data-label="Asset" className="px-4 py-3 font-medium">{row.name} <span className="text-muted-foreground">{row.symbol}</span></td>
+                <td data-label="Type" className="px-4 py-3">{row.kind === "FIAT" ? "Fiat" : "Crypto"}</td>
+                <td data-label="Price (USD)" className="px-4 py-3 tabular-nums">{formatMoney(Number(row.priceUsd))}/{row.symbol}</td>
+                <td data-label="In your wallet" className="px-4 py-3 tabular-nums">
                   <span data-testid={`holding-${row.symbol}`}>{row.total} {row.symbol}</span>{" "}
                   <span className="text-muted-foreground">{formatMoney(Number(row.valueUsd))}</span>
                   {row.locked !== "0" && <span className="ml-2 text-xs text-amber-400">({row.locked} locked)</span>}
                 </td>
                 {actions && (
-                  <td className="px-4 py-3">
+                  <td data-label="" className="px-4 py-3">
                     <div className="flex gap-2">
                       <Button variant="secondary" size="sm" disabled={Boolean(disabledReason)} title={disabledReason} onClick={() => { setDeposit({ symbol: row.symbol, kind: row.kind }); setDepositOpen(true); }}>Deposit</Button>
                       <Button variant="secondary" size="sm" disabled={Boolean(disabledReason)} title={disabledReason} onClick={() => { setWithdraw({ symbol: row.symbol, kind: row.kind }); setWithdrawOpen(true); }}>Withdraw</Button>

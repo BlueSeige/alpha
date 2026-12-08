@@ -140,3 +140,37 @@
   .success-ring, .success-text, .flash-up, .flash-down, .row-in, .tab-in { animation: none; }
   .success-check { animation: none; stroke-dashoffset: 0; }
 }
+
+/* Dark scrollbars: the native light ones clash with the dark theme. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a3544 transparent;
+}
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: #2a3544; border-radius: 9999px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background: #3a485a; background-clip: padding-box; border: 2px solid transparent; }
+*::-webkit-scrollbar-corner { background: transparent; }
+/* Tab strips scroll sideways on a phone but never show a bar. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Tables that become stacked cards on a phone: each cell shows its data-label before its value. */
+@media (max-width: 599px) {
+  table.stack-table, .stack-table tbody { display: block; width: 100%; }
+  .stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stack-table tr { display: block; margin-bottom: 0.625rem; padding: 0.375rem 0.875rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--card); }
+  .stack-table td { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; text-align: right; }
+  .stack-table td::before { content: attr(data-label); flex-shrink: 0; text-align: left; font-size: 0.75rem; color: var(--muted-foreground); }
+  .stack-table td:not([data-label])::before { content: none; }
+  .stack-table td[data-label=""] { justify-content: flex-end; }
+  .stack-table td[data-label=""]::before { content: none; }
+  /* Markets: name and price on one line, change and star under it. */
+  table.market-rows tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 0.75rem; padding: 0.5rem 0.875rem; }
+  table.market-rows td { display: block; padding: 0.15rem 0; }
+  table.market-rows td::before { content: none; }
+  table.market-rows td:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; text-align: left; }
+  table.market-rows td:nth-child(2) { grid-column: 2; grid-row: 1; text-align: right; }
+  table.market-rows td:nth-child(3) { grid-column: 2; grid-row: 2; text-align: right; font-size: 0.8rem; }
+  table.market-rows td:nth-child(4) { grid-column: 3; grid-row: 1 / span 2; }
+}

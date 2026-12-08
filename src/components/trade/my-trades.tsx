@@ -49,7 +49,7 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
           <div>
             <h3 className="text-sm font-medium">Open ({open.length})</h3>
             <div className="mt-2 overflow-x-auto">
-              <table className="w-full text-left text-sm" data-testid="open-trades">
+              <table className="stack-table w-full text-left text-sm" data-testid="open-trades">
                 <thead className="text-xs text-muted-foreground">
                   <tr>
                     <th className={th}>Date</th><th className={th}>Trade</th><th className={th}>Direction</th>
@@ -62,14 +62,14 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
                     const pnl = live?.[row.id]?.pnl ?? row.livePnl;
                     return (
                       <tr key={row.id} className="row-in border-t border-border" data-testid={`trade-${row.reference}`}>
-                        <td className={`${td} text-muted-foreground`}>{formatDateTime(row.openedAt)}</td>
-                        <td className={td}>{label(row)} <StatusPill status="OPEN" className="ml-1" /></td>
-                        <td className={td}><DirectionPill direction={row.direction} label={DIRECTION_LABEL[row.direction]} /></td>
-                        <td className={`${td} text-right tabular-nums`}>{formatMoney(Number(row.stake))}</td>
-                        <td className={`${td} text-right tabular-nums`}>{formatPrice(row.entryPrice)}</td>
-                        <td className={cn(td, "text-right tabular-nums", pnlTone(pnl))} data-testid={`pnl-${row.reference}`} data-pnl={pnl ?? ""}>{formatSignedUsd(pnl)}</td>
-                        <td className={td}><Countdown until={row.expiresAt} /></td>
-                        <td className={td}>
+                        <td data-label="Date" className={`${td} text-muted-foreground`}>{formatDateTime(row.openedAt)}</td>
+                        <td data-label="Trade" className={td}>{label(row)} <StatusPill status="OPEN" className="ml-1" /></td>
+                        <td data-label="Direction" className={td}><DirectionPill direction={row.direction} label={DIRECTION_LABEL[row.direction]} /></td>
+                        <td data-label="Amount" className={`${td} text-right tabular-nums`}>{formatMoney(Number(row.stake))}</td>
+                        <td data-label="Entry price" className={`${td} text-right tabular-nums`}>{formatPrice(row.entryPrice)}</td>
+                        <td data-label="Profit" className={cn(td, "text-right tabular-nums", pnlTone(pnl))} data-testid={`pnl-${row.reference}`} data-pnl={pnl ?? ""}>{formatSignedUsd(pnl)}</td>
+                        <td data-label="Time left" className={td}><Countdown until={row.expiresAt} /></td>
+                        <td data-label="" className={td}>
                           {readOnly ? (
                             <span className="text-muted-foreground">—</span>
                           ) : (
@@ -89,7 +89,7 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
           <div>
             <h3 className="text-sm font-medium">Closed</h3>
             <div className="mt-2 overflow-x-auto">
-              <table className="w-full text-left text-sm" data-testid="closed-trades">
+              <table className="stack-table w-full text-left text-sm" data-testid="closed-trades">
                 <thead className="text-xs text-muted-foreground">
                   <tr>
                     <th className={th}>Date</th><th className={th}>Trade</th><th className={th}>Direction</th>
@@ -100,18 +100,18 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
                 <tbody>
                   {closed.map((row) => (
                     <tr key={row.id} className="row-in border-t border-border" data-testid={`trade-${row.reference}`}>
-                      <td className={`${td} text-muted-foreground`}>{row.closedAt ? formatDateTime(row.closedAt) : ""}</td>
-                      <td className={td}>{label(row)} <StatusPill status="CLOSED" className="ml-1" /></td>
-                      <td className={td}><DirectionPill direction={row.direction} label={DIRECTION_LABEL[row.direction]} /></td>
-                      <td className={`${td} text-right tabular-nums`}>{formatMoney(Number(row.stake))}</td>
-                      <td className={`${td} text-right tabular-nums`}>{formatPrice(row.entryPrice)}</td>
-                      <td className={`${td} text-right tabular-nums`}>{formatPrice(row.exitPrice)}</td>
-                      <td className={cn(td, "text-right tabular-nums", pnlTone(row.pnl))} data-testid={`pnl-${row.reference}`} data-pnl={row.pnl ?? ""}>
+                      <td data-label="Date" className={`${td} text-muted-foreground`}>{row.closedAt ? formatDateTime(row.closedAt) : ""}</td>
+                      <td data-label="Trade" className={td}>{label(row)} <StatusPill status="CLOSED" className="ml-1" /></td>
+                      <td data-label="Direction" className={td}><DirectionPill direction={row.direction} label={DIRECTION_LABEL[row.direction]} /></td>
+                      <td data-label="Amount" className={`${td} text-right tabular-nums`}>{formatMoney(Number(row.stake))}</td>
+                      <td data-label="Entry price" className={`${td} text-right tabular-nums`}>{formatPrice(row.entryPrice)}</td>
+                      <td data-label="Exit price" className={`${td} text-right tabular-nums`}>{formatPrice(row.exitPrice)}</td>
+                      <td data-label="Profit" className={cn(td, "text-right tabular-nums", pnlTone(row.pnl))} data-testid={`pnl-${row.reference}`} data-pnl={row.pnl ?? ""}>
                         {formatSignedUsd(row.pnl)}
                         {row.simulated && <Badge variant="secondary" className="ml-2" title={SIMULATED_LABEL}>Simulated</Badge>}
                         {row.simulated && <p className="text-xs text-muted-foreground">{SIMULATED_LABEL}</p>}
                       </td>
-                      <td className={`${td} text-muted-foreground`}>{row.closeReason ? CLOSE_REASON_LABEL[row.closeReason] : ""}</td>
+                      <td data-label="Closed" className={`${td} text-muted-foreground`}>{row.closeReason ? CLOSE_REASON_LABEL[row.closeReason] : ""}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -122,17 +122,17 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
         </div>
       ) : (
         <div className="tab-in overflow-x-auto">
-          <table className="w-full text-left text-sm" data-testid="swaps-table">
+          <table className="stack-table w-full text-left text-sm" data-testid="swaps-table">
             <thead className="text-xs text-muted-foreground">
               <tr><th className={th}>Date</th><th className={th}>From</th><th className={th}>To</th><th className={`${th} text-right`}>Rate</th></tr>
             </thead>
             <tbody>
               {swaps.map((row) => (
                 <tr key={row.id} className="row-in border-t border-border" data-testid={`swap-${row.id}`}>
-                  <td className={`${td} text-muted-foreground`}>{formatDateTime(row.createdAt)}</td>
-                  <td className={`${td} tabular-nums`}>-{row.fromAmount} {row.from}</td>
-                  <td className={`${td} tabular-nums text-emerald-400`}>+{row.toAmount} {row.to}</td>
-                  <td className={`${td} text-right text-muted-foreground`}>{row.from} {formatPrice(row.fromPriceUsd)} · {row.to} {formatPrice(row.toPriceUsd)}</td>
+                  <td data-label="Date" className={`${td} text-muted-foreground`}>{formatDateTime(row.createdAt)}</td>
+                  <td data-label="From" className={`${td} tabular-nums`}>-{row.fromAmount} {row.from}</td>
+                  <td data-label="To" className={`${td} tabular-nums text-emerald-400`}>+{row.toAmount} {row.to}</td>
+                  <td data-label="Rate" className={`${td} text-right text-muted-foreground`}>{row.from} {formatPrice(row.fromPriceUsd)} · {row.to} {formatPrice(row.toPriceUsd)}</td>
                 </tr>
               ))}
             </tbody>

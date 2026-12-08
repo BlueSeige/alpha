@@ -59,7 +59,7 @@ export function MarketsTable({ rows, simulation = false }: { rows: MarketRow[]; 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="Markets" className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-secondary p-1">
+        <div role="tablist" aria-label="Markets" className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-xl bg-secondary p-1">
           {MARKET_TABS.map((category) => (
             <button
               key={category}
@@ -82,7 +82,7 @@ export function MarketsTable({ rows, simulation = false }: { rows: MarketRow[]; 
       {!simulation && (tab === "FOREX" || tab === "COMMODITY") && <p className="text-sm text-muted-foreground" data-testid="forex-note">{FOREX_NOTE}</p>}
       {error && <FormError>{error}</FormError>}
       <div key={tab} className="tab-in relative overflow-x-auto">
-        <table className="w-full text-left text-sm" data-testid="markets-table">
+        <table className="stack-table market-rows w-full text-left text-sm" data-testid="markets-table">
           <thead className="text-xs text-muted-foreground">
             <tr>
               <th className={th}>Name</th>

@@ -16,7 +16,7 @@ export function TransferTable({ rows, kind, filtered }: { rows: TransferRow[]; k
   const noun = kind === "DEPOSIT" ? "deposits" : "withdrawals";
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm" data-testid={`${noun}-table`}>
+      <table className="stack-table w-full text-left text-sm" data-testid={`${noun}-table`}>
         <thead className="text-xs text-muted-foreground">
           <tr>
             <th className={th}>Date</th>
@@ -31,13 +31,13 @@ export function TransferTable({ rows, kind, filtered }: { rows: TransferRow[]; k
         <tbody>
           {rows.map((row) => (
             <tr key={row.id} className="row-in border-t border-border" data-testid={`transfer-${row.reference}`}>
-              <td className="px-4 py-3 text-muted-foreground">{formatDateTime(row.createdAt)}</td>
-              <td className="px-4 py-3 font-mono text-xs">{row.reference}</td>
-              <td className="px-4 py-3">{methodLabel(row)}</td>
-              <td className="px-4 py-3">{row.assetKind === "FIAT" ? "Fiat" : "Crypto"}</td>
-              <td className="px-4 py-3 text-right tabular-nums">{row.amount} {row.symbol}</td>
-              <td className="px-4 py-3 text-right tabular-nums">{formatUsd(row.usdValue)}</td>
-              <td className="px-4 py-3">
+              <td data-label="Date" className="px-4 py-3 text-muted-foreground">{formatDateTime(row.createdAt)}</td>
+              <td data-label="Reference" className="px-4 py-3 font-mono text-xs">{row.reference}</td>
+              <td data-label="Method" className="px-4 py-3">{methodLabel(row)}</td>
+              <td data-label="Type" className="px-4 py-3">{row.assetKind === "FIAT" ? "Fiat" : "Crypto"}</td>
+              <td data-label="Amount" className="px-4 py-3 text-right tabular-nums">{row.amount} {row.symbol}</td>
+              <td data-label="Total (USD)" className="px-4 py-3 text-right tabular-nums">{formatUsd(row.usdValue)}</td>
+              <td data-label="Status" className="px-4 py-3">
                 <StatusPill status={row.status} label={STATUS_LABEL[row.status]} />
                 {row.status === "DECLINED" && row.declineReason && <p className="mt-0.5 max-w-xs text-xs text-muted-foreground">{row.declineReason}</p>}
               </td>

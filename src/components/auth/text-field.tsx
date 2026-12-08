@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { FieldError } from "@/components/ui/form-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -29,9 +30,7 @@ export function TextField({ label, error, endAdornment, id, className, ...props 
         )}
       </div>
       {error && (
-        <p id={errorId} role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <FieldError id={errorId}>{error}</FieldError>
       )}
     </div>
   );

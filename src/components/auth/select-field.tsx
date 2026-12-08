@@ -1,3 +1,4 @@
+import { FieldError } from "@/components/ui/form-error";
 import { useId } from "react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -26,9 +27,7 @@ export function SelectField({ label, error, id, className, children, ...props }:
         {children}
       </select>
       {error && (
-        <p id={errorId} role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <FieldError id={errorId}>{error}</FieldError>
       )}
     </div>
   );

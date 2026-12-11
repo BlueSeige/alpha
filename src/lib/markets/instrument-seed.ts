@@ -22,7 +22,7 @@ export async function seedInstruments(db: PrismaClient, entries: InstrumentEntry
         assetId: entry.assetSymbol ? assetId.get(entry.assetSymbol)! : null,
         feedSymbol: entry.feedSymbol,
         invert: entry.invert,
-        tradable: entry.feedSymbol !== null && entry.category !== "STOCK",
+        tradable: true,
         sortOrder: index,
       };
       return db.instrument.upsert({ where: { symbol: entry.symbol }, create: { symbol: entry.symbol, ...data }, update: data });

@@ -3,6 +3,7 @@ import { dec } from "@/lib/ledger/decimal";
 import { NotFoundError, ValidationError } from "@/lib/ledger/errors";
 import type { Db } from "@/lib/ledger/types";
 import { PriceUnavailableError } from "@/lib/markets/errors";
+import { houseBase, houseCandles, houseTicker } from "@/lib/markets/house";
 import { FeedError, type Candle, type Interval, type PriceFeed, type Ticker } from "@/lib/markets/types";
 import { isSimulation } from "@/lib/simulation";
 
@@ -51,12 +52,14 @@ export function toInstrumentQuote(ticker: Ticker, invert: boolean): Ticker {
 }
 
 /**
- * Reads the feed (shared for CACHE_MS) and stores every price it returned on the instrument and on the linked asset
- * (priceSource FEED), stamped with the time of the read. Returns false when the feed could not be read; the last good
- * prices stay, and go stale after FILL_MAX_AGE_MS.
+ * Prices every feedless instrument with the platform's own generator (priceSource HOUSE), then reads the feed (shared for
+ * CACHE_MS) and stores every price it returned on the instrument and on the linked asset (priceSource FEED), stamped with the
+ * time of the read. Returns false when the feed could not be read; the last good feed prices stay, and go stale after
+ * FILL_MAX_AGE_MS. House prices never depend on the feed.
  */
 export async function refreshQuotes(db: Db, feed: PriceFeed, now: Date = new Date()): Promise<boolean> {
   if (isSimulation()) return true; // admin prices never come from the feed
+  await persistHouseQuotes(db, now);
   const instruments = await db.instrument.findMany({ where: { feedSymbol: { not: null } }, select: { id: true, feedSymbol: true, invert: true } });
   if (instruments.length === 0) return true;
   const entry = cachedTickers(feed, instruments.map((instrument) => instrument.feedSymbol as string), now.getTime());
@@ -105,6 +108,29 @@ async function persistQuotes(
     WHERE i."assetId" = a."id" AND i."feedSymbol" IS NOT NULL AND i."price" IS NOT NULL AND i."priceUpdatedAt" = ${readAt}`;
 }
 
+/** Stores the platform's own price of every feedless instrument on the instrument and on the linked asset (priceSource HOUSE). */
+async function persistHouseQuotes(db: Db, now: Date): Promise<void> {
+  const instruments = await db.instrument.findMany({ where: { feedSymbol: null }, select: { id: true, symbol: true } });
+  const rows = instruments.flatMap((instrument) => {
+    const base = houseBase(instrument.symbol);
+    if (!base) return [];
+    const ticker = houseTicker(base, now.getTime());
+    return [{ id: instrument.id, price: ticker.price.toFixed(), change: ticker.change24h?.toFixed() ?? null }];
+  });
+  if (rows.length === 0) return;
+  const values = Prisma.join(rows.map((row) => Prisma.sql`(${row.id}, ${row.price}::numeric, ${row.change}::numeric)`));
+  await db.$executeRaw`
+    UPDATE "Instrument" AS i
+    SET "price" = v.price, "change24h" = v.change, "priceUpdatedAt" = ${now}
+    FROM (VALUES ${values}) AS v(id, price, change)
+    WHERE i."id" = v.id`;
+  await db.$executeRaw`
+    UPDATE "Asset" AS a
+    SET "priceUsd" = i."price", "priceSource" = 'HOUSE', "priceUpdatedAt" = ${now}
+    FROM "Instrument" AS i
+    WHERE i."assetId" = a."id" AND i."feedSymbol" IS NULL AND i."price" IS NOT NULL`;
+}
+
 /** The stored price, if it was read at most FILL_MAX_AGE_MS before `now` (any age in Simulation mode). Otherwise "Price unavailable". */
 export async function freshInstrumentPrice(db: Db, instrumentId: string, now: Date): Promise<Prisma.Decimal> {
   const instrument = await db.instrument.findUnique({ where: { id: instrumentId } });
@@ -122,15 +148,14 @@ export async function quoteForFill(
   await refreshQuotes(db, feed, now);
   const instrument = await db.instrument.findUnique({ where: { symbol } });
   if (!instrument) throw new NotFoundError(`Unknown instrument ${symbol}`);
-  if (!instrument.enabled || !instrument.tradable || !instrument.feedSymbol) throw new ValidationError(`${instrument.symbol} cannot be traded`);
+  if (!instrument.enabled || !instrument.tradable) throw new ValidationError(`${instrument.symbol} cannot be traded`);
   return { instrument, price: await freshInstrumentPrice(db, instrument.id, now) };
 }
 
 /** An asset's fresh USD price for Convert. USD and USDT (treated as USD) are exactly 1. Call refreshQuotes first. */
 export async function assetUsdPrice(db: Db, asset: Asset, now: Date): Promise<Prisma.Decimal> {
   if (asset.symbol === "USD" || asset.symbol === "USDT") return dec(1);
-  if (asset.kind === "STOCK") throw new ValidationError("Stocks cannot be converted");
-  const instrument = await db.instrument.findFirst({ where: { assetId: asset.id, feedSymbol: { not: null }, enabled: true } });
+  const instrument = await db.instrument.findFirst({ where: { assetId: asset.id, enabled: true }, orderBy: { sortOrder: "asc" } });
   if (!instrument) throw new ValidationError(`${asset.symbol} has no live price and cannot be converted`);
   return freshInstrumentPrice(db, instrument.id, now);
 }
@@ -138,13 +163,16 @@ export async function assetUsdPrice(db: Db, asset: Asset, now: Date): Promise<Pr
 /** Candles in the instrument's own terms: for an inverted instrument every price is inverted and the high and low swap. */
 export async function instrumentCandles(
   feed: PriceFeed,
-  instrument: { feedSymbol: string | null; invert: boolean },
+  instrument: { symbol: string; feedSymbol: string | null; invert: boolean },
   interval: Interval,
   startMs: number,
   endMs: number,
 ): Promise<Candle[]> {
-  if (!instrument.feedSymbol) throw new FeedError("The instrument has no feed");
-  const candles = await feed.candles(instrument.feedSymbol, interval, startMs, endMs);
+  const base = instrument.feedSymbol ? null : houseBase(instrument.symbol);
+  if (!instrument.feedSymbol && !base) throw new FeedError(`The instrument ${instrument.symbol} has no price generator`);
+  const candles = instrument.feedSymbol
+    ? await feed.candles(instrument.feedSymbol, interval, startMs, endMs)
+    : houseCandles(base as Prisma.Decimal, interval, startMs, endMs);
   if (!instrument.invert) return candles;
   const inv = (value: Prisma.Decimal) => dec(1).div(value).toDecimalPlaces(18);
   return candles.map((candle) => ({ openTime: candle.openTime, open: inv(candle.open), high: inv(candle.low), low: inv(candle.high), close: inv(candle.close) }));

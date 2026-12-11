@@ -36,12 +36,16 @@ describe("the instrument list", () => {
     expect(INSTRUMENTS.filter((i) => i.category !== "FOREX").every((i) => !i.invert)).toBe(true);
   });
 
-  it("includes every listed catalog crypto, every catalog stock without a feed, the listed forex pairs and gold", () => {
+  it("includes every listed catalog crypto, every catalog stock, listed forex pairs, commodities and gold", () => {
     expect(INSTRUMENTS.filter((i) => i.category === "CRYPTO").length).toBe(Object.keys(LISTED_CRYPTO).length);
     expect(INSTRUMENTS.filter((i) => i.category === "STOCK").length).toBe(CATALOG.filter((a) => a.kind === "STOCK").length);
     expect(INSTRUMENTS.filter((i) => i.category === "STOCK").every((i) => i.feedSymbol === null)).toBe(true);
     expect(INSTRUMENTS.find((i) => i.symbol === "XAU")).toMatchObject({ category: "COMMODITY", feedSymbol: "PAXGUSDT", assetSymbol: null });
     expect(INSTRUMENTS.find((i) => i.symbol === "EURUSD")).toMatchObject({ category: "FOREX", assetSymbol: "EUR" });
+    expect(INSTRUMENTS.filter((i) => i.category === "FOREX").length).toBe(12);
+    expect(INSTRUMENTS.find((i) => i.symbol === "GBPUSD")).toMatchObject({ category: "FOREX", assetSymbol: "GBP", feedSymbol: null });
+    expect(INSTRUMENTS.filter((i) => i.category === "COMMODITY").map((i) => i.symbol)).toEqual(["XAU", "XAG", "XPT", "WTI", "NG"]);
+    for (const i of INSTRUMENTS.filter((i) => i.category === "COMMODITY" && !i.feedSymbol)) expect(Number(i.basePrice), i.symbol).toBeGreaterThan(0);
     expect(INSTRUMENTS.some((i) => i.symbol === "USDT")).toBe(false);
   });
 });

@@ -36,25 +36,28 @@ export type CloseOutcome = {
   closedBy: string | null;
   /** Who the ledger records as acting: the user, the admin, or null for the system. */
   actorId: string | null;
-  simulated: boolean;
+  /** True when the result was set by hand rather than read from the market. Defaults to false. */
+  simulated?: boolean;
 };
 
 /**
  * The only code that closes a trade. The UPDATE matches an OPEN row only, so of any number of simultaneous closes exactly one
  * gets past it; the others throw and their whole transaction rolls back. The posting: LOCKED loses the stake and AVAILABLE gains
- * stake + P&L. A total loss posts no AVAILABLE leg (the ledger refuses a zero amount).
+ * stake + P&L. A total loss posts no AVAILABLE leg (the ledger refuses a zero amount). A bonus an admin added to the trade stacks
+ * on the outcome's P&L, so the saved P&L and the payout always include it.
  */
 export async function closeInTx(tx: Tx, trade: Trade, outcome: CloseOutcome): Promise<Trade> {
+  const pnl = outcome.pnl.plus(dec(trade.bonusPnl));
   const claimed = await tx.trade.updateMany({
     where: { id: trade.id, status: "OPEN" },
     data: {
-      status: "CLOSED", closeReason: outcome.reason, exitPrice: outcome.exitPrice, pnl: outcome.pnl,
-      closedAt: outcome.at, closedBy: outcome.closedBy, simulated: outcome.simulated,
+      status: "CLOSED", closeReason: outcome.reason, exitPrice: outcome.exitPrice, pnl,
+      closedAt: outcome.at, closedBy: outcome.closedBy, simulated: outcome.simulated ?? false,
     },
   });
   if (claimed.count === 0) throw new ValidationError(ALREADY_CLOSED);
   const stake = dec(trade.stake);
-  const payout = stake.plus(outcome.pnl);
+  const payout = stake.plus(pnl);
   const legs: Leg[] = [{ accountId: trade.accountId, symbol: "USD", bucket: "LOCKED", amount: stake.neg() }];
   if (payout.gt(0)) legs.push({ accountId: trade.accountId, symbol: "USD", bucket: "AVAILABLE", amount: payout });
   await post(tx, {

@@ -4,9 +4,19 @@ import { text } from "@/lib/admin/form";
 import { runAdminAction } from "@/lib/admin/run-action";
 import { prisma } from "@/lib/db";
 import { getFeed } from "@/lib/markets/feed";
-import { closeTradeAtLivePrice, closeTradeAtPrice, closeTradeWithResult } from "@/lib/trades/admin";
+import { addTradeProfit, closeTradeAtLivePrice, closeTradeAtPrice, closeTradeWithResult } from "@/lib/trades/admin";
 
-/** Simulation mode only (the domain function refuses otherwise): closes any open trade at a price the admin enters. */
+/** Adds a profit to an open trade without closing it; the trade keeps running. */
+export async function addTradeProfitAction(fd: FormData) {
+  return runAdminAction(async (admin) => {
+    const { reference, profit } = await addTradeProfit(prisma, {
+      actorId: admin.id, tradeId: text(fd, "tradeId"), amount: text(fd, "amount").trim(), reason: text(fd, "reason"),
+    });
+    return `Trade ${reference} got a profit of ${profit} USD`;
+  });
+}
+
+/** Closes any open trade, on any account, at a price the admin enters. */
 export async function closeTradeAtPriceAction(fd: FormData) {
   return runAdminAction(async (admin) => {
     const { reference } = await closeTradeAtPrice(prisma, {
@@ -23,12 +33,12 @@ export async function closeTradeAtLiveAction(fd: FormData) {
   });
 }
 
-/** The domain function refuses a REAL-account trade while Simulation mode is off, so a crafted post cannot set a result there. */
+/** Closes any open trade, on any account, with the result the admin enters. */
 export async function closeTradeWithResultAction(fd: FormData) {
   return runAdminAction(async (admin) => {
     const { reference } = await closeTradeWithResult(prisma, {
       actorId: admin.id, tradeId: text(fd, "tradeId"), pnl: text(fd, "pnl"), reason: text(fd, "reason"),
     });
-    return `Trade ${reference} closed with a simulated result`;
+    return `Trade ${reference} closed with a result`;
   });
 }

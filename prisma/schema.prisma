@@ -462,6 +462,7 @@ model Trade {
   closedAt        DateTime?
   closedBy        String?
   simulated       Boolean           @default(false)
+  bonusPnl        Decimal           @default("0") @db.Decimal(38, 18)
   idempotencyKey  String            @unique
   user            User              @relation(fields: [userId], references: [id], onDelete: Restrict)
   account         TradingAccount    @relation(fields: [accountId], references: [id], onDelete: Restrict)

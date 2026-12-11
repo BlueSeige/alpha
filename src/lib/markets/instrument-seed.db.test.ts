@@ -16,7 +16,7 @@ describe("seedInstruments", () => {
     const btc = await db.instrument.findUniqueOrThrow({ where: { symbol: "BTC" }, include: { asset: true } });
     expect(btc).toMatchObject({ category: "CRYPTO", feedSymbol: "BTCUSDT", tradable: true, enabled: true, price: null });
     expect(btc.asset?.symbol).toBe("BTC");
-    expect(await db.instrument.findUniqueOrThrow({ where: { symbol: "AAPL" } })).toMatchObject({ category: "STOCK", tradable: false, feedSymbol: null });
+    expect(await db.instrument.findUniqueOrThrow({ where: { symbol: "AAPL" } })).toMatchObject({ category: "STOCK", tradable: true, feedSymbol: null });
     const eur = await db.instrument.findUniqueOrThrow({ where: { symbol: "EURUSD" }, include: { asset: true } });
     expect(eur.asset?.symbol).toBe("EUR");
     expect(await db.instrument.findUniqueOrThrow({ where: { symbol: "XAU" } })).toMatchObject({ assetId: null, tradable: true });

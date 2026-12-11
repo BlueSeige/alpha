@@ -98,8 +98,10 @@ test("Markets: tabs, search, a star that stays, live prices and the link to Trad
   await expect.poll(async () => btc.locator("td").nth(1).textContent(), { timeout: 15_000 }).not.toBe(first);
 
   await page.getByRole("tab", { name: "Stock" }).click();
-  await expect(page.getByTestId("market-AAPL")).toContainText("Indicative price, trading not available");
-  await expect(page.getByTestId("market-AAPL").getByRole("link")).toHaveCount(0);
+  await expect(page.getByTestId("stock-note")).toHaveText("Stocks are quoted by the platform's own market.");
+  const aapl = page.getByTestId("market-AAPL");
+  await expect(aapl).toContainText("$");
+  await expect(aapl.getByRole("link", { name: "AAPL" })).toHaveAttribute("href", "/trade?symbol=AAPL");
   // EURUSD and XAU are in the recorded instrument list (Task 6); if the verification removed EURUSD, use another listed major.
   await page.getByRole("tab", { name: "Forex" }).click();
   await expect(page.getByTestId("market-EURUSD")).toBeVisible();
@@ -158,7 +160,7 @@ test("a trade locks its stake, shows under Open, and Close now pays the result i
   await expect(page.getByTestId("activity-list")).toContainText("Trade closed");
 });
 
-test("an admin closes a demo trade with a result the user sees as simulated, and cannot on a real trade", async ({ page, browser }) => {
+test("an admin closes trades with a result or at the live price, on any account", async ({ page, browser }) => {
   const { email } = await register(page);
   await offline(page);
   await expectStubFeed(page);
@@ -175,16 +177,26 @@ test("an admin closes a demo trade with a result the user sees as simulated, and
   await expect(admin.getByTestId("count-trades")).toBeVisible();
   const openRow = (ref: string) => admin.getByTestId("trades-open").getByTestId(/^trade-row-/).filter({ hasText: ref });
   await expect(openRow(realRef)).toContainText(email);
-  await expect(openRow(realRef)).toContainText("Results can only be set on demo accounts");
-  await expect(openRow(realRef).getByRole("button", { name: "Close with result" })).toHaveCount(0);
+  for (const name of ["Add profit", "Close at live price", "Close at price", "Close with result"]) {
+    await expect(openRow(realRef).getByRole("button", { name })).toBeVisible();
+  }
+
+  // A profit added while the trade keeps running stacks on whatever closes it later.
+  await openRow(demoRef).getByRole("button", { name: "Add profit" }).click();
+  const dialog = admin.getByRole("dialog");
+  await dialog.getByLabel("Profit (USD)").fill("5");
+  await dialog.getByLabel("Reason").fill("good session");
+  await dialog.getByRole("button", { name: "Add profit" }).click();
+  await expect(toast(admin, "got a profit of 5 USD")).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(openRow(demoRef)).toBeVisible();
 
   await openRow(demoRef).getByRole("button", { name: "Close with result" }).click();
-  const dialog = admin.getByRole("dialog");
   await dialog.getByLabel("Result (USD)").fill("25");
   await dialog.getByLabel("Reason").fill("demo coaching session");
   await dialog.getByRole("button", { name: "Close with result" }).click();
   await expect(openRow(demoRef)).toHaveCount(0);
-  await expect(admin.getByTestId("trades-closed").getByTestId(/^trade-row-/).filter({ hasText: demoRef })).toContainText("Simulated");
+  await expect(admin.getByTestId("trades-closed").getByTestId(/^trade-row-/).filter({ hasText: demoRef })).toContainText("Closed by market");
 
   await openRow(realRef).getByRole("button", { name: "Close at live price" }).click();
   await admin.getByRole("dialog").getByRole("button", { name: "Close trade" }).click();
@@ -193,17 +205,16 @@ test("an admin closes a demo trade with a result the user sees as simulated, and
   await useMode(page, "DEMO");
   await page.goto("/trade");
   const closed = page.getByTestId("closed-trades").getByTestId(`trade-${demoRef}`);
-  await expect(closed).toContainText("Simulated");
-  await expect(closed).toContainText("Simulated result set by admin");
-  await expect(closed.getByTestId(`pnl-${demoRef}`)).toHaveAttribute("data-pnl", "25");
+  await expect(closed).toContainText("Closed by market");
+  await expect(closed.getByTestId(`pnl-${demoRef}`)).toHaveAttribute("data-pnl", "30");
   await page.goto("/assets");
-  await expect(page.getByTestId("holding-USD")).toHaveText("1025 USD");
+  await expect(page.getByTestId("holding-USD")).toHaveText("1030 USD");
 
   // The admin's read-only view shows the history without any way to act on it.
   const userHref = (await admin.getByTestId("trades-closed").getByTestId(/^trade-row-/).filter({ hasText: demoRef }).getByRole("link").first().getAttribute("href")) ?? "";
   await admin.goto(`/view/${userHref.split("/").pop()}/trades?mode=DEMO`);
   await expect(admin.getByTestId("view-banner")).toBeVisible();
-  await expect(admin.getByTestId("closed-trades")).toContainText("Simulated");
+  await expect(admin.getByTestId("closed-trades")).toContainText("Closed by market");
   await expect(admin.getByRole("button", { name: "Close now" })).toHaveCount(0);
   await expect(admin.getByTestId("trade-ticket")).toHaveCount(0);
 });
@@ -260,6 +271,7 @@ test("a trading lock shows its reason and blocks the ticket", async ({ page, bro
 });
 
 test("the simulation notice is absent with the switch off", async ({ page, browser }) => {
+  await offline(page);
   await page.goto("/login");
   await expect(page.getByTestId("simulation-notice")).toHaveCount(0);
   await register(page);

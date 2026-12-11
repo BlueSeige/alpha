@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { NotAdminError } from "@/lib/ledger/errors";
 import { PriceUnavailableError } from "@/lib/markets/errors";
 import { refreshQuotes } from "@/lib/markets/prices";
-import { closeTradeAtLivePrice, closeTradeWithResult, listTradeQueue, openTradeCount } from "@/lib/trades/admin";
+import { addTradeProfit, closeTradeAtLivePrice, closeTradeWithResult, listTradeQueue, openTradeCount } from "@/lib/trades/admin";
 import { openTrade, type OpenTradeInput } from "@/lib/trades/open";
 import { closeTradeByUser } from "@/lib/trades/settle";
 import { db, resetDb } from "@/test/db";
@@ -84,25 +84,32 @@ describe("closeTradeAtLivePrice", () => {
 });
 
 describe("closeTradeWithResult", () => {
-  it("is refused on a REAL account and writes nothing", async () => {
+  it("closes a REAL trade with the entered result, with audit and notification", async () => {
     const trade = await openOn("REAL");
-    await expect(closeTradeWithResult(db, { actorId: admin, tradeId: trade.id, pnl: "25", reason: "test" })).rejects.toThrow("Results can only be set on demo accounts");
-    expect((await reload(trade.id)).status).toBe("OPEN");
-    expect(await usd(real, "LOCKED")).toBe("100");
-    expect(await db.auditLog.count()).toBe(0);
-    expect(await db.notification.count()).toBe(0);
+    await closeTradeWithResult(db, { actorId: admin, tradeId: trade.id, pnl: "25", reason: "Live session", now: at(30) });
+    const closed = await reload(trade.id);
+    expect(closed).toMatchObject({ status: "CLOSED", closeReason: "ADMIN_RESULT", simulated: false, closedBy: admin, exitPrice: null });
+    expect(closed.pnl?.toFixed()).toBe("25");
+    expect(await usd(real, "AVAILABLE")).toBe("1025");
+    expect(await usd(real, "LOCKED")).toBe("0");
+    const note = await db.notification.findFirstOrThrow({ where: { userId } });
+    expect(note.title).toBe("Your trade closed with a result");
+    expect(note.body).toContain("was closed with a result of +25 USD");
+    const audit = await db.auditLog.findFirstOrThrow({ where: { action: "trade.close_result" } });
+    expect(audit).toMatchObject({ actorId: admin, targetId: trade.id, userId });
+    expect(audit.meta).toMatchObject({ reference: trade.reference, pnl: "25", reason: "Live session", mode: "REAL" });
   });
 
-  it("closes a DEMO trade with the entered result, marked simulated, with audit and notification", async () => {
+  it("closes a DEMO trade with the entered result, with audit and notification", async () => {
     const trade = await openOn("DEMO");
     await closeTradeWithResult(db, { actorId: admin, tradeId: trade.id, pnl: "25", reason: "Demo session", now: at(30) });
     const closed = await reload(trade.id);
-    expect(closed).toMatchObject({ status: "CLOSED", closeReason: "ADMIN_RESULT", simulated: true, closedBy: admin, exitPrice: null });
+    expect(closed).toMatchObject({ status: "CLOSED", closeReason: "ADMIN_RESULT", simulated: false, closedBy: admin, exitPrice: null });
     expect(closed.pnl?.toFixed()).toBe("25");
     expect(await usd(demo, "AVAILABLE")).toBe("1025");
     expect(await usd(demo, "LOCKED")).toBe("0");
     const note = await db.notification.findFirstOrThrow({ where: { userId } });
-    expect(note.title).toBe("Your trade was closed with a result");
+    expect(note.title).toBe("Your trade closed with a result");
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: "trade.close_result" } });
     expect(audit).toMatchObject({ actorId: admin, targetId: trade.id, userId });
     expect(audit.meta).toMatchObject({ reference: trade.reference, pnl: "25", reason: "Demo session", mode: "DEMO" });
@@ -222,26 +229,71 @@ describe("an expired trade whose expiry price can never be found", () => {
     expect(await db.auditLog.count()).toBe(0);
   });
 
-  it("cannot be closed at the live price when its instrument has no feed, but a demo result still works", async () => {
+  it("can be closed with a result on any account when its instrument has no feed", async () => {
     const real1 = await openOn("REAL");
     const demo1 = await openOn("DEMO");
     await db.instrument.update({ where: { symbol: "BTC" }, data: { feedSymbol: null } });
     await expect(closeTradeAtLivePrice(db, feed, { actorId: admin, tradeId: real1.id, now: at(700) })).rejects.toThrow(PriceUnavailableError);
-    await expect(closeTradeAtLivePrice(db, feed, { actorId: admin, tradeId: demo1.id, now: at(700) })).rejects.toThrow(PriceUnavailableError);
     expect((await reload(real1.id)).status).toBe("OPEN");
-    await expect(closeTradeWithResult(db, { actorId: admin, tradeId: real1.id, pnl: "5", reason: "x", now: at(700) })).rejects.toThrow("Results can only be set on demo accounts");
+    await closeTradeWithResult(db, { actorId: admin, tradeId: real1.id, pnl: "5", reason: "x", now: at(700) });
     await closeTradeWithResult(db, { actorId: admin, tradeId: demo1.id, pnl: "-20", reason: "Stuck trade", now: at(700) });
-    expect(await reload(demo1.id)).toMatchObject({ status: "CLOSED", closeReason: "ADMIN_RESULT", simulated: true });
+    expect(await reload(real1.id)).toMatchObject({ status: "CLOSED", closeReason: "ADMIN_RESULT", simulated: false });
+    expect(await reload(demo1.id)).toMatchObject({ status: "CLOSED", closeReason: "ADMIN_RESULT", simulated: false });
+    expect(await usd(real, "AVAILABLE")).toBe("1005");
+    expect(await usd(real, "LOCKED")).toBe("0");
     expect(await usd(demo, "AVAILABLE")).toBe("980");
     expect(await usd(demo, "LOCKED")).toBe("0");
   });
 
-  it("can have a simulated result set on a demo trade whose live price is unavailable", async () => {
+  it("can have a result set on a trade whose live price is unavailable", async () => {
     const trade = await openOn("DEMO");
     feed.failTickers = true;
     await closeTradeWithResult(db, { actorId: admin, tradeId: trade.id, pnl: "30", reason: "Stuck trade", now: at(700) });
     expect(await usd(demo, "AVAILABLE")).toBe("1030");
     expect(await usd(demo, "LOCKED")).toBe("0");
+  });
+});
+
+describe("addTradeProfit", () => {
+  it("adds a profit to an open trade without closing it, and the next close pays it on top", async () => {
+    const trade = await openOn("REAL");
+    expect(await addTradeProfit(db, { actorId: admin, tradeId: trade.id, amount: "15", reason: "Good session", now: at(30) })).toEqual({ reference: trade.reference, profit: "15" });
+    const kept = await reload(trade.id);
+    expect(kept.status).toBe("OPEN");
+    expect(kept.bonusPnl.toFixed()).toBe("15");
+    expect(await usd(real, "LOCKED")).toBe("100");
+    expect(await usd(real, "AVAILABLE")).toBe("900");
+    const note = await db.notification.findFirstOrThrow({ where: { userId } });
+    expect(note.title).toBe("Your trade received a profit");
+    expect(note.body).toBe(`Trade ${trade.reference} on your real account received a profit of +15 USD. It keeps running.`);
+    const audit = await db.auditLog.findFirstOrThrow({ where: { action: "trade.add_profit", targetId: trade.id } });
+    expect(audit).toMatchObject({ actorId: admin, userId });
+    expect(audit.meta).toMatchObject({ reference: trade.reference, profit: "15", reason: "Good session", mode: "REAL", simulation: false });
+    await closeTradeWithResult(db, { actorId: admin, tradeId: trade.id, pnl: "25", reason: "Live session", now: at(60) });
+    const closed = await reload(trade.id);
+    expect(closed).toMatchObject({ status: "CLOSED", closeReason: "ADMIN_RESULT" });
+    expect(closed.pnl?.toFixed()).toBe("40");
+    expect(await usd(real, "AVAILABLE")).toBe("1040");
+    expect(await usd(real, "LOCKED")).toBe("0");
+    await expect(addTradeProfit(db, { actorId: admin, tradeId: trade.id, amount: "5", reason: "x" })).rejects.toThrow("This trade is already closed");
+  });
+
+  it("validates the profit and stacks several additions", async () => {
+    const trade = await openOn("DEMO");
+    await expect(addTradeProfit(db, { actorId: admin, tradeId: trade.id, amount: "0", reason: "x" })).rejects.toThrow("The profit must be greater than zero");
+    await expect(addTradeProfit(db, { actorId: admin, tradeId: trade.id, amount: "-5", reason: "x" })).rejects.toThrow("The profit must be greater than zero");
+    await expect(addTradeProfit(db, { actorId: admin, tradeId: trade.id, amount: "500.0001", reason: "x" })).rejects.toThrow("A profit cannot be more than the stake times the leverage (500 USD)");
+    await expect(addTradeProfit(db, { actorId: admin, tradeId: trade.id, amount: "1.00001", reason: "x" })).rejects.toThrow("too many decimal places");
+    await expect(addTradeProfit(db, { actorId: admin, tradeId: trade.id, amount: "5", reason: "   " })).rejects.toThrow("A reason is required");
+    await expect(addTradeProfit(db, { actorId: admin, tradeId: "nope", amount: "5", reason: "x" })).rejects.toThrow("Unknown trade");
+    expect((await reload(trade.id)).status).toBe("OPEN");
+    await addTradeProfit(db, { actorId: admin, tradeId: trade.id, amount: "5", reason: "x" });
+    await addTradeProfit(db, { actorId: admin2, tradeId: trade.id, amount: "10", reason: "y" });
+    expect((await reload(trade.id)).bonusPnl.toFixed()).toBe("15");
+    feed.prices.set("BTCUSDT", "51000");
+    await refreshQuotes(db, feed, at(10));
+    const queue = await listTradeQueue(db, admin, at(10));
+    expect(queue.open.map((row) => [row.reference, row.livePnl])).toEqual([[trade.reference, "25"]]);
   });
 });
 

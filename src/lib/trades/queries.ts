@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import type { InstrumentCategory, TradeCloseReason } from "@/generated/prisma/enums";
 import { ensureTradingAccounts } from "@/lib/accounts";
 import { NotFoundError } from "@/lib/ledger/errors";
@@ -18,27 +19,24 @@ export type MarketRow = {
   starred: boolean;
 };
 
-/** Every enabled instrument. Stocks show their asset's indicative price and are never stale or tradable. */
+/** Every enabled instrument, with its own price (feed or the platform's generator). */
 export async function listMarkets(db: Db, userId: string, now: Date = new Date()): Promise<MarketRow[]> {
   const [instruments, stars] = await Promise.all([
-    db.instrument.findMany({ where: { enabled: true }, include: { asset: { select: { priceUsd: true } } }, orderBy: [{ sortOrder: "asc" }, { symbol: "asc" }] }),
+    db.instrument.findMany({ where: { enabled: true }, orderBy: [{ sortOrder: "asc" }, { symbol: "asc" }] }),
     db.watchlist.findMany({ where: { userId }, select: { instrumentId: true } }),
   ]);
   const starred = new Set(stars.map((star) => star.instrumentId));
-  return instruments.map((instrument) => {
-    const stock = instrument.category === "STOCK";
-    return {
-      symbol: instrument.symbol,
-      name: instrument.name,
-      category: instrument.category,
-      feedSymbol: instrument.feedSymbol,
-      price: stock ? (instrument.asset?.priceUsd.toFixed() ?? null) : (instrument.price?.toFixed() ?? null),
-      change24h: stock ? null : (instrument.change24h?.toFixed() ?? null),
-      stale: !stock && !isUsable(instrument.priceUpdatedAt, now),
-      tradable: !stock && instrument.tradable && instrument.feedSymbol !== null,
-      starred: starred.has(instrument.id),
-    };
-  });
+  return instruments.map((instrument) => ({
+    symbol: instrument.symbol,
+    name: instrument.name,
+    category: instrument.category,
+    feedSymbol: instrument.feedSymbol,
+    price: instrument.price?.toFixed() ?? null,
+    change24h: instrument.change24h?.toFixed() ?? null,
+    stale: !isUsable(instrument.priceUpdatedAt, now),
+    tradable: instrument.tradable,
+    starred: starred.has(instrument.id),
+  }));
 }
 
 /** Stars or un-stars an instrument for the user. Returns true when it is starred afterwards. */
@@ -76,14 +74,14 @@ type WithInstrument = {
   id: string; reference: string; direction: "BUY" | "SELL"; stake: { toFixed(): string }; leverage: number; durationSeconds: number;
   entryPrice: { toFixed(): string }; exitPrice: { toFixed(): string } | null; takeProfit: { toFixed(): string } | null;
   stopLoss: { toFixed(): string } | null; openedAt: Date; expiresAt: Date; closedAt: Date | null; closeReason: TradeCloseReason | null;
-  pnl: { toFixed(): string } | null; simulated: boolean; status: "OPEN" | "CLOSED";
+  pnl: { toFixed(): string } | null; simulated: boolean; status: "OPEN" | "CLOSED"; bonusPnl: Prisma.Decimal;
   instrument: { symbol: string; price: { toFixed(): string } | null; priceUpdatedAt: Date | null };
 };
 
 function livePnl(trade: WithInstrument, now: Date): string | null {
   const price = trade.instrument.price;
   if (trade.status !== "OPEN" || !price || !isUsable(trade.instrument.priceUpdatedAt, now)) return null;
-  return computePnl({ stake: trade.stake.toFixed(), leverage: trade.leverage, direction: trade.direction, entry: trade.entryPrice.toFixed(), exit: price.toFixed() }).toFixed();
+  return computePnl({ stake: trade.stake.toFixed(), leverage: trade.leverage, direction: trade.direction, entry: trade.entryPrice.toFixed(), exit: price.toFixed() }).plus(trade.bonusPnl).toFixed();
 }
 
 function toTradeRow(trade: WithInstrument, now: Date): TradeRow {
@@ -124,7 +122,7 @@ export async function listSwaps(db: Db, userId: string, mode: AccountMode): Prom
   }));
 }
 
-export type TicketInstrument = { symbol: string; name: string; category: InstrumentCategory; feedSymbol: string; price: string | null; stale: boolean };
+export type TicketInstrument = { symbol: string; name: string; category: InstrumentCategory; feedSymbol: string | null; price: string | null; stale: boolean };
 export type ConvertAsset = { symbol: string; name: string; scale: number; available: string; priceUsd: string | null; quoteSymbol: string | null };
 export type TicketData = { usdAvailable: string; instruments: TicketInstrument[]; convertAssets: ConvertAsset[] };
 
@@ -132,11 +130,11 @@ export type TicketData = { usdAvailable: string; instruments: TicketInstrument[]
 export async function getTicketData(db: Db, userId: string, mode: AccountMode, now: Date = new Date()): Promise<TicketData> {
   const accountId = (await ensureTradingAccounts(db, userId))[mode];
   const [instruments, balances, assets] = await Promise.all([
-    db.instrument.findMany({ where: { enabled: true, tradable: true, feedSymbol: { not: null }, category: { not: "STOCK" } }, orderBy: [{ sortOrder: "asc" }, { symbol: "asc" }] }),
+    db.instrument.findMany({ where: { enabled: true, tradable: true }, orderBy: [{ sortOrder: "asc" }, { symbol: "asc" }] }),
     db.balance.findMany({ where: { accountId, bucket: "AVAILABLE" }, include: { asset: { select: { symbol: true } } } }),
     db.asset.findMany({
       where: { enabled: true, kind: { in: ["FIAT", "CRYPTO"] } },
-      include: { instruments: { where: { enabled: true, feedSymbol: { not: null } }, take: 1 } },
+      include: { instruments: { where: { enabled: true }, orderBy: [{ sortOrder: "asc" }, { symbol: "asc" }], take: 1 } },
       orderBy: [{ sortOrder: "asc" }, { symbol: "asc" }],
     }),
   ]);
@@ -151,7 +149,7 @@ export async function getTicketData(db: Db, userId: string, mode: AccountMode, n
   return {
     usdAvailable: available.get("USD") ?? "0",
     instruments: instruments.map((i) => ({
-      symbol: i.symbol, name: i.name, category: i.category, feedSymbol: i.feedSymbol as string,
+      symbol: i.symbol, name: i.name, category: i.category, feedSymbol: i.feedSymbol,
       price: i.price?.toFixed() ?? null, stale: !isUsable(i.priceUpdatedAt, now),
     })),
     convertAssets,
@@ -161,11 +159,11 @@ export async function getTicketData(db: Db, userId: string, mode: AccountMode, n
 export type LiveQuote = { price: string | null; change24h: string | null; stale: boolean };
 export type PricePayload = { at: string; instruments: Record<string, LiveQuote>; trades: Record<string, { pnl: string | null }>; openIds: string[] };
 
-/** What GET /api/prices returns: quotes for every fed instrument, and live P&L for the caller's open trades in the active mode. */
+/** What GET /api/prices returns: quotes for every enabled instrument, and live P&L for the caller's open trades in the active mode. */
 export async function pricePayload(db: Db, userId: string, mode: AccountMode, now: Date = new Date()): Promise<PricePayload> {
   const accountId = (await ensureTradingAccounts(db, userId))[mode];
   const [instruments, open] = await Promise.all([
-    db.instrument.findMany({ where: { enabled: true, feedSymbol: { not: null } } }),
+    db.instrument.findMany({ where: { enabled: true } }),
     db.trade.findMany({ where: { accountId, status: "OPEN" }, include: { instrument: instrumentSelect }, orderBy: [{ openedAt: "desc" }, { id: "desc" }] }),
   ]);
   return {

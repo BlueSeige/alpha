@@ -23,18 +23,16 @@ export const CLOSE_REASON_LABEL: Record<TradeCloseReason, string> = {
   TAKE_PROFIT: "Take profit",
   STOP_LOSS: "Stop loss",
   USER: "Closed by you",
-  ADMIN_LIVE: "Closed by admin",
-  ADMIN_RESULT: "Closed",
-  ADMIN_PRICE: "Closed",
+  ADMIN_LIVE: "Closed by market",
+  ADMIN_RESULT: "Closed by market",
+  ADMIN_PRICE: "Closed by market",
 };
 
 export const CATEGORY_LABEL: Record<InstrumentCategory, string> = { CRYPTO: "Crypto", STOCK: "Stock", FOREX: "Forex", COMMODITY: "Commodities" };
 export const MARKET_TABS: readonly InstrumentCategory[] = ["CRYPTO", "STOCK", "FOREX", "COMMODITY"];
-export const TICKET_CATEGORIES: readonly InstrumentCategory[] = ["CRYPTO", "FOREX", "COMMODITY"];
+export const TICKET_CATEGORIES: readonly InstrumentCategory[] = ["CRYPTO", "STOCK", "FOREX", "COMMODITY"];
 
-export const SIMULATED_LABEL = "Result";
 export const DEMO_BANNER = "Demo account: results are simulated";
-export const RESULT_DEMO_ONLY = "Results on demo are not real money";
 export const ALREADY_CLOSED = "This trade is already closed";
-export const STOCK_NOTE = "Indicative price, trading not available";
-export const FOREX_NOTE = "Forex and gold are priced from Binance USDT pairs (USDT shown as USD), so they can differ slightly from interbank rates.";
+export const STOCK_NOTE = "Stocks are quoted by the platform's own market";
+export const FOREX_NOTE = "Forex and gold listed on Binance follow their USDT prices (USDT shown as USD); the rest are quoted by the platform's own market.";

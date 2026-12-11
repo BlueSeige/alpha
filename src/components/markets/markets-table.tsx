@@ -93,7 +93,7 @@ export function MarketsTable({ rows, simulation = false }: { rows: MarketRow[]; 
           </thead>
           <tbody>
             {shown.map((row) => {
-              const quote = row.category === "STOCK" ? undefined : live?.instruments[row.symbol];
+              const quote = live?.instruments[row.symbol];
               const price = quote?.price ?? row.price;
               const change = quote?.change24h ?? row.change24h;
               const stale = quote ? quote.stale : row.stale;
@@ -107,7 +107,6 @@ export function MarketsTable({ rows, simulation = false }: { rows: MarketRow[]; 
                       <span className="font-medium">{row.symbol}</span>
                     )}
                     <span className="ml-2 text-muted-foreground">{row.name}</span>
-                    {row.category === "STOCK" && <p className="text-xs text-muted-foreground">{STOCK_NOTE}</p>}
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">
                     <Flash value={price}>{formatPrice(price)}</Flash>

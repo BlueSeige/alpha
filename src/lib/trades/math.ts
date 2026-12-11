@@ -96,6 +96,18 @@ export function parsePrice(raw: string): Prisma.Decimal {
   return value;
 }
 
+/** A profit an admin adds to an open trade: a positive USD amount, at most 4 decimals, never above stake × leverage (a typo guard). */
+export function parseProfit(raw: string, stake: Amount, leverage: number): Prisma.Decimal {
+  const text = raw.trim();
+  if (!text) throw new ValidationError("Enter the profit in USD");
+  const value = toDecimal(text);
+  if (value.decimalPlaces() > USD_SCALE) throw new ValidationError(`The profit has too many decimal places (maximum ${USD_SCALE})`);
+  if (!value.gt(0)) throw new ValidationError("The profit must be greater than zero");
+  const ceiling = dec(toDecimal(stake)).times(leverage);
+  if (value.gt(ceiling)) throw new ValidationError(`A profit cannot be more than the stake times the leverage (${ceiling.toFixed()} USD)`);
+  return value;
+}
+
 /** An admin's result: a signed USD amount, never below minus the stake, never above stake × leverage (a typo guard). */
 export function parseResult(raw: string, stake: Amount, leverage: number): Prisma.Decimal {
   const text = raw.trim();

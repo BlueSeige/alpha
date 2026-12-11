@@ -6,13 +6,12 @@ import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { closeTradeAction } from "@/actions/trades";
 import { ActionForm } from "@/components/manage/action-form";
 import { Countdown } from "@/components/trade/countdown";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DirectionPill, StatusPill } from "@/components/ui/status-pill";
 import { formatDateTime } from "@/lib/admin/format";
 import { formatMoney } from "@/lib/money";
 import { formatPrice, formatSignedUsd, pnlTone } from "@/lib/trades/format";
-import { CLOSE_REASON_LABEL, DIRECTION_LABEL, SHORT_DURATION, SIMULATED_LABEL, type DurationSeconds } from "@/lib/trades/labels";
+import { CLOSE_REASON_LABEL, DIRECTION_LABEL, SHORT_DURATION, type DurationSeconds } from "@/lib/trades/labels";
 import type { SwapRow, TradeRow } from "@/lib/trades/queries";
 import { cn } from "@/lib/utils";
 
@@ -109,8 +108,6 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
                       <td data-label="Exit price" className={`${td} text-right tabular-nums`}>{formatPrice(row.exitPrice)}</td>
                       <td data-label="Profit" className={cn(td, "text-right tabular-nums", pnlTone(row.pnl))} data-testid={`pnl-${row.reference}`} data-pnl={row.pnl ?? ""}>
                         <HideableAmount>{formatSignedUsd(row.pnl)}</HideableAmount>
-                        {row.simulated && <Badge variant="secondary" className="ml-2" title={SIMULATED_LABEL}>Closed</Badge>}
-                        {row.simulated && <p className="text-xs text-muted-foreground">{SIMULATED_LABEL}</p>}
                       </td>
                       <td data-label="Closed" className={`${td} text-muted-foreground`}>{row.closeReason ? CLOSE_REASON_LABEL[row.closeReason] : ""}</td>
                     </tr>

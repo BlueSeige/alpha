@@ -1,6 +1,6 @@
 # Primestone Capitals
 
-A multi-asset trading platform (crypto, stocks, fiat, real estate). This repository is built in phases; see
+A multi-asset trading platform (crypto, stocks, fiat, commodities). This repository is built in phases; see
 `docs/superpowers/specs/` for the master design and each sub-project spec, and `docs/superpowers/plans/`
 for implementation plans.
 
@@ -82,10 +82,10 @@ Rules the console keeps: passwords are never shown and staff cannot set them (se
 
 ## Markets and trade
 
-- **Markets:** `/markets`. Tabs Crypto, Stock, Forex, Commodities, search and a star watchlist. Prices are Binance public market data (USDT pairs shown as USD), polled every few seconds through `GET /api/prices`. Stocks show an indicative price and cannot be traded.
+- **Markets:** `/markets`. Tabs Crypto, Stock, Forex, Commodities, search and a star watchlist. Crypto, gold and the Binance-listed forex pairs are priced from Binance public market data (USDT pairs shown as USD), polled every few seconds through `GET /api/prices`; the remaining instruments — stocks, further forex pairs and further commodities — are quoted by the platform's own deterministic market generator near a base price.
 - **Trade:** `/trade`. TradingView chart (the only third-party script, loaded only here), a Buy, Sell and Convert ticket, and My trades (All and Swaps; Open with live P&L and a countdown, and Closed). Trades are timed (2 minutes to 1 day), leveraged 1x to 100x, paid in USD from the active account (demo or real), with an optional take-profit and stop-loss. A loss is capped at the stake. Every fill uses the server's own price, which must be at most 15 seconds old.
 - **Settlement:** expiry, take-profit and stop-loss are settled from Binance candles; a trade whose price history cannot be read stays open and is retried, never settled on a guess. Settlement runs whenever the user's trades or prices are read and from `GET /api/cron/settle-trades`, which `vercel.json` schedules once a day (`0 3 * * *`, the most the free Hobby plan allows; on a Pro plan change the schedule to `* * * * *` for minute cadence) and which needs `CRON_SECRET` (16 or more random characters; Vercel sends it as `Authorization: Bearer ...`; without it the route refuses everything). Between cron runs, trades settle whenever anyone opens the Trade page, the price poll or the admin trades page.
-- **Admin:** `/manage/trades` lists open trades first, with the open-trade count on the Trades tab. "Close at live price" works on any account. "Close with result" works on demo accounts only and is refused on real accounts in the domain code; the user sees "Simulated result set by admin". `/view/<userId>/trades` shows a user's trades read-only.
+- **Admin:** `/manage/trades` lists open trades first, with the open-trade count on the Trades tab. Any open trade can have a profit added to it while it keeps running, or be closed at the live price, at a price the admin enters, or with a result the admin enters, on any account; the user is notified. `/view/<userId>/trades` shows a user's trades read-only.
 - **Instruments:** `prisma/data/instruments.ts`, loaded by `pnpm db:seed`. Before changing the list run `pnpm markets:verify` (the only command that calls Binance) and record what it reports.
 - **Offline development and tests:** `PRICE_FEED=stub` selects a deterministic price feed (ignored in production). `pnpm e2e` starts the dev server with it; a dev server you start yourself for e2e needs it too.
 - **Migrations:** apply schema changes with hand-written migrations and `pnpm db:deploy`, then `pnpm db:generate`. Do not use `pnpm db:migrate` (`prisma migrate dev`) on an existing database: it wants to drop the raw-SQL trigram indexes `user_name_trgm` and `user_email_trgm`.
@@ -94,9 +94,9 @@ Rules the console keeps: passwords are never shown and staff cannot set them (se
 
 Set `SIMULATION_MODE=true` in the deployment environment (any other value, or unset, is off; it is read at runtime, never from the UI) to run the platform as a student project with no real money.
 
-- **What changes:** the Trade page shows a simulated price instead of the TradingView chart (so the script never loads); users trade at prices an admin sets in **Manage, Prices** (set one by hand or load current Binance prices once, which is the only network call; setting a price closes open trades whose take-profit or stop-loss it crosses); admins may close any trade at the current price, at a price they enter, or with a result they enter, on real accounts as well as demo; deposit and withdraw show example details only.
-- **Labels cannot be hidden:** a notice ("Student project: all prices, balances and results are simulated. No real money.") shows on every page, including login and view-as, and results the admin sets are marked "Simulated result set by admin".
-- **Off (default):** nothing above applies. Prices come from Binance, admin results are demo-only and the Prices tab says Simulation mode is off.
+- **What changes:** the Trade page shows a simulated price instead of the TradingView chart (so the script never loads); users trade at prices an admin sets in **Manage, Prices** (set one by hand or load current Binance prices once, which is the only network call; setting a price closes open trades whose take-profit or stop-loss it crosses); admins may add a profit to a running trade, or close any trade at the current price, at a price they enter, or with a result they enter, on real accounts as well as demo; deposit and withdraw show example details only.
+- **Labels cannot be hidden:** a notice ("Student project: all prices, balances and results are simulated. No real money.") shows on every page, including login and view-as.
+- **Off (default):** nothing above applies. The Trade page shows the live chart, prices come from the market feed, and the Prices tab says Simulation mode is off.
 - **Tests:** `pnpm e2e:sim` runs `e2e/simulation.spec.ts` against a server started with `SIMULATION_MODE=true` and `PRICE_FEED=stub`.
 
 ## Dashboard (stage 5)

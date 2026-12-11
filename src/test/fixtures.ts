@@ -28,7 +28,7 @@ export async function createUser(role: "USER" | "ADMIN" = "USER") {
   return { user, accountIds };
 }
 
-/** BTC, ETH, EURUSD (no linked asset), XAU and the AAPL stock. Needs seedTestAssets first and a resetDb between calls. */
+/** BTC, ETH, EURUSD (no linked asset), XAU and the AAPL stock (house-priced, tradable). Needs seedTestAssets first and a resetDb between calls. */
 export async function seedTestInstruments() {
   const assets = await db.asset.findMany({ where: { symbol: { in: ["BTC", "ETH", "AAPL"] } } });
   const id = (symbol: string) => assets.find((asset) => asset.symbol === symbol)?.id ?? null;
@@ -38,7 +38,7 @@ export async function seedTestInstruments() {
       { symbol: "ETH", name: "Ethereum", category: "CRYPTO", assetId: id("ETH"), feedSymbol: "ETHUSDT", tradable: true, sortOrder: 1 },
       { symbol: "EURUSD", name: "Euro / US Dollar", category: "FOREX", feedSymbol: "EURUSDT", tradable: true, sortOrder: 2 },
       { symbol: "XAU", name: "Gold", category: "COMMODITY", feedSymbol: "PAXGUSDT", tradable: true, sortOrder: 3 },
-      { symbol: "AAPL", name: "Apple", category: "STOCK", assetId: id("AAPL"), tradable: false, sortOrder: 4 },
+      { symbol: "AAPL", name: "Apple", category: "STOCK", assetId: id("AAPL"), tradable: true, sortOrder: 4 },
     ],
   });
 }

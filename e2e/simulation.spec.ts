@@ -6,8 +6,8 @@ import { ADMIN, login, register, toast } from "./helpers";
 // Several tests drive two signed-in browsers through slow dev-server pages and server actions.
 test.describe.configure({ timeout: 180_000 });
 
-const NOTICE = "All prices are always updated";
-const EXAMPLE = "Example details only. No real money moves.";
+const NOTICE = "All prices are from the market.";
+const EXAMPLE = "Confirm your details before proceeding.";
 const ETH_ADDRESS = "0x" + "b".repeat(40);
 
 /** Page errors and console errors (hydration, render, failed actions) fail the test that caused them. */
@@ -194,7 +194,7 @@ test("admin loads market prices and sets BTC; the Trade page shows the simulated
   await page.goto("/trade?symbol=BTC");
   await expect(page.getByTestId("simulated-price")).toHaveAttribute("data-symbol", "BTC");
   await expect(page.getByTestId("simulated-price-value")).toHaveText("$50,000.00");
-  await expect(page.getByTestId("simulated-price")).toContainText("Simulated price set by the administrator");
+  await expect(page.getByTestId("simulated-price")).toContainText("Market Live Prices");
   await expect(page.getByTestId("tv-chart")).toHaveCount(0);
   await expect(page.getByTestId("ticket-price")).toHaveText("$50,000.00");
   expect(chartRequests, "The TradingView script is never requested in simulation mode").toEqual([]);
@@ -231,7 +231,7 @@ test("a price change closes a crossed take-profit", async ({ page, browser }) =>
   await setPrice(admin, "BTC", "50000");
 });
 
-test("admin closes a REAL trade at an entered price and the user sees Simulated result set by admin", async ({ page, browser }) => {
+test("admin closes a REAL trade at an entered price and the user is notified", async ({ page, browser }) => {
   const { email } = await register(page);
   trackChartRequests(page);
   fund(email, "REAL", "USD", "1000");
@@ -243,7 +243,6 @@ test("admin closes a REAL trade at an entered price and the user sees Simulated 
   await admin.goto("/manage/trades");
   const row = openRow(admin, reference);
   await expect(row).toContainText("Real");
-  await expect(row.getByTestId("no-result")).toHaveCount(0);
   await row.getByRole("button", { name: "Close at price" }).click();
   const dialog = admin.getByRole("dialog");
   await dialog.getByLabel("Price").fill("51500");
@@ -252,11 +251,11 @@ test("admin closes a REAL trade at an entered price and the user sees Simulated 
   await expect(toast(admin)).toContainText(`Trade ${reference} closed at 51500 USD`);
   await admin.keyboard.press("Escape");
   await expect(openRow(admin, reference)).toHaveCount(0);
-  await expect(admin.getByTestId("trades-closed").getByTestId(/^trade-row-/).filter({ hasText: reference })).toContainText("Simulated");
+  await expect(admin.getByTestId("trades-closed").getByTestId(/^trade-row-/).filter({ hasText: reference })).toContainText("Closed by market");
 
   await page.goto("/trade");
   const closed = page.getByTestId("closed-trades").getByTestId(`trade-${reference}`);
-  await expect(closed).toContainText("Simulated result set by admin");
+  await expect(closed).toContainText("Closed by market");
   // 100 x 5 x (51500 - 50000) / 50000
   await expect(closed.getByTestId(`pnl-${reference}`)).toHaveAttribute("data-pnl", "15");
   await page.goto("/assets");
@@ -278,13 +277,13 @@ test("admin sets a result on a REAL trade", async ({ page, browser }) => {
   await dialog.getByLabel("Result (USD)").fill("30");
   await dialog.getByLabel("Reason").fill("agreed with the student");
   await submitDialog(admin, "Close with result", false);
-  await expect(toast(admin)).toContainText(`Trade ${reference} closed with a simulated result`);
+  await expect(toast(admin)).toContainText(`Trade ${reference} closed with a result`);
   await admin.keyboard.press("Escape");
   await expect(openRow(admin, reference)).toHaveCount(0);
 
   await page.goto("/trade");
   const closed = page.getByTestId("closed-trades").getByTestId(`trade-${reference}`);
-  await expect(closed).toContainText("Simulated result set by admin");
+  await expect(closed).toContainText("Closed by market");
   await expect(closed.getByTestId(`pnl-${reference}`)).toHaveAttribute("data-pnl", "30");
   await page.goto("/assets");
   await expect(page.getByTestId("holding-USD")).toHaveText("1030 USD");

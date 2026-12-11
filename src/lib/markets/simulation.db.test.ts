@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ValidationError } from "@/lib/ledger/errors";
 import { PriceUnavailableError } from "@/lib/markets/errors";
 import { quoteForFill, refreshQuotes } from "@/lib/markets/prices";
 import { openTrade, type OpenTradeInput } from "@/lib/trades/open";
@@ -90,12 +89,14 @@ describe("with the switch on", () => {
     expect(await db.ledgerEntry.count({ where: { type: "TRADE_OPEN" } })).toBe(0);
   });
 
-  it("still refuses a stock", async () => {
-    await expect(open({ symbol: "AAPL" })).rejects.toThrow(new ValidationError("AAPL cannot be traded").message);
+  it("trades a stock at the price the admin sets, and still refuses to convert one", async () => {
+    await setPrice("AAPL", "300");
+    const { trade } = await open({ symbol: "AAPL" });
+    expect(trade.entryPrice.toFixed()).toBe("300");
     await expect(convert(db, feed, { userId, mode: "DEMO", from: "USD", to: "AAPL", amount: "100", idempotencyKey: "c-s", now: T0 })).rejects.toThrow(
       "Stocks cannot be converted",
     );
-    expect(await db.trade.count()).toBe(0);
+    expect(await db.trade.count()).toBe(1);
   });
 
   it("converts at the admin prices of both assets, USD at exactly 1", async () => {

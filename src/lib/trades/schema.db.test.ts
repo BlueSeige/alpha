@@ -33,8 +33,8 @@ const make = (extra: TradeExtra = {}) => {
   });
 };
 const closed: TradeExtra = { status: "CLOSED", closeReason: "USER", exitPrice: "50100", pnl: "1", closedAt: new Date() };
-const adminResult: TradeExtra = { status: "CLOSED", closeReason: "ADMIN_RESULT", pnl: "5", closedAt: new Date(), closedBy: "admin", simulated: true };
-const adminPrice: TradeExtra = { status: "CLOSED", closeReason: "ADMIN_PRICE", exitPrice: "50100", pnl: "1", closedAt: new Date(), closedBy: "admin", simulated: true };
+const adminResult: TradeExtra = { status: "CLOSED", closeReason: "ADMIN_RESULT", pnl: "5", closedAt: new Date(), closedBy: "admin" };
+const adminPrice: TradeExtra = { status: "CLOSED", closeReason: "ADMIN_PRICE", exitPrice: "50100", pnl: "1", closedAt: new Date(), closedBy: "admin" };
 
 // Each row provokes exactly one CHECK constraint; the name is asserted so a different violation cannot pass for it.
 const violations: [title: string, extra: TradeExtra, constraint: string][] = [
@@ -57,12 +57,8 @@ const violations: [title: string, extra: TradeExtra, constraint: string][] = [
   ["a real close without an exit price", { ...closed, exitPrice: null }, "Trade_exit_price"],
   ["a real close with a zero exit price", { ...closed, exitPrice: "0" }, "Trade_exit_price"],
   ["a loss larger than the stake", { ...closed, pnl: "-100.0001" }, "Trade_loss_capped"],
-  ["an admin result that is not marked simulated", { ...adminResult, simulated: false }, "Trade_simulated_only_admin_result"],
-  ["a simulated trade that is not an admin result", { ...closed, simulated: true }, "Trade_simulated_only_admin_result"],
   ["an admin result without an actor", { ...adminResult, closedBy: null }, "Trade_admin_close_has_actor"],
   ["an admin live close without an actor", { ...closed, closeReason: "ADMIN_LIVE", closedBy: null }, "Trade_admin_close_has_actor"],
-  ["an admin price close that is not marked simulated", { ...adminPrice, simulated: false }, "Trade_simulated_only_admin_result"],
-  ["an admin live close marked simulated", { ...closed, closeReason: "ADMIN_LIVE", closedBy: "admin", simulated: true }, "Trade_simulated_only_admin_result"],
   ["an admin price close without an actor", { ...adminPrice, closedBy: null }, "Trade_admin_close_has_actor"],
   ["an admin price close without an exit price", { ...adminPrice, exitPrice: null }, "Trade_exit_price"],
 ];
@@ -86,11 +82,11 @@ describe("Trade constraints", () => {
   it("accepts a real close, an admin live close with an actor, and an admin result with no exit price", async () => {
     await make(closed);
     await make({ ...closed, closeReason: "ADMIN_LIVE", closedBy: "admin" });
-    expect(await make(adminResult)).toMatchObject({ simulated: true, exitPrice: null });
+    expect(await make(adminResult)).toMatchObject({ simulated: false, exitPrice: null });
   });
 
   it("accepts an admin price close", async () => {
-    expect(await make(adminPrice)).toMatchObject({ simulated: true, closeReason: "ADMIN_PRICE", closedBy: "admin" });
+    expect(await make(adminPrice)).toMatchObject({ simulated: false, closeReason: "ADMIN_PRICE", closedBy: "admin" });
   });
 
   it("moves from OPEN to CLOSED once and is never changed after", async () => {

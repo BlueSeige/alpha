@@ -98,9 +98,8 @@ describe("in simulation", () => {
     expect((await db.instrument.findUniqueOrThrow({ where: { symbol: "ETH" } })).change24h?.toFixed()).toBe("0");
   });
 
-  it("refuses an unchanged price, a stock, an unknown symbol, a bad price and a missing reason", async () => {
+  it("refuses an unchanged price, an unknown symbol, a bad price and a missing reason, and accepts a stock price", async () => {
     await expect(set("BTC", "50000")).rejects.toThrow("The price is unchanged");
-    await expect(set("AAPL", "100")).rejects.toThrow("AAPL has no market price and cannot be set here");
     await expect(set("NOPE", "100")).rejects.toThrow("Unknown instrument");
     for (const bad of ["", "abc", "1e5", "-5", "0"]) await expect(set("BTC", bad)).rejects.toThrow("Enter a price greater than zero");
     await expect(set("BTC", "1.0000000000000000001")).rejects.toThrow("The price has too many decimal places (maximum 18)");
@@ -109,6 +108,7 @@ describe("in simulation", () => {
     await expect(set("BTC", "51000", 0, "x".repeat(501))).rejects.toThrow("The reason is too long (maximum 500 characters)");
     await nothingWritten();
     expect((await db.instrument.findUniqueOrThrow({ where: { symbol: "BTC" } })).price?.toFixed()).toBe("50000");
+    expect(await set("AAPL", "100", 0, "A stock the admin prices")).toEqual({ symbol: "AAPL", oldPrice: null, newPrice: "100", closed: [] });
   });
 
   it("a new price closes crossed take-profit and stop-loss trades at their level and leaves the rest open", async () => {
@@ -167,16 +167,16 @@ describe("in simulation", () => {
   it("loads market prices once, skipping missing and unchanged ones", async () => {
     await seedPrice("ETH", "2500"); // same as the feed
     const result = await loadMarketPrices(db, feed, { actorId: admin, reason: "Start of term", now: at(5) });
-    expect(result).toEqual({ updated: 1, unchanged: 1, missing: ["EURUSD", "XAU"], closedTrades: 0 });
+    expect(result).toEqual({ updated: 2, unchanged: 1, missing: ["EURUSD", "XAU"], closedTrades: 0 }); // BTC from the feed, AAPL from the house generator
     expect(feed.tickerCalls).toBe(1);
     expect((await db.instrument.findUniqueOrThrow({ where: { symbol: "BTC" } })).price?.toFixed()).toBe("51000");
     const history = await db.instrumentPriceChange.findMany();
-    expect(history).toHaveLength(1);
-    expect(history[0]).toMatchObject({ source: "LOAD", actorId: admin, reason: "Start of term" });
-    expect(await db.auditLog.count({ where: { action: "instrument.price_set" } })).toBe(1);
+    expect(history).toHaveLength(2);
+    for (const row of history) expect(row).toMatchObject({ source: "LOAD", actorId: admin, reason: "Start of term" });
+    expect(await db.auditLog.count({ where: { action: "instrument.price_set" } })).toBe(2);
     expect((await db.asset.findUniqueOrThrow({ where: { symbol: "BTC" } })).priceSource).toBe("SIMULATION");
-    // pressing it again finds nothing to change
-    expect(await loadMarketPrices(db, feed, { actorId: admin, reason: "again", now: at(6) })).toMatchObject({ updated: 0, unchanged: 2 });
+    // pressing it again updates only the house price, which moved
+    expect(await loadMarketPrices(db, feed, { actorId: admin, reason: "again", now: at(6) })).toMatchObject({ updated: 1, unchanged: 2 });
   });
 
   it("a failed load changes nothing", async () => {
@@ -192,7 +192,7 @@ describe("in simulation", () => {
     await set("BTC", "50600", 2);
     await set("ETH", "2500", 3);
     const rows = await listInstrumentPrices(db, admin);
-    expect(rows.map((row) => row.symbol)).toEqual(["BTC", "ETH", "EURUSD", "XAU"]);
+    expect(rows.map((row) => row.symbol)).toEqual(["BTC", "ETH", "AAPL", "EURUSD", "XAU"]);
     expect(rows[0]).toMatchObject({ symbol: "BTC", price: "50600", openTrades: 1 });
     expect((await listPriceChanges(db, admin)).map((row) => [row.symbol, row.newPrice])).toEqual([["ETH", "2500"], ["BTC", "50600"], ["BTC", "50500"]]);
     const btc = await listPriceChanges(db, admin, { symbol: "btc", take: 1 });

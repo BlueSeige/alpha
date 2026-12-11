@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dec } from "@/lib/ledger/decimal";
 import { ValidationError } from "@/lib/ledger/errors";
 import {
-  computePnl, convertAmount, expiryOf, parseDirection, parseDuration, parseLeverage, parsePrice, parseResult, parseTarget, validateTargets,
+  computePnl, convertAmount, expiryOf, parseDirection, parseDuration, parseLeverage, parsePrice, parseProfit, parseResult, parseTarget, validateTargets,
 } from "@/lib/trades/math";
 
 const pnl = (direction: "BUY" | "SELL", entry: string, exit: string, stake = "100", leverage = 5) =>
@@ -141,6 +141,24 @@ describe("parseResult", () => {
     expect(() => parseResult("1.00001", "100", 5)).toThrow("The result has too many decimal places (maximum 4)");
     expect(() => parseResult("", "100", 5)).toThrow("Enter the result in USD");
     expect(() => parseResult("1e3", "100", 5)).toThrow(ValidationError);
+  });
+});
+
+describe("parseProfit", () => {
+  it("accepts a positive USD amount up to the stake times the leverage", () => {
+    expect(parseProfit("25", "100", 5).toFixed()).toBe("25");
+    expect(parseProfit(" 12.50 ", "100", 5).toFixed()).toBe("12.5");
+    expect(parseProfit("500", "100", 5).toFixed()).toBe("500"); // exactly the cap is allowed
+  });
+
+  it("refuses zero, a negative amount, an amount above the cap, too many decimals and junk", () => {
+    expect(() => parseProfit("0", "100", 5)).toThrow("The profit must be greater than zero");
+    expect(() => parseProfit("-5", "100", 5)).toThrow("The profit must be greater than zero");
+    expect(() => parseProfit("500.01", "100", 5)).toThrow("A profit cannot be more than the stake times the leverage (500 USD)");
+    expect(() => parseProfit("1.00001", "100", 5)).toThrow("The profit has too many decimal places (maximum 4)");
+    expect(() => parseProfit("", "100", 5)).toThrow("Enter the profit in USD");
+    expect(() => parseProfit("1e3", "100", 5)).toThrow(ValidationError);
+    expect(() => parseProfit("abc", "100", 5)).toThrow(ValidationError);
   });
 });
 

@@ -89,12 +89,13 @@ describe("openTrade", () => {
     })).rejects.toThrow("Your account is suspended: fraud check");
   });
 
-  it("refuses tampered leverage, duration, direction and a stock, and writes nothing", async () => {
+  it("refuses tampered leverage, duration and direction, and writes nothing", async () => {
     for (const leverage of ["101", "0", "5.5", "-1", "abc"]) await expect(open({ leverage }), leverage).rejects.toThrow("Leverage must be a whole number from 1 to 100");
     for (const durationSeconds of ["61", "0", "7200"]) await expect(open({ durationSeconds }), durationSeconds).rejects.toThrow("Choose a duration");
     await expect(open({ direction: "HOLD" })).rejects.toThrow("Choose Buy or Sell");
-    await expect(open({ symbol: "AAPL" })).rejects.toThrow("AAPL cannot be traded");
     await nothingWritten();
+    const { trade } = await open({ symbol: "AAPL" }); // a stock trades at the house price
+    expect(trade.entryPrice.toFixed()).toBe("343.98145");
   });
 
   it("checks the take-profit and stop-loss against the server's entry price", async () => {

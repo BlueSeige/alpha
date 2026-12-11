@@ -5,6 +5,7 @@ import { requireReason } from "@/lib/ledger/admin";
 import { dec } from "@/lib/ledger/decimal";
 import { NotFoundError, ValidationError } from "@/lib/ledger/errors";
 import { assertAdmin } from "@/lib/ledger/guard";
+import { houseBase, housePrice } from "@/lib/markets/house";
 import { toInstrumentQuote } from "@/lib/markets/prices";
 import type { PriceFeed } from "@/lib/markets/types";
 import { assertSimulation } from "@/lib/simulation";
@@ -30,7 +31,7 @@ export type PriceWrite = {
 
 type Locked = { id: string; symbol: string; assetId: string | null; feedSymbol: string | null; price: string | null };
 
-/** The instrument row, locked until the transaction ends. Only instruments with a market price can be set. */
+/** The instrument row, locked until the transaction ends. Every instrument can be set, feed-linked or house-priced. */
 async function lockInstrument(tx: Tx, rawSymbol: string): Promise<Locked> {
   const symbol = rawSymbol.trim().toUpperCase();
   const rows = await tx.$queryRaw<Locked[]>`
@@ -38,7 +39,6 @@ async function lockInstrument(tx: Tx, rawSymbol: string): Promise<Locked> {
     FROM "Instrument" WHERE "symbol" = ${symbol} FOR UPDATE`;
   const instrument = rows[0];
   if (!instrument) throw new NotFoundError("Unknown instrument");
-  if (!instrument.feedSymbol) throw new ValidationError(`${instrument.symbol} has no market price and cannot be set here`);
   return instrument;
 }
 
@@ -65,7 +65,7 @@ async function applyPrice(
     ORDER BY "accountId", "id" FOR UPDATE`;
   const trades = locked.length === 0 ? [] : await tx.trade.findMany({ where: { id: { in: locked.map((row) => row.id) } }, orderBy: [{ accountId: "asc" }, { id: "asc" }] });
   const closed: PriceWrite["closed"] = [];
-  const system = { closedBy: null, actorId: null, simulated: false } as const;
+  const system = { closedBy: null, actorId: null } as const;
 
   // Expired trades are settled at the price that was in effect when they expired. With no price in effect they stay open.
   const live = [];
@@ -137,7 +137,8 @@ export async function setInstrumentPrice(
 /**
  * Simulation mode: reads the market feed ONCE, before the transaction, and writes every returned, positive, changed price as an
  * admin price change (source LOAD). The only network call Simulation mode makes, and only when an admin asks for it. A failed
- * read changes nothing. Instruments the feed did not return, or whose price is unchanged, are skipped.
+ * read changes nothing. Instruments the feed did not return, or whose price is unchanged, are skipped. House-priced instruments
+ * (no feed symbol) are priced by the platform's own generator at the same moment.
  */
 export async function loadMarketPrices(
   db: PrismaClient,
@@ -149,13 +150,13 @@ export async function loadMarketPrices(
   const reason = requireReason(input.reason);
   const now = input.now ?? new Date();
   const instruments = await db.instrument.findMany({
-    where: { feedSymbol: { not: null } },
     select: { symbol: true, feedSymbol: true, invert: true },
     orderBy: [{ category: "asc" }, { sortOrder: "asc" }, { symbol: "asc" }],
   });
+  const feedSymbols = instruments.filter((instrument) => instrument.feedSymbol !== null).map((instrument) => instrument.feedSymbol as string);
   let tickers;
   try {
-    tickers = await feed.tickers(instruments.map((instrument) => instrument.feedSymbol as string));
+    tickers = await feed.tickers(feedSymbols);
   } catch (error) {
     console.warn("[prices] loading market prices failed:", error instanceof Error ? error.message : error);
     throw new ValidationError(LOAD_FAILED);
@@ -167,8 +168,11 @@ export async function loadMarketPrices(
     let closedTrades = 0;
     const missing: string[] = [];
     for (const { symbol, feedSymbol, invert } of instruments) {
-      const ticker = tickers.get(feedSymbol as string);
-      const price = ticker && ticker.price.gt(0) ? toInstrumentQuote(ticker, invert).price : null;
+      const base = feedSymbol === null ? houseBase(symbol) : null;
+      const ticker = feedSymbol === null ? null : tickers.get(feedSymbol);
+      const price = ticker && ticker.price.gt(0)
+        ? toInstrumentQuote(ticker, invert).price
+        : base && !ticker ? housePrice(base, now.getTime()) : null;
       if (!price || !price.gt(0) || price.gte(PRICE_LIMIT)) {
         missing.push(symbol);
         continue;
@@ -189,8 +193,8 @@ export async function loadMarketPrices(
 export type StockPriceWrite = { symbol: string; oldPrice: string; newPrice: string };
 
 /**
- * Simulation mode: the administrator sets a STOCK asset's indicative USD price (what Investing buys and sells at). Admin first, then
- * the mode, then the reason, then the price. Updates the asset and the linked stock instrument's change figure (the percentage from the
+ * Simulation mode: the administrator sets a STOCK asset's USD price (what the stock trades at). Admin first, then the mode, then
+ * the reason, then the price. Updates the asset and the linked stock instrument's price and change figure (the percentage from the
  * previous price), and audits `asset.price_set`. Existing holdings are revalued; no trade is opened or closed by this.
  */
 export async function setStockPrice(
@@ -214,7 +218,7 @@ export async function setStockPrice(
     if (oldPrice.eq(price)) throw new ValidationError("The price is unchanged");
     await tx.asset.update({ where: { id: asset.id }, data: { priceUsd: price, priceSource: "SIMULATION", priceUpdatedAt: now } });
     const change24h = oldPrice.gt(0) ? dec(price).div(oldPrice).minus(1).times(100).toDecimalPlaces(8) : dec(0);
-    await tx.instrument.updateMany({ where: { assetId: asset.id, category: "STOCK" }, data: { change24h, priceUpdatedAt: now } });
+    await tx.instrument.updateMany({ where: { assetId: asset.id, category: "STOCK" }, data: { price, change24h, priceUpdatedAt: now } });
     await writeAudit(tx, {
       actorId: input.actorId, action: "asset.price_set", targetType: "Asset", targetId: asset.id,
       meta: { symbol, from: oldPrice.toFixed(), to: price.toFixed(), reason, source: "SIMULATION" },
@@ -242,11 +246,10 @@ export type PriceRow = {
   openTrades: number;
 };
 
-/** The feed-linked instruments an administrator can set a price for, with their open-trade counts. */
+/** Every instrument an administrator can set a price for, with their open-trade counts. */
 export async function listInstrumentPrices(db: PrismaClient, actorId: string): Promise<PriceRow[]> {
   await assertAdmin(db, actorId);
   const rows = await db.instrument.findMany({
-    where: { feedSymbol: { not: null } },
     orderBy: [{ category: "asc" }, { sortOrder: "asc" }, { symbol: "asc" }],
     include: { _count: { select: { trades: { where: { status: "OPEN" } } } } },
   });

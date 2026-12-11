@@ -32,13 +32,22 @@ describe("instrumentCandles", () => {
   it("swaps and inverts the high and the low for an inverted instrument", async () => {
     const feed = createFakeFeed();
     feed.candle("USDTJPY", "1m", now.getTime(), "150", "160", "125", "155");
-    const [candle] = await instrumentCandles(feed, { feedSymbol: "USDTJPY", invert: true }, "1m", now.getTime(), now.getTime() + 60_000);
+    const [candle] = await instrumentCandles(feed, { symbol: "JPYUSD", feedSymbol: "USDTJPY", invert: true }, "1m", now.getTime(), now.getTime() + 60_000);
     expect(candle.high.toFixed()).toBe("0.008");
     expect(candle.low.toFixed()).toBe("0.00625");
     expect(candle.open.toFixed()).toBe("0.006666666666666667");
   });
 
-  it("refuses an instrument without a feed symbol", async () => {
-    await expect(instrumentCandles(createFakeFeed(), { feedSymbol: null, invert: false }, "1m", 0, 60_000)).rejects.toThrow(FeedError);
+  it("quotes a feedless instrument with the platform's own generator", async () => {
+    const candles = await instrumentCandles(createFakeFeed(), { symbol: "XAG", feedSymbol: null, invert: false }, "1m", now.getTime(), now.getTime() + 120_000);
+    expect(candles).toHaveLength(2);
+    for (const candle of candles) {
+      expect(candle.high.gte(dec("36.3175"))).toBe(true);
+      expect(candle.low.lte(dec("36.6825"))).toBe(true);
+    }
+  });
+
+  it("refuses a feedless instrument with no price generator", async () => {
+    await expect(instrumentCandles(createFakeFeed(), { symbol: "NOPE", feedSymbol: null, invert: false }, "1m", 0, 60_000)).rejects.toThrow(FeedError);
   });
 });

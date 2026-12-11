@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { NotFoundError, ValidationError } from "@/lib/ledger/errors";
+import { NotFoundError } from "@/lib/ledger/errors";
 import { PriceUnavailableError } from "@/lib/markets/errors";
 import { assetUsdPrice, quoteForFill, refreshQuotes } from "@/lib/markets/prices";
 import { db, resetDb } from "@/test/db";
@@ -31,7 +31,9 @@ describe("refreshQuotes", () => {
     expect(asset).toMatchObject({ priceSource: "FEED" });
     expect(asset.priceUsd.toFixed()).toBe("50000.5");
     expect((await db.instrument.findUniqueOrThrow({ where: { symbol: "XAU" } })).price).toBeNull(); // not returned by the feed
-    expect((await db.asset.findUniqueOrThrow({ where: { symbol: "AAPL" } })).priceSource).toBe("SEED");
+    const aapl = await db.instrument.findUniqueOrThrow({ where: { symbol: "AAPL" } });
+    expect(aapl.price?.toFixed()).toBe("343.98145"); // the house generator at the catalog rate 345.71 minus 0.5%
+    expect((await db.asset.findUniqueOrThrow({ where: { symbol: "AAPL" } })).priceSource).toBe("HOUSE");
   });
 
   it("asks the feed at most once per 3 seconds", async () => {
@@ -71,8 +73,10 @@ describe("quoteForFill", () => {
     await expect(quoteForFill(db, feed, "XAU", T0)).rejects.toThrow(PriceUnavailableError);
   });
 
-  it("refuses a stock, a disabled instrument and an unknown symbol", async () => {
-    await expect(quoteForFill(db, feed, "AAPL", T0)).rejects.toThrow("AAPL cannot be traded");
+  it("quotes a stock with the platform's own generator, and refuses a disabled instrument and an unknown symbol", async () => {
+    const { instrument, price } = await quoteForFill(db, feed, "AAPL", T0);
+    expect(instrument.symbol).toBe("AAPL");
+    expect(price.toFixed()).toBe("343.98145"); // the house generator at the catalog rate 345.71 minus 0.5%
     await db.instrument.update({ where: { symbol: "ETH" }, data: { enabled: false } });
     await expect(quoteForFill(db, feed, "ETH", T0)).rejects.toThrow("ETH cannot be traded");
     await expect(quoteForFill(db, feed, "NOPE", T0)).rejects.toThrow(NotFoundError);
@@ -89,11 +93,10 @@ describe("assetUsdPrice", () => {
     expect((await assetUsdPrice(db, await asset("BTC"), T0)).toFixed()).toBe("50000.5");
   });
 
-  it("refuses a stock, an asset without a feed and a stale price", async () => {
+  it("prices a stock from its house price, and refuses an asset without a live price and a stale quote", async () => {
     await refreshQuotes(db, feed, T0);
-    await expect(assetUsdPrice(db, await asset("AAPL"), T0)).rejects.toThrow("Stocks cannot be converted");
+    expect((await assetUsdPrice(db, await asset("AAPL"), T0)).toFixed()).toBe("343.98145");
     await expect(assetUsdPrice(db, await asset("USDC"), T0)).rejects.toThrow("USDC has no live price and cannot be converted");
     await expect(assetUsdPrice(db, await asset("ETH"), at(20))).rejects.toThrow(PriceUnavailableError);
-    await expect(assetUsdPrice(db, await asset("AAPL"), T0)).rejects.toThrow(ValidationError);
   });
 });

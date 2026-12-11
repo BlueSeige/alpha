@@ -50,27 +50,33 @@ describe("with the switch off", () => {
     return db.instrument.update({ where: { symbol: "BTC" }, data: { priceUpdatedAt: at(0) } });
   });
 
-  it("off: close at price is refused and writes nothing", async () => {
+  it("off: close at an entered price works on any account", async () => {
     const trade = await openOn("DEMO");
     const before = await db.ledgerEntry.count();
-    await expect(atPrice(trade.id, "50500")).rejects.toThrow("This is only available in simulation mode");
-    expect((await reload(trade.id)).status).toBe("OPEN");
-    expect(await db.ledgerEntry.count()).toBe(before);
-    expect(await db.auditLog.count()).toBe(0);
-    expect(await db.notification.count()).toBe(0);
+    expect(await atPrice(trade.id, "50500")).toEqual({ reference: trade.reference, pnl: "5" });
+    expect(await reload(trade.id)).toMatchObject({ status: "CLOSED", closeReason: "ADMIN_PRICE", simulated: false, closedBy: admin, closedAt: at(30) });
+    expect((await reload(trade.id)).exitPrice?.toFixed()).toBe("50500");
+    expect(await db.ledgerEntry.count()).toBe(before + 2);
     expect(feed.candleCalls).toBe(0);
   });
 
-  it("off: a REAL result is refused, a DEMO result works", async () => {
+  it("off: a result is accepted on any account", async () => {
     const realTrade = await openOn("REAL");
     const demoTrade = await openOn("DEMO");
-    await expect(closeTradeWithResult(db, { actorId: admin, tradeId: realTrade.id, pnl: "25", reason: "x" })).rejects.toThrow("Results can only be set on demo accounts");
-    expect((await reload(realTrade.id)).status).toBe("OPEN");
+    await closeTradeWithResult(db, { actorId: admin, tradeId: realTrade.id, pnl: "25", reason: "x", now: at(30) });
     await closeTradeWithResult(db, { actorId: admin, tradeId: demoTrade.id, pnl: "25", reason: "Demo session", now: at(30) });
-    expect(await reload(demoTrade.id)).toMatchObject({ closeReason: "ADMIN_RESULT", simulated: true });
-    const note = await db.notification.findFirstOrThrow({ where: { userId } });
-    expect(note.body).toBe(`Trade ${demoTrade.reference} on your demo account was closed by an administrator with a simulated result of +25 USD.`);
-    expect((await db.auditLog.findFirstOrThrow({ where: { action: "trade.close_result" } })).meta).toMatchObject({ mode: "DEMO", simulation: false });
+    expect(await reload(realTrade.id)).toMatchObject({ closeReason: "ADMIN_RESULT", simulated: false, closedBy: admin });
+    expect(await reload(demoTrade.id)).toMatchObject({ closeReason: "ADMIN_RESULT", simulated: false, closedBy: admin });
+    const notes = await db.notification.findMany({ where: { userId } });
+    expect(notes.map((note) => note.body).sort()).toEqual([
+      `Trade ${demoTrade.reference} on your demo account was closed with a result of +25 USD.`,
+      `Trade ${realTrade.reference} on your real account was closed with a result of +25 USD.`,
+    ].sort());
+    const audits = await db.auditLog.findMany({ where: { action: "trade.close_result" } });
+    expect(audits.map((audit) => audit.meta)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ mode: "REAL", simulation: false }),
+      expect.objectContaining({ mode: "DEMO", simulation: false }),
+    ]));
   });
 });
 
@@ -80,11 +86,11 @@ describe("in simulation", () => {
   it("on: a REAL result is accepted, labelled and audited", async () => {
     const trade = await openOn("REAL");
     await closeTradeWithResult(db, { actorId: admin, tradeId: trade.id, pnl: "25", reason: "Class demo", now: at(30) });
-    expect(await reload(trade.id)).toMatchObject({ status: "CLOSED", closeReason: "ADMIN_RESULT", simulated: true, closedBy: admin, exitPrice: null });
+    expect(await reload(trade.id)).toMatchObject({ status: "CLOSED", closeReason: "ADMIN_RESULT", simulated: false, closedBy: admin, exitPrice: null });
     expect(await usd(real, "AVAILABLE")).toBe("1025");
     expect(await usd(real, "LOCKED")).toBe("0");
     const note = await db.notification.findFirstOrThrow({ where: { userId } });
-    expect(note.body).toBe(`Trade ${trade.reference} on your real account was closed by an administrator with a simulated result of +25 USD.`);
+    expect(note.body).toBe(`Trade ${trade.reference} on your real account was closed with a result of +25 USD.`);
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: "trade.close_result" } });
     expect(audit.meta).toMatchObject({ reference: trade.reference, pnl: "25", reason: "Class demo", mode: "REAL", simulation: true });
     expect(await reconcile(db, real)).toEqual([]);
@@ -103,7 +109,7 @@ describe("in simulation", () => {
     const trade = await openOn("REAL", { takeProfit: "51000" });
     expect(await atPrice(trade.id, "52000")).toEqual({ reference: trade.reference, pnl: "20" }); // beyond the take-profit: used as given
     const closed = await reload(trade.id);
-    expect(closed).toMatchObject({ status: "CLOSED", closeReason: "ADMIN_PRICE", simulated: true, closedBy: admin, closedAt: at(30) });
+    expect(closed).toMatchObject({ status: "CLOSED", closeReason: "ADMIN_PRICE", simulated: false, closedBy: admin, closedAt: at(30) });
     expect(closed.exitPrice?.toFixed()).toBe("52000");
     expect(closed.pnl?.toFixed()).toBe("20");
     expect((await db.instrument.findUniqueOrThrow({ where: { symbol: "BTC" } })).price?.toFixed()).toBe("50000"); // the market is untouched
@@ -111,7 +117,7 @@ describe("in simulation", () => {
     expect((await closeLegs(trade.id)).map((leg) => [leg.bucket, leg.amount.toFixed()])).toEqual([["LOCKED", "-100"], ["AVAILABLE", "120"]]);
     const note = await db.notification.findFirstOrThrow({ where: { userId } });
     expect(note.title).toBe("Your trade was closed with a result");
-    expect(note.body).toBe(`Trade ${trade.reference} on your real account was closed by an administrator at a simulated price of 52000 USD. Result: +20 USD.`);
+    expect(note.body).toBe(`Trade ${trade.reference} on your real account was closed at a price of 52000 USD. Result: +20 USD.`);
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: "trade.close_price" } });
     expect(audit).toMatchObject({ actorId: admin, targetId: trade.id, userId });
     expect(audit.meta).toEqual({ reference: trade.reference, exitPrice: "52000", pnl: "20", reason: "Class demo", mode: "REAL", simulation: true });
@@ -164,7 +170,7 @@ describe("in simulation", () => {
     expect(closed).toMatchObject({ closeReason: "ADMIN_LIVE", simulated: false, closedBy: admin });
     expect(closed.exitPrice?.toFixed()).toBe("50500");
     const note = await db.notification.findFirstOrThrow({ where: { userId } });
-    expect(note.body).toBe(`An administrator closed your trade ${trade.reference} at the current simulated price of 50500 USD. Result: +5 USD.`);
+    expect(note.body).toBe(`Your trade ${trade.reference} was closed at the current price of 50500 USD. Result: +5 USD.`);
     expect(feed.tickerCalls + feed.candleCalls).toBe(0);
   });
 });

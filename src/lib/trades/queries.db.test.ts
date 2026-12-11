@@ -33,7 +33,7 @@ beforeEach(async () => {
 });
 
 describe("listMarkets and toggleWatch", () => {
-  it("lists enabled instruments with live or indicative prices, staleness and stars", async () => {
+  it("lists enabled instruments with live or house prices, staleness and stars", async () => {
     await refreshQuotes(db, feed, at(0));
     await db.instrument.update({ where: { symbol: "XAU" }, data: { enabled: false } });
     expect(await toggleWatch(db, { userId, symbol: "ETH" })).toBe(true);
@@ -42,7 +42,8 @@ describe("listMarkets and toggleWatch", () => {
     expect(rows[0]).toMatchObject({ category: "CRYPTO", price: "50000", change24h: "1.5", stale: false, tradable: true, starred: false, feedSymbol: "BTCUSDT" });
     expect(rows[1]).toMatchObject({ starred: true });
     expect(rows[2]).toMatchObject({ price: null, stale: true }); // the feed did not price EURUSDT
-    expect(rows[3]).toMatchObject({ category: "STOCK", price: "300", change24h: null, stale: false, tradable: false });
+    expect(rows[3]).toMatchObject({ category: "STOCK", feedSymbol: null, price: "343.98145", stale: false, tradable: true }); // the house generator at the catalog rate 345.71 minus 0.5%
+    expect(rows[3].change24h).not.toBeNull();
     expect((await listMarkets(db, userId, at(30)))[0].stale).toBe(true);
   });
 
@@ -67,26 +68,29 @@ describe("listMyTrades and pricePayload", () => {
     expect((await listMyTrades(db, userId, "REAL", at(11))).open).toHaveLength(1);
   });
 
-  it("returns quotes for every fed instrument and live P&L for the caller's open trades only", async () => {
+  it("returns quotes for every enabled instrument and live P&L for the caller's open trades only", async () => {
     const mine = await open();
     const other = await createUser();
     await fund(other.accountIds.DEMO, "USD", "100");
     await openTrade(db, feed, { userId: other.user.id, mode: "DEMO", symbol: "BTC", direction: "BUY", stake: "10", leverage: "1", durationSeconds: "600", idempotencyKey: "other", now: at(0) });
     const payload = await pricePayload(db, userId, "DEMO", at(2));
     expect(payload.instruments.BTC).toEqual({ price: "50000", change24h: "1.5", stale: false });
-    expect(payload.instruments.AAPL).toBeUndefined();
+    expect(payload.instruments.AAPL).toMatchObject({ stale: false }); // the house generator prices it without a feed
+    expect(Number(payload.instruments.AAPL?.price)).toBeGreaterThanOrEqual(343.98145); // the house range around the catalog rate 345.71
+    expect(Number(payload.instruments.AAPL?.price)).toBeLessThanOrEqual(347.43855);
     expect(payload.openIds).toEqual([mine.id]);
     expect(payload.trades).toEqual({ [mine.id]: { pnl: "0" } });
   });
 });
 
 describe("getTicketData and listSwaps", () => {
-  it("offers tradable non-stock instruments and convertible assets with balances", async () => {
+  it("offers every tradable instrument and convertible assets with balances", async () => {
     await refreshQuotes(db, feed, at(0));
     await fund(demo, "BTC", "0.5");
     const data = await getTicketData(db, userId, "DEMO", at(1));
     expect(data.usdAvailable).toBe("1000");
-    expect(data.instruments.map((i) => i.symbol)).toEqual(["BTC", "ETH", "EURUSD", "XAU"]);
+    expect(data.instruments.map((i) => i.symbol)).toEqual(["BTC", "ETH", "EURUSD", "XAU", "AAPL"]);
+    expect(data.instruments.find((i) => i.symbol === "AAPL")).toMatchObject({ category: "STOCK", feedSymbol: null, price: "343.98145", stale: false });
     expect(data.convertAssets.map((a) => a.symbol).sort()).toEqual(["BTC", "ETH", "USD", "USDT"]);
     expect(data.convertAssets.find((a) => a.symbol === "BTC")).toMatchObject({ available: "0.5", priceUsd: "50000", quoteSymbol: "BTC", scale: 8 });
     expect(data.convertAssets.find((a) => a.symbol === "USD")).toMatchObject({ available: "1000", priceUsd: "1", quoteSymbol: null });

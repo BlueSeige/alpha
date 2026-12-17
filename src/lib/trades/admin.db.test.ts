@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { NotAdminError } from "@/lib/ledger/errors";
+import { NotAdminError, NotFoundError } from "@/lib/ledger/errors";
 import { PriceUnavailableError } from "@/lib/markets/errors";
 import { refreshQuotes } from "@/lib/markets/prices";
-import { addTradeProfit, closeTradeAtLivePrice, closeTradeWithResult, listTradeQueue, openTradeCount } from "@/lib/trades/admin";
+import { addTradeProfit, closeTradeAtLivePrice, closeTradeWithResult, fixTrade, listTradeQueue, openTradeCount } from "@/lib/trades/admin";
 import { openTrade, type OpenTradeInput } from "@/lib/trades/open";
 import { closeTradeByUser } from "@/lib/trades/settle";
 import { db, resetDb } from "@/test/db";
@@ -314,5 +314,51 @@ describe("the queue", () => {
   it("is admin only", async () => {
     await expect(listTradeQueue(db, userId)).rejects.toThrow(NotAdminError);
     await expect(openTradeCount(db, userId)).rejects.toThrow(NotAdminError);
+  });
+});
+
+describe("fixTrade", () => {
+  it("an open trade keeps running and takes the entered result as its bonus, with a notification", async () => {
+    const trade = await openOn("REAL");
+    const { reference, pnl } = await fixTrade(db, { actorId: admin, tradeId: trade.id, pnl: "30", reason: "typo in the result" });
+    expect(reference).toBe(trade.reference);
+    expect(pnl).toBe("30");
+    const kept = await reload(trade.id);
+    expect(kept.status).toBe("OPEN");
+    expect(kept.bonusPnl?.toFixed()).toBe("30");
+    const note = await db.notification.findFirstOrThrow({ where: { userId, title: "Your trade was updated" } });
+    expect(note.body).toContain("+30 USD");
+    expect(note.body).toContain("keeps running");
+    expect(await db.auditLog.count({ where: { action: "trade.fix", targetId: trade.id, actorId: admin } })).toBe(1);
+    expect(await usd(real, "AVAILABLE")).toBe("900");
+  });
+
+  it("a closed trade moves the account by the difference between the old and the corrected result", async () => {
+    const trade = await openOn("REAL");
+    await closeTradeWithResult(db, { actorId: admin, tradeId: trade.id, pnl: "25", reason: "closed by hand" });
+    expect(await usd(real, "AVAILABLE")).toBe("1025");
+    const { pnl } = await fixTrade(db, { actorId: admin, tradeId: trade.id, pnl: "40", reason: "correction" });
+    expect(pnl).toBe("40");
+    const corrected = await reload(trade.id);
+    expect(corrected.status).toBe("CLOSED");
+    expect(corrected.pnl?.toFixed()).toBe("25");
+    expect(await usd(real, "AVAILABLE")).toBe("1040");
+    const note = await db.notification.findFirstOrThrow({ where: { userId, title: "Your trade result was corrected" } });
+    expect(note.body).toContain(trade.reference);
+    expect(note.body).toContain("+40 USD");
+    const entry = await db.ledgerEntry.findFirstOrThrow({ where: { type: "ADMIN_ADJUSTMENT", accountId: real, reason: "correction" } });
+    expect(entry.amount.toFixed()).toBe("15");
+  });
+
+  it("a correction back to the same result posts nothing, and bad input is refused", async () => {
+    const trade = await openOn("DEMO");
+    await closeTradeWithResult(db, { actorId: admin, tradeId: trade.id, pnl: "25", reason: "done" });
+    const before = await usd(demo, "AVAILABLE");
+    await fixTrade(db, { actorId: admin, tradeId: trade.id, pnl: "25", reason: "same" });
+    expect(await usd(demo, "AVAILABLE")).toBe(before);
+    await expect(fixTrade(db, { actorId: admin, tradeId: "nope", pnl: "10", reason: "x" })).rejects.toThrow(NotFoundError);
+    await expect(fixTrade(db, { actorId: userId, tradeId: trade.id, pnl: "10", reason: "x" })).rejects.toThrow(NotAdminError);
+    await expect(fixTrade(db, { actorId: admin, tradeId: trade.id, pnl: "99999", reason: "x" })).rejects.toThrow();
+    expect(await db.auditLog.count({ where: { action: "trade.fix", targetId: trade.id } })).toBe(1);
   });
 });

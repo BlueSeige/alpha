@@ -18,6 +18,16 @@ export async function NotificationsView({ subject }: { subject: Subject }) {
               <p className="text-xs text-muted-foreground">{formatDateTime(n.createdAt)}</p>
             </div>
             <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{n.body}</p>
+            {n.attachmentName && (
+              <a
+                href={`/api/notifications/${n.id}/attachment`}
+                download={n.attachmentName}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-accent"
+                data-testid="notification-attachment"
+              >
+                Download {n.attachmentName}
+              </a>
+            )}
           </li>
         ))}
         {rows.length === 0 && <li className="py-16 text-center text-muted-foreground">You have no notifications.</li>}

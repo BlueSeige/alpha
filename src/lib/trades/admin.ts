@@ -2,9 +2,10 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { AccountMode, TradeCloseReason } from "@/generated/prisma/enums";
 import { writeAudit } from "@/lib/audit";
 import { requireReason } from "@/lib/ledger/admin";
-import { dec } from "@/lib/ledger/decimal";
+import { dec, ZERO } from "@/lib/ledger/decimal";
 import { NotFoundError, ValidationError } from "@/lib/ledger/errors";
 import { assertAdmin } from "@/lib/ledger/guard";
+import { post } from "@/lib/ledger/post";
 import { isUsable, refreshQuotes } from "@/lib/markets/prices";
 import type { PriceFeed } from "@/lib/markets/types";
 import { isSimulation } from "@/lib/simulation";
@@ -158,6 +159,62 @@ export async function addTradeProfit(
       meta: { reference: trade.reference, profit: amount.toFixed(), reason, mode: trade.account.mode, simulation: isSimulation() },
     });
     return { reference: updated.reference, profit: amount.toFixed() };
+  }, TX);
+}
+
+/**
+ * Corrects the recorded result of one of the user's trades. An open trade takes the entered value as its running result and keeps
+ * running; a closed trade keeps its account in step with the correction, by the difference between the old and the new result.
+ * The user is notified either way.
+ */
+export async function fixTrade(
+  db: PrismaClient,
+  input: { actorId: string; tradeId: string; pnl: string; reason?: string },
+): Promise<{ reference: string; pnl: string }> {
+  await assertAdmin(db, input.actorId);
+  const reason = input.reason?.trim() ? requireReason(input.reason) : "Trade corrected by an administrator";
+  return db.$transaction(async (tx) => {
+    const trade = await tx.trade.findUnique({ where: { id: input.tradeId }, include: { account: true } });
+    if (!trade) throw new NotFoundError("Unknown trade");
+    const pnl = parseResult(input.pnl, trade.stake, trade.leverage);
+    const mode = trade.account.mode === "DEMO" ? "demo" : "real";
+    if (trade.status === "OPEN") {
+      const updated = await tx.trade.update({ where: { id: trade.id }, data: { bonusPnl: pnl } });
+      await tx.notification.create({
+        data: {
+          userId: trade.userId, createdBy: input.actorId, popup: false, title: "Your trade was updated",
+          body: `Trade ${trade.reference} on your ${mode} account now carries a running result of ${signedUsd(pnl)} USD. It keeps running.`,
+        },
+      });
+      await writeAudit(tx, {
+        actorId: input.actorId, action: "trade.fix", targetType: "Trade", targetId: trade.id, userId: trade.userId,
+        meta: { reference: trade.reference, from: trade.bonusPnl.toFixed(), to: pnl.toFixed(), reason, open: true, mode: trade.account.mode, simulation: isSimulation() },
+      });
+      return { reference: updated.reference, pnl: pnl.toFixed() };
+    }
+    // A closed trade row never changes (the Trade_close_once trigger), so the correction lives in the ledger: the account
+    // moves by the difference between the corrected result and the recorded one, and the user is told.
+    const before = trade.pnl ?? ZERO;
+    const delta = pnl.minus(before);
+    if (!delta.isZero()) {
+      await post(tx, {
+        legs: [{ accountId: trade.accountId, symbol: "USD", bucket: "AVAILABLE", amount: delta }],
+        type: "ADMIN_ADJUSTMENT",
+        actorId: input.actorId,
+        reason,
+      });
+    }
+    await tx.notification.create({
+      data: {
+        userId: trade.userId, createdBy: input.actorId, popup: false, title: "Your trade result was corrected",
+        body: `Trade ${trade.reference} on your ${mode} account was corrected. Result: ${signedUsd(pnl)} USD.`,
+      },
+    });
+    await writeAudit(tx, {
+      actorId: input.actorId, action: "trade.fix", targetType: "Trade", targetId: trade.id, userId: trade.userId,
+      meta: { reference: trade.reference, from: before.toFixed(), to: pnl.toFixed(), delta: delta.toFixed(), reason, open: false, mode: trade.account.mode, simulation: isSimulation() },
+    });
+    return { reference: trade.reference, pnl: pnl.toFixed() };
   }, TX);
 }
 

@@ -4,8 +4,9 @@ import { assertNotTakeoverTarget, loadUser, parseOrThrow } from "@/lib/admin/gua
 import { writeAudit } from "@/lib/audit";
 import { auth } from "@/lib/auth";
 import { sendMail, type Mail } from "@/lib/email";
-import { ValidationError } from "@/lib/ledger/errors";
+import { NotFoundError, ValidationError } from "@/lib/ledger/errors";
 import { assertAdmin } from "@/lib/ledger/guard";
+import { isAdmin } from "@/lib/roles";
 import type { Db } from "@/lib/ledger/types";
 
 const notificationSchema = z.object({
@@ -14,22 +15,31 @@ const notificationSchema = z.object({
   popup: z.boolean(),
 });
 
+export type NotificationAttachment = { name: string; bytes: Uint8Array };
+
 export async function sendNotification(
   db: PrismaClient,
-  input: { actorId: string; userId: string; title: string; body: string; popup: boolean },
+  input: { actorId: string; userId: string; title: string; body: string; popup: boolean; attachment?: NotificationAttachment | null },
 ): Promise<void> {
   await assertAdmin(db, input.actorId);
   const data = parseOrThrow(notificationSchema, input);
   await db.$transaction(async (tx) => {
     const target = await loadUser(tx, input.userId);
-    const row = await tx.notification.create({ data: { userId: target.id, createdBy: input.actorId, ...data } });
+    const row = await tx.notification.create({
+      data: {
+        userId: target.id,
+        createdBy: input.actorId,
+        ...data,
+        ...(input.attachment ? { attachmentName: input.attachment.name, attachment: Buffer.from(input.attachment.bytes) } : {}),
+      },
+    });
     await writeAudit(tx, {
       actorId: input.actorId,
       action: "notification.send",
       targetType: "Notification",
       targetId: row.id,
       userId: target.id,
-      meta: { title: data.title, popup: data.popup },
+      meta: { title: data.title, popup: data.popup, attachment: input.attachment?.name ?? null },
     });
   });
 }
@@ -44,7 +54,14 @@ export async function listNotifications(db: Db, userId: string, cursor?: string)
   });
   const page = rows.slice(0, limit);
   return {
-    rows: page.map((n) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.createdAt, read: n.readAt !== null })),
+    rows: page.map((n) => ({
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      createdAt: n.createdAt,
+      read: n.readAt !== null,
+      attachmentName: n.attachmentName,
+    })),
     nextCursor: rows.length > limit ? rows[limit].id : null,
   };
 }
@@ -63,6 +80,17 @@ export async function nextPopup(db: Db, userId: string) {
 /** Scoped to the user, so a crafted id for someone else's pop-up does nothing. */
 export async function markPopupShown(db: Db, userId: string, id: string): Promise<void> {
   await db.notification.updateMany({ where: { id, userId, shownAt: null }, data: { shownAt: new Date(), readAt: new Date() } });
+}
+
+export type NotificationAttachmentFile = { name: string; bytes: Uint8Array };
+
+/** The attachment of one notification, for its owner or an admin. Everything the console attaches is a PDF. */
+export async function readNotificationAttachment(db: Db, viewerId: string, notificationId: string): Promise<NotificationAttachmentFile> {
+  const viewer = await db.user.findUnique({ where: { id: viewerId }, select: { role: true } });
+  const row = await db.notification.findUnique({ where: { id: notificationId } });
+  if (!row || (!isAdmin(viewer?.role) && row.userId !== viewerId)) throw new NotFoundError("Unknown notification");
+  if (!row.attachment || !row.attachmentName) throw new NotFoundError("This notification has no attachment");
+  return { name: row.attachmentName, bytes: new Uint8Array(row.attachment) };
 }
 
 const emailSchema = z.object({

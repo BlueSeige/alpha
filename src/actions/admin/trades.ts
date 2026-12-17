@@ -4,7 +4,7 @@ import { text } from "@/lib/admin/form";
 import { runAdminAction } from "@/lib/admin/run-action";
 import { prisma } from "@/lib/db";
 import { getFeed } from "@/lib/markets/feed";
-import { addTradeProfit, closeTradeAtLivePrice, closeTradeAtPrice, closeTradeWithResult } from "@/lib/trades/admin";
+import { addTradeProfit, closeTradeAtLivePrice, closeTradeAtPrice, closeTradeWithResult, fixTrade } from "@/lib/trades/admin";
 
 /** Adds a profit to an open trade without closing it; the trade keeps running. */
 export async function addTradeProfitAction(fd: FormData) {
@@ -13,6 +13,16 @@ export async function addTradeProfitAction(fd: FormData) {
       actorId: admin.id, tradeId: text(fd, "tradeId"), amount: text(fd, "amount").trim(), reason: text(fd, "reason"),
     });
     return `Trade ${reference} got a profit of ${profit} USD`;
+  });
+}
+
+/** Corrects the recorded result of one of the user's trades. An open trade keeps running with the corrected result. */
+export async function fixTradeAction(fd: FormData) {
+  return runAdminAction(async (admin) => {
+    const { reference, pnl } = await fixTrade(prisma, {
+      actorId: admin.id, tradeId: text(fd, "tradeId"), pnl: text(fd, "pnl").trim(), reason: text(fd, "reason"),
+    });
+    return `Trade ${reference} corrected to ${pnl} USD`;
   });
 }
 

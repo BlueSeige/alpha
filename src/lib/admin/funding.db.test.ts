@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { fundUser, getUserFinancials, listUserHistory, resetDemo } from "@/lib/admin/funding";
+import { addDeposit, fundUser, generateHistory, getUserFinancials, listUserHistory, resetDemo, resetUserBalances } from "@/lib/admin/funding";
 import { InsufficientFundsError, NotAdminError, NotFoundError, ValidationError } from "@/lib/ledger/errors";
 import { runPosting } from "@/lib/ledger/post";
 import { db, resetDb } from "@/test/db";
@@ -102,5 +102,83 @@ describe("listUserHistory", () => {
     expect(page1.rows.map((r) => r.amount)).toEqual(["3", "2", "1"]);
     expect(page1.rows[0]).toMatchObject({ type: "ADMIN_ADJUSTMENT", symbol: "USD", bucket: "AVAILABLE", reason: "r3", actorId: admin });
     expect((await listUserHistory(db, admin, userId, "DEMO")).rows).toHaveLength(1);
+  });
+});
+
+describe("addDeposit", () => {
+  it("credits the live account as a DEPOSIT, notifies the user, and audits it", async () => {
+    const result = await addDeposit(db, { ...base(), amount: "250" });
+    expect(result.replayed).toBe(false);
+    expect((await getUserFinancials(db, admin, userId)).real.deposits).toBe("250");
+    const entry = await db.ledgerEntry.findFirstOrThrow({ where: { type: "DEPOSIT" }, include: { asset: true } });
+    expect(entry).toMatchObject({ bucket: "AVAILABLE", actorId: admin, reason: "test" });
+    expect(entry.asset.symbol).toBe("USD");
+    expect(entry.amount.toFixed()).toBe("250");
+    const note = await db.notification.findFirstOrThrow({ where: { userId } });
+    expect(note.title).toBe("Deposit received");
+    expect(await db.auditLog.count({ where: { action: "deposit.admin_added", targetId: entry.accountId } })).toBe(1);
+  });
+
+  it("applies once per idempotency key, uses a standing reason when none is given, and refuses bad input", async () => {
+    const form = { ...base(), amount: "100", idempotencyKey: "dep-1" };
+    await addDeposit(db, form);
+    const second = await addDeposit(db, { ...form, amount: "100" });
+    expect(second.replayed).toBe(true);
+    expect((await getUserFinancials(db, admin, userId)).real.deposits).toBe("100");
+    const fresh = await createUser();
+    await addDeposit(db, { actorId: admin, userId: fresh.user.id, amount: "5" });
+    const entry = await db.ledgerEntry.findFirstOrThrow({ where: { type: "DEPOSIT", accountId: fresh.accountIds.REAL } });
+    expect(entry.reason).toBe("Deposit recorded by an administrator");
+    await expect(addDeposit(db, { ...base(), amount: "0" })).rejects.toThrow(ValidationError);
+    await expect(addDeposit(db, { ...base(), amount: "-5" })).rejects.toThrow(ValidationError);
+    await expect(addDeposit(db, { ...base(), actorId: userId, amount: "5" })).rejects.toThrow(NotAdminError);
+    await expect(addDeposit(db, { ...base(), userId: "nope", amount: "5" })).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe("resetUserBalances", () => {
+  it("zeroes the available balances of both accounts but keeps locked funds", async () => {
+    await fundUser(db, { ...base(), mode: "REAL", symbol: "USD", action: "ADD", amount: "400" });
+    await fundUser(db, { ...base(), mode: "DEMO", symbol: "BTC", action: "ADD", amount: "1" });
+    await runPosting(db, { legs: [{ accountId: ids.REAL, symbol: "USD", bucket: "AVAILABLE", amount: "-60" }, { accountId: ids.REAL, symbol: "USD", bucket: "LOCKED", amount: "60" }], type: "HOLD" });
+    const result = await resetUserBalances(db, { ...base(), reason: "clean slate" });
+    expect(result.replayed).toBe(false);
+    const fin = await getUserFinancials(db, admin, userId);
+    expect(fin.holdings.REAL.map((h) => [h.symbol, h.available, h.locked])).toEqual([["USD", "0", "60"]]);
+    expect(fin.holdings.DEMO).toEqual([]);
+    expect(await db.auditLog.count({ where: { action: "balances.reset", targetId: userId } })).toBe(1);
+  });
+
+  it("does nothing when both accounts are already empty, and replays on the same key", async () => {
+    const empty = await createUser();
+    const result = await resetUserBalances(db, { ...base(), userId: empty.user.id });
+    expect(result.entries).toHaveLength(0);
+    await fundUser(db, { ...base(), userId: empty.user.id, mode: "REAL", symbol: "USD", action: "ADD", amount: "10" });
+    const form = { ...base(), userId: empty.user.id, idempotencyKey: "reset-1" };
+    await resetUserBalances(db, form);
+    const second = await resetUserBalances(db, form);
+    expect(second.replayed).toBe(true);
+    expect((await getUserFinancials(db, admin, empty.user.id)).holdings.REAL).toEqual([]);
+    await expect(resetUserBalances(db, { ...base(), actorId: userId })).rejects.toThrow(NotAdminError);
+  });
+});
+
+describe("generateHistory", () => {
+  it("posts the fixed script to the live account, backdated oldest first, and is idempotent", async () => {
+    const now = new Date("2026-12-11T12:00:00Z");
+    const { entries } = await generateHistory(db, { ...base(), now, idempotencyKey: "hist-1" });
+    expect(entries).toBe(6);
+    const history = await listUserHistory(db, admin, userId, "REAL");
+    expect(history.rows).toHaveLength(6);
+    expect(history.rows.map((r) => r.type)).toEqual(["TRADE_CLOSE", "WITHDRAWAL", "TRADE_CLOSE", "SWAP", "TRADE_CLOSE", "DEPOSIT"]);
+    const dates = history.rows.map((r) => r.createdAt.getTime());
+    expect(dates).toEqual([...dates].sort((a, b) => b - a));
+    expect(dates[0]).toBe(now.getTime());
+    expect(dates[dates.length - 1]).toBe(now.getTime() - 25 * 86_400_000);
+    expect((await getUserFinancials(db, admin, userId)).real.deposits).toBe("5000");
+    const again = await generateHistory(db, { ...base(), now, idempotencyKey: "hist-1" });
+    expect(again.entries).toBe(6);
+    expect(await db.ledgerEntry.count({ where: { accountId: ids.REAL } })).toBe(6);
+    expect(await db.auditLog.count({ where: { action: "history.generated" } })).toBe(2);
   });
 });

@@ -16,7 +16,7 @@ export type DashboardData = {
   lockedUsd: string;
   topAssets: TopAsset[];
   categories: { crypto: CategorySlice; stocks: CategorySlice; fiat: CategorySlice; realEstate: CategorySlice };
-  trading: { open: number; closed: number; wins: number; losses: number; winRatePct: number; pnlUsd: string };
+  trading: { open: number; closed: number; wins: number; losses: number; winRatePct: number; progressPct: number; pnlUsd: string };
   signalStrength: { pct: number; planName: string } | null;
   activity: ActivityRow[];
 };
@@ -49,7 +49,7 @@ export function wholePercentages(values: Prisma.Decimal[]): number[] {
 /** Everything the dashboard shows for the active account. Money is returned as decimal strings. */
 export async function loadDashboard(db: Db, userId: string, mode: AccountMode, now: Date = new Date()): Promise<DashboardData> {
   const accountId = (await ensureTradingAccounts(db, userId))[mode];
-  const [holdings, realEstate, signal, open, closed, wins, losses, pnl, { entries }] = await Promise.all([
+  const [holdings, realEstate, signal, open, closed, wins, losses, pnl, { entries }, profile] = await Promise.all([
     getBalances(db, accountId),
     realEstateUsd(db, accountId),
     activeSignal(db, accountId, now),
@@ -59,6 +59,7 @@ export async function loadDashboard(db: Db, userId: string, mode: AccountMode, n
     db.trade.count({ where: { accountId, status: "CLOSED", pnl: { lt: 0 } } }),
     db.trade.aggregate({ where: { accountId, status: "CLOSED" }, _sum: { pnl: true } }),
     listEntries(db, accountId, { limit: ACTIVITY_ROWS * 4, types: VISIBLE }),
+    db.user.findUnique({ where: { id: userId }, select: { tradingProgress: true } }),
   ]);
 
   const sum = (pick: (h: (typeof holdings)[number]) => Prisma.Decimal, filter: (h: (typeof holdings)[number]) => boolean = () => true) =>
@@ -89,6 +90,7 @@ export async function loadDashboard(db: Db, userId: string, mode: AccountMode, n
     trading: {
       open, closed, wins, losses,
       winRatePct: closed > 0 ? Math.round((wins / closed) * 100) : 0,
+      progressPct: profile?.tradingProgress ?? 0,
       pnlUsd: (pnl._sum.pnl ?? ZERO).toFixed(),
     },
     signalStrength: signal ? { pct: signal.pct, planName: signal.planName } : null,

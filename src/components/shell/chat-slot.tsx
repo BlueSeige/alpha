@@ -15,6 +15,11 @@ export function chatConfig(provider: string | undefined, id: string | undefined)
   return null;
 }
 
+/** True when a third-party provider is configured, in which case the built-in support chat stands down. */
+export function hasThirdPartyChat(): boolean {
+  return chatConfig(process.env.NEXT_PUBLIC_CHAT_PROVIDER, process.env.NEXT_PUBLIC_CHAT_ID) !== null;
+}
+
 /** The console and the view-as pages never show the widget: an admin must not chat with themselves or load a third-party script there. */
 export function chatAllowed(pathname: string): boolean {
   return !(pathname === "/manage" || pathname.startsWith("/manage/") || pathname === "/view" || pathname.startsWith("/view/"));

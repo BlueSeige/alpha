@@ -121,13 +121,13 @@ export async function DashboardView({ subject, mode, readOnly = false }: Props) 
           <div>
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-muted-foreground">Trading progress</h2>
-              <span className="text-sm font-semibold" data-testid="win-rate">{trading.winRatePct}%</span>
+              <span className="text-sm font-semibold" data-testid="trading-progress">{trading.progressPct}%</span>
             </div>
-            <div className="mt-3 h-3 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={trading.winRatePct} aria-label="Win rate">
-              <div className="h-full rounded-full bg-emerald-500" style={{ width: `${trading.winRatePct}%` }} />
+            <div className="mt-3 h-3 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={trading.progressPct} aria-label="Trading progress">
+              <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${trading.progressPct}%` }} />
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              {trading.closed} closed ({trading.wins} won, {trading.losses} lost) · {trading.open} open
+              Win rate <span className="font-medium text-foreground" data-testid="win-rate">{trading.winRatePct}%</span> · {trading.closed} closed ({trading.wins} won, {trading.losses} lost) · {trading.open} open
             </p>
           </div>
 

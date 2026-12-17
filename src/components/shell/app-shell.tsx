@@ -1,4 +1,5 @@
 import { ChatSlot } from "@/components/shell/chat-slot";
+import { SupportChat } from "@/components/shell/support-chat";
 import { Header } from "@/components/shell/header";
 import { PopupHost, type Popup } from "@/components/shell/popup-host";
 import { SidebarContent } from "@/components/shell/sidebar";
@@ -30,6 +31,7 @@ export function AppShell({ user, mode, balances, summary, unread, popup, childre
         <SimulationNotice className="shrink-0 px-2 text-center" />
       </div>
       <ChatSlot />
+      <SupportChat />
       <PopupHost popup={popup} />
     </div>
   );

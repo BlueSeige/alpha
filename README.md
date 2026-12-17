@@ -130,13 +130,21 @@ Set `SIMULATION_MODE=true` in the deployment environment (any other value, or un
 ## Admin v2 and hardening (stages 9 and 10)
 
 - **Analytics:** `/manage/analytics` shows users, verification, completed deposits and withdrawals, open trades, active earn positions by kind, Prime subscribers, cards, signal purchases and cold storage. Every figure is read from the database on each load; money figures count REAL accounts.
-- **Live chat:** set `NEXT_PUBLIC_CHAT_PROVIDER` (`crisp` or `tawk`) and `NEXT_PUBLIC_CHAT_ID` and the provider's own floating chat button appears for signed-in users. It never loads in `/manage` or `/view`. With nothing set there is no chat button at all.
+- **Live chat:** set `NEXT_PUBLIC_CHAT_PROVIDER` (`crisp` or `tawk`) and `NEXT_PUBLIC_CHAT_ID` and the provider's own floating chat button appears for signed-in users. It never loads in `/manage` or `/view`. With nothing set the built-in support chat (below) takes the slot instead, so there is always a way to reach support.
 - **View as user:** `/view/<userId>/earn` adds the user's earn positions, plan, card, cold storage, stocks and signal purchases (read-only).
 - **Rate limits:** sign-in and two-factor requests are limited to 3 per 10 seconds per client in production (Better Auth, stored in the `rateLimit` table). Every user action is limited to 60 per minute per user (`ActionRateLimit`, `src/lib/rate-limit.ts`); the 61st is refused with a polite message. If the counter itself fails, requests are allowed.
 - **Admin two-factor:** with `ADMIN_REQUIRE_2FA=true`, an administrator without two-factor is redirected to `/settings/security?required=1` from every console page.
 - **Security headers** (`next.config.ts`): `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS in production, and a deliberately narrow Content-Security-Policy (`frame-ancestors`, `base-uri`, `form-action`, `object-src`). There is no `script-src`: the Trade page embeds TradingView and the chat widget is a third-party script, so a strict script policy needs per-request nonces and a browser test of each widget.
 - **Health:** `GET /api/health` returns `200 {"status":"ok"}` when the database answers (503 otherwise). It is public and reveals nothing else.
 - **No service worker.** The app is installable through its manifest only.
+
+## Customer support and extended admin actions
+
+- **Support chat:** a floating chat button sits on every signed-in user page (it never loads in `/manage` or `/view`). The first message opens a thread (`SupportThread` / `SupportMessage`); a user never accumulates threads while the old one is open. Replies from the console arrive in the same widget; a closed thread tells the user the conversation ended and the next message starts a fresh one. Messages go through `/api/support` (`src/lib/support.ts`), which keeps one thread open per user.
+- **Support inbox:** `/manage/support` lists conversations newest activity first, with a "Waiting for reply" badge count on the console tab; a thread page shows the whole conversation with a reply box and open/close buttons.
+- **More user actions** (`/manage/users/<id>/actions`): record a deposit by hand (`addDeposit`), reset both accounts' available balances (`resetUserBalances`, locked trade funds are kept), generate a plausible backdated transaction history (`generateHistory`), correct the result of one of the user's trades (`fixTrade` — an open trade takes the value as its running result; a closed trade row is immutable, so the correction is posted as a ledger adjustment), extend the service term by days (`serviceAdjust`), put the account on a plan (`upgradeAccount`), verify it in one step (`verifyAccount`) and set the dashboard trading-progress percentage (`setTradingProgress`).
+- **Billing documents and PDFs:** "Send billing document" attaches a formatted document (insurance policy, OFAC declaration, staking agreement, account statement, deposit receipt — `src/lib/admin/billing.ts`) to a notification; "Generate PDF" turns free text into a one-page PDF (`src/lib/admin/pdf.ts`, a dependency-free PDF 1.4 writer). Attachments are stored on the notification and downloaded from `/api/notifications/<id>/attachment`.
+- **Trading progress:** the dashboard shows an admin-set progress bar (`User.tradingProgress`, 0–100) above the win-rate line.
 
 ## Environment variables
 

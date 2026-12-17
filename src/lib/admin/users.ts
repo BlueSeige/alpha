@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
-import type { RestrictionKind, Role, VerificationStatus } from "@/generated/prisma/enums";
+import type { Plan, RestrictionKind, Role, TradeStatus, VerificationStatus } from "@/generated/prisma/enums";
 import { assertNotTakeoverTarget, loadUser, parseOrThrow } from "@/lib/admin/guard";
 import { writeAudit } from "@/lib/audit";
 import { sendMail, type Mail } from "@/lib/email";
@@ -106,6 +106,10 @@ export type UserDetail = {
   createdAt: Date;
   suspendedAt: Date | null;
   twoFactorEnabled: boolean;
+  plan: Plan;
+  planExpiresAt: Date | null;
+  tradingProgress: number;
+  recentTrades: { id: string; reference: string; status: TradeStatus; stake: string; pnl: string | null; openedAt: Date }[];
   restrictions: { kind: RestrictionKind; reason: string; createdAt: Date }[];
 };
 
@@ -113,7 +117,10 @@ export async function getUserDetail(db: PrismaClient, actorId: string, userId: s
   await assertAdmin(db, actorId);
   const user = await db.user.findUnique({
     where: { id: userId },
-    include: { restrictions: { where: { liftedAt: null }, orderBy: { createdAt: "asc" } } },
+    include: {
+      restrictions: { where: { liftedAt: null }, orderBy: { createdAt: "asc" } },
+      trades: { orderBy: { openedAt: "desc" }, take: 10, select: { id: true, reference: true, status: true, stake: true, pnl: true, openedAt: true } },
+    },
   });
   if (!user) throw new NotFoundError("Unknown user");
   return {
@@ -130,6 +137,10 @@ export async function getUserDetail(db: PrismaClient, actorId: string, userId: s
     createdAt: user.createdAt,
     suspendedAt: user.suspendedAt,
     twoFactorEnabled: user.twoFactorEnabled === true,
+    plan: user.plan,
+    planExpiresAt: user.planExpiresAt,
+    tradingProgress: user.tradingProgress,
+    recentTrades: user.trades.map((t) => ({ ...t, stake: t.stake.toFixed(), pnl: t.pnl?.toFixed() ?? null })),
     restrictions: user.restrictions.map((r) => ({ kind: r.kind, reason: r.reason, createdAt: r.createdAt })),
   };
 }

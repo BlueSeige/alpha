@@ -46,6 +46,7 @@ model User {
   language           String               @default("en")
   popupNotices       Boolean              @default(true)
   marketingEmails    Boolean              @default(false)
+  tradingProgress    Int                  @default(0)
   planExpiresAt      DateTime?
   referralCode       String?              @unique
   referredById       String?
@@ -72,6 +73,7 @@ model User {
   connectedWallets ConnectedWallet[]
   cards            Card[]
   earnPositions    EarnPosition[]
+  supportThreads   SupportThread[]
 
   @@index([referredById])
   @@map("user")
@@ -279,18 +281,49 @@ model UserRestriction {
 }
 
 model Notification {
-  id        String    @id @default(cuid())
-  userId    String
-  title     String
-  body      String
-  popup     Boolean   @default(false)
-  createdAt DateTime  @default(now())
-  createdBy String
-  readAt    DateTime?
-  shownAt   DateTime?
-  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  id             String    @id @default(cuid())
+  userId         String
+  title          String
+  body           String
+  popup          Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  createdBy      String
+  attachmentName String?
+  attachment     Bytes?
+  readAt         DateTime?
+  shownAt        DateTime?
+  user           User      @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([userId, createdAt(sort: Desc)])
+}
+
+enum SupportThreadStatus {
+  OPEN
+  CLOSED
+}
+
+model SupportThread {
+  id        String              @id @default(cuid())
+  userId    String
+  status    SupportThreadStatus @default(OPEN)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @default(now()) @updatedAt
+  user      User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  messages  SupportMessage[]
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@index([updatedAt(sort: Desc)])
+}
+
+model SupportMessage {
+  id        String        @id @default(cuid())
+  threadId  String
+  fromAdmin Boolean       @default(false)
+  body      String
+  createdAt DateTime      @default(now())
+  thread    SupportThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
 }
 
 enum TransferKind {

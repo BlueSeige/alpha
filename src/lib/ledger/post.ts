@@ -13,6 +13,8 @@ export type PostInput = {
   reason?: string | null;
   reference?: string | null;
   idempotencyKey?: string | null;
+  /** The timestamp the entries get; defaults to now. Used by the admin history generator to backdate entries. */
+  createdAt?: Date;
 };
 export type PostResult = { groupId: string | null; entries: LedgerEntry[]; replayed: boolean };
 
@@ -118,6 +120,7 @@ export async function post(tx: Prisma.TransactionClient, input: PostInput): Prom
           actorId: input.actorId ?? null,
           reason: input.reason ?? null,
           reference: input.reference ?? null,
+          createdAt: input.createdAt,
         },
       }),
     );

@@ -6,6 +6,7 @@ import { HideableAmount } from "@/components/dashboard/balance-visibility";
 import { closeTradeAction } from "@/actions/trades";
 import { ActionForm } from "@/components/manage/action-form";
 import { Countdown } from "@/components/trade/countdown";
+import { PnlTicker } from "@/components/trade/pnl-ticker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DirectionPill, StatusPill } from "@/components/ui/status-pill";
 import { formatDateTime } from "@/lib/admin/format";
@@ -67,7 +68,7 @@ export function MyTrades({ open, closed, swaps, live, readOnly = false }: Props)
                         <td data-label="Direction" className={td}><DirectionPill direction={row.direction} label={DIRECTION_LABEL[row.direction]} /></td>
                         <td data-label="Amount" className={`${td} text-right tabular-nums`}><HideableAmount>{formatMoney(Number(row.stake))}</HideableAmount></td>
                         <td data-label="Entry price" className={`${td} text-right tabular-nums`}>{formatPrice(row.entryPrice)}</td>
-                        <td data-label="Profit" className={cn(td, "text-right tabular-nums", pnlTone(pnl))} data-testid={`pnl-${row.reference}`} data-pnl={pnl ?? ""}><HideableAmount>{formatSignedUsd(pnl)}</HideableAmount></td>
+                        <td data-label="Profit" className={cn(td, "text-right tabular-nums", pnlTone(pnl))} data-testid={`pnl-${row.reference}`} data-pnl={pnl ?? ""}><HideableAmount><PnlTicker value={pnl} /></HideableAmount></td>
                         <td data-label="Time left" className={td}><Countdown until={row.expiresAt} /></td>
                         <td data-label="" className={td}>
                           {readOnly ? (

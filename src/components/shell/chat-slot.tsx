@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-before-interactive-script-outside-document */
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
@@ -31,6 +32,8 @@ export function chatAllowed(pathname: string): boolean {
  * The floating chat button is the provider's own widget, mounted from the root layout so it covers every page (landing, auth
  * and app), loaded only when NEXT_PUBLIC_CHAT_PROVIDER ("crisp", "tawk" or "smartsupp") and NEXT_PUBLIC_CHAT_ID are set.
  * With nothing configured it renders nothing: there is no placeholder button.
+ * The scripts use beforeInteractive so the snippet is part of the server-rendered HTML: chat providers detect the install by
+ * crawling the page's HTML, and lazyOnload injects the script only after load, where their crawler never sees it.
  */
 export function ChatSlot() {
   const pathname = usePathname();
@@ -51,17 +54,17 @@ export function ChatSlot() {
   if (!config || !allowed) return null;
   if (config.provider === "crisp") {
     return (
-      <Script id="chat-crisp" strategy="lazyOnload">
+      <Script id="chat-crisp" strategy="beforeInteractive">
         {`window.$crisp=[];window.CRISP_WEBSITE_ID=${JSON.stringify(config.id)};(function(){var d=document;var s=d.createElement("script");s.src="https://client.crisp.chat/l.js";s.async=1;d.getElementsByTagName("head")[0].appendChild(s);})();`}
       </Script>
     );
   }
   if (config.provider === "smartsupp") {
     return (
-      <Script id="chat-smartsupp" strategy="lazyOnload">
+      <Script id="chat-smartsupp" strategy="beforeInteractive">
         {`window._smartsupp=window._smartsupp||{};window._smartsupp.key=${JSON.stringify(config.id)};window.smartsupp||(function(d){var s,c,o=smartsupp=function(){o._.push(arguments)};o._=[];s=d.getElementsByTagName("script")[0];c=d.createElement("script");c.type="text/javascript";c.charset="utf-8";c.async=1;c.src="https://www.smartsuppchat.com/loader.js?";s.parentNode.insertBefore(c,s);})(document);`}
       </Script>
     );
   }
-  return <Script id="chat-tawk" src={`https://embed.tawk.to/${config.id}`} strategy="lazyOnload" crossOrigin="anonymous" />;
+  return <Script id="chat-tawk" src={`https://embed.tawk.to/${config.id}`} strategy="beforeInteractive" crossOrigin="anonymous" />;
 }

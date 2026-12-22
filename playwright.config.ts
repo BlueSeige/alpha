@@ -32,6 +32,7 @@ export default defineConfig({
     reuseExistingServer: true,
     timeout: 180_000,
     // Deterministic prices: no e2e test touches the network. A server you started yourself must have PRICE_FEED=stub too.
-    env: { PRICE_FEED: "stub", SIMULATION_MODE: "false" },
+    // The chat provider is cleared so the suite exercises the built-in support chat; the third-party widget needs the network.
+    env: { PRICE_FEED: "stub", SIMULATION_MODE: "false", NEXT_PUBLIC_CHAT_PROVIDER: "", NEXT_PUBLIC_CHAT_ID: "" },
   },
 });

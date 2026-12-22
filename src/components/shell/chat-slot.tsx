@@ -28,8 +28,9 @@ export function chatAllowed(pathname: string): boolean {
 }
 
 /**
- * The floating chat button is the provider's own widget, loaded only when NEXT_PUBLIC_CHAT_PROVIDER ("crisp", "tawk" or
- * "smartsupp") and NEXT_PUBLIC_CHAT_ID are set. With nothing configured it renders nothing: there is no placeholder button.
+ * The floating chat button is the provider's own widget, mounted from the root layout so it covers every page (landing, auth
+ * and app), loaded only when NEXT_PUBLIC_CHAT_PROVIDER ("crisp", "tawk" or "smartsupp") and NEXT_PUBLIC_CHAT_ID are set.
+ * With nothing configured it renders nothing: there is no placeholder button.
  */
 export function ChatSlot() {
   const pathname = usePathname();

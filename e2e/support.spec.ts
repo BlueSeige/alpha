@@ -11,7 +11,7 @@ async function openChat(page: import("@playwright/test").Page) {
 test("a user's support message reaches the admin inbox and the reply comes back", async ({ page }) => {
   const { email } = await register(page);
   await openChat(page);
-  await page.getByLabel("Message").fill("How do I deposit?");
+  await page.getByRole("textbox", { name: "Message" }).fill("How do I deposit?");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("How do I deposit?")).toBeVisible();
 
@@ -25,7 +25,7 @@ test("a user's support message reaches the admin inbox and the reply comes back"
   await row.getByRole("link").click();
   await expect(admin.getByTestId("support-thread")).toBeVisible();
   await expect(admin.getByTestId("support-message-user")).toContainText("How do I deposit?");
-  await admin.getByLabel("Reply").fill("Sure! Open the Deposit page from the menu.");
+  await admin.getByRole("textbox", { name: "Reply" }).fill("Sure! Open the Deposit page from the menu.");
   await admin.getByRole("button", { name: "Send reply" }).click();
   await expect(toast(admin, "Reply sent")).toBeVisible();
   await expect(admin.getByTestId("support-message-admin")).toContainText("Deposit page");
@@ -38,7 +38,7 @@ test("a user's support message reaches the admin inbox and the reply comes back"
 test("closing a conversation lets the user start a fresh one", async ({ page }) => {
   const { email } = await register(page);
   await openChat(page);
-  await page.getByLabel("Message").fill("First question");
+  await page.getByRole("textbox", { name: "Message" }).fill("First question");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("First question")).toBeVisible();
 
@@ -53,7 +53,7 @@ test("closing a conversation lets the user start a fresh one", async ({ page }) 
   await page.reload();
   await openChat(page);
   await expect(page.getByText("This conversation is closed")).toBeVisible();
-  await page.getByLabel("Message").fill("New question");
+  await page.getByRole("textbox", { name: "Message" }).fill("New question");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("New question")).toBeVisible();
 

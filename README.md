@@ -130,7 +130,7 @@ Set `SIMULATION_MODE=true` in the deployment environment (any other value, or un
 ## Admin v2 and hardening (stages 9 and 10)
 
 - **Analytics:** `/manage/analytics` shows users, verification, completed deposits and withdrawals, open trades, active earn positions by kind, Prime subscribers, cards, signal purchases and cold storage. Every figure is read from the database on each load; money figures count REAL accounts.
-- **Live chat:** set `NEXT_PUBLIC_CHAT_PROVIDER` (`crisp` or `tawk`) and `NEXT_PUBLIC_CHAT_ID` and the provider's own floating chat button appears for signed-in users. It never loads in `/manage` or `/view`. With nothing set the built-in support chat (below) takes the slot instead, so there is always a way to reach support.
+- **Live chat:** set `NEXT_PUBLIC_CHAT_PROVIDER` (`crisp`, `tawk` or `smartsupp`) and `NEXT_PUBLIC_CHAT_ID` and the provider's own floating chat button appears for signed-in users. It never loads in `/manage` or `/view`. With nothing set the built-in support chat (below) takes the slot instead, so there is always a way to reach support. With Smartsupp, the dashboard shows visitors online in real time and the Smartsupp mobile app sends a push notification whenever a visitor starts a chat (enable it in the app's notification settings).
 - **View as user:** `/view/<userId>/earn` adds the user's earn positions, plan, card, cold storage, stocks and signal purchases (read-only).
 - **Rate limits:** sign-in and two-factor requests are limited to 3 per 10 seconds per client in production (Better Auth, stored in the `rateLimit` table). Every user action is limited to 60 per minute per user (`ActionRateLimit`, `src/lib/rate-limit.ts`); the 61st is refused with a polite message. If the counter itself fails, requests are allowed.
 - **Admin two-factor:** with `ADMIN_REQUIRE_2FA=true`, an administrator without two-factor is redirected to `/settings/security?required=1` from every console page.
@@ -159,5 +159,5 @@ Set `SIMULATION_MODE=true` in the deployment environment (any other value, or un
 | `SIMULATION_MODE` | optional | `true` turns on Simulation mode (read at runtime) |
 | `PRICE_FEED` | dev and e2e | `stub` for deterministic offline prices (ignored in production) |
 | `ADMIN_REQUIRE_2FA` | optional | `true` makes administrators turn on two-factor first |
-| `NEXT_PUBLIC_CHAT_PROVIDER` | optional | `crisp` or `tawk`; inlined at build time |
-| `NEXT_PUBLIC_CHAT_ID` | optional | Crisp website id, or Tawk.to `<property id>/<widget id>`; inlined at build time |
+| `NEXT_PUBLIC_CHAT_PROVIDER` | optional | `crisp`, `tawk` or `smartsupp`; inlined at build time |
+| `NEXT_PUBLIC_CHAT_ID` | optional | Crisp website id, Tawk.to `<property id>/<widget id>` or Smartsupp chat code; inlined at build time |

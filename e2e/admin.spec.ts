@@ -27,7 +27,7 @@ test("admin funds a user's real account and the user sees it in the header", asy
   await admin.getByLabel("Account type").selectOption("REAL");
   await admin.getByLabel("Asset").selectOption("USD");
   await admin.getByLabel("Action").selectOption("ADD");
-  await admin.getByLabel("Amount").fill("250");
+  await admin.getByLabel("Amount", { exact: true }).fill("250");
   await admin.getByLabel("Reason").fill("welcome credit");
   await admin.getByRole("button", { name: "Apply" }).click();
   await expect(toast(admin)).toContainText("Balance updated");
@@ -40,7 +40,7 @@ test("admin funds a user's real account and the user sees it in the header", asy
 
   // removing more than the balance is refused with a clear message and changes nothing
   await admin.getByLabel("Action").selectOption("REMOVE");
-  await admin.getByLabel("Amount").fill("999");
+  await admin.getByLabel("Amount", { exact: true }).fill("999");
   await admin.getByLabel("Reason").fill("too much");
   await admin.getByRole("button", { name: "Apply" }).click();
   await expect(admin.locator("p[role='alert']").first()).toHaveText("Insufficient available USD balance");
@@ -138,7 +138,7 @@ test("the audit log lists admin actions, and a normal user cannot reach the cons
   const { email } = await register(page);
   const admin = await adminPage(browser);
   await openUser(admin, email, "Balances");
-  await admin.getByLabel("Amount").fill("5");
+  await admin.getByLabel("Amount", { exact: true }).fill("5");
   await admin.getByLabel("Reason").fill("audit check");
   await admin.getByRole("button", { name: "Apply" }).click();
   await expect(toast(admin)).toContainText("Balance updated");
@@ -161,6 +161,14 @@ test("view as user shows the user's balance, read-only, and is audited", async (
   await expect(admin.getByTestId("view-real")).toContainText("$75.00");
   await expect(admin.locator("form")).toHaveCount(0);
   await expect(admin.getByTestId("account-switcher")).toHaveCount(0);
+
+  // On a phone the sidebar is hidden, so the hamburger drawer carries the navigation instead.
+  await admin.setViewportSize({ width: 390, height: 844 });
+  await admin.getByRole("button", { name: "Open menu" }).click();
+  const sheet = admin.getByRole("dialog");
+  await expect(sheet.getByTestId("view-mobile-title")).toContainText("Viewing as Ada Lovelace (read-only)");
+  await sheet.getByRole("link", { name: "Assets" }).click();
+  await expect(admin).toHaveURL(/\/view\/.+\/assets$/);
 
   await admin.goto("/manage/audit?action=view_as_user.start");
   await expect(admin.getByTestId("audit-table")).toContainText("view_as_user.start");

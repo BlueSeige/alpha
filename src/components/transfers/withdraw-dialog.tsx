@@ -63,6 +63,7 @@ function WithdrawFlow({ assets, start, simulation }: { assets: WithdrawAsset[]; 
   const [address, setAddress] = useState("");
   const [bankDetails, setBankDetails] = useState("");
   const [amount, setAmount] = useState("");
+  const [code, setCode] = useState("");
   const [doneMessage, setDoneMessage] = useState("");
 
   const asset = assets.find((a) => a.symbol === symbol);
@@ -107,6 +108,7 @@ function WithdrawFlow({ assets, start, simulation }: { assets: WithdrawAsset[]; 
 
   const ready =
     units > 0 &&
+    code.trim() !== "" &&
     (method === "CRYPTO" ? symbol !== "" && network !== "" && address.trim() !== "" : symbol !== "" && bankDetails.trim().length >= BANK_DETAILS_MIN);
   const available = `${asset?.available ?? "0"} ${symbol}`.trim();
 
@@ -115,8 +117,8 @@ function WithdrawFlow({ assets, start, simulation }: { assets: WithdrawAsset[]; 
       <DialogTop title={method === "CRYPTO" ? "Crypto withdrawal" : "Bank withdrawal"} onBack={() => setStep("method")} />
       <DialogDescription>
         {method === "CRYPTO"
-          ? "Select your token, enter your address and amount, and click the button below."
-          : "Enter your bank details and amount, and click the button below."}
+          ? "Select your token, enter your address, amount and withdrawal code, and click the button below."
+          : "Enter your bank details, amount and withdrawal code, and click the button below."}
       </DialogDescription>
       <ActionForm
         action={requestWithdrawalAction}
@@ -171,6 +173,16 @@ function WithdrawFlow({ assets, start, simulation }: { assets: WithdrawAsset[]; 
             </div>
           </>
         )}
+        <TextField
+          label="Withdrawal code"
+          name="code"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="The code support gave you"
+          value={code}
+          onChange={(event) => setCode(event.target.value)}
+          required
+        />
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between"><dt className="text-muted-foreground">Available balance</dt><dd className="font-medium tabular-nums" data-testid="withdraw-available">{available}</dd></div>
           {method === "BANK" && (

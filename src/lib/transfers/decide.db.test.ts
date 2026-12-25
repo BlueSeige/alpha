@@ -3,6 +3,7 @@ import { liftRestriction, restrictUser } from "@/lib/admin/restrictions";
 import { adminCredit } from "@/lib/ledger/admin";
 import { NotFoundError, ValidationError } from "@/lib/ledger/errors";
 import { loadAccountSummary } from "@/lib/summary";
+import { createWithdrawalCode } from "@/lib/transfers/codes";
 import { approveWithdrawal, confirmDeposit, declineDeposit, declineWithdrawal } from "@/lib/transfers/decide";
 import { requestDeposit, requestWithdrawal } from "@/lib/transfers/request";
 import { setDepositAddress } from "@/lib/wallets/deposit-address";
@@ -20,8 +21,11 @@ const balance = async (symbol: string, bucket: "AVAILABLE" | "LOCKED") =>
   (await db.balance.findFirst({ where: { accountId: realAccount, bucket, asset: { symbol } } }))?.amount.toFixed() ?? "0";
 const deposit = async (amount = "0.1") =>
   (await requestDeposit(db, { userId, mode: "REAL", method: "CRYPTO", symbol: "ETH", network: "ERC20", amount, proof: PNG, idempotencyKey: `d-${++n}` })).transfer;
-const withdrawal = async (amount = "60") =>
-  (await requestWithdrawal(db, { userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: BANK, amount, idempotencyKey: `w-${++n}` })).transfer;
+const withdrawal = async (amount = "60") => {
+  const code = `WD-${++n}`;
+  await createWithdrawalCode(db, { actorId: admin, code });
+  return (await requestWithdrawal(db, { userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: BANK, amount, code, idempotencyKey: `w-${++n}` })).transfer;
+};
 const statusOf = async (id: string) => (await db.transfer.findUniqueOrThrow({ where: { id } })).status;
 
 beforeEach(async () => {

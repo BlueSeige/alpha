@@ -9,6 +9,8 @@ test.describe.configure({ timeout: 180_000 });
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 const ETH_ADDRESS = "0x" + "a".repeat(40);
 const BTC_ADDRESS = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq";
+// The dev database survives between runs, so every run gets its own withdrawal codes; a fixed code would collide on a re-run.
+const run = Date.now().toString(36).toUpperCase();
 
 async function adminPage(browser: Browser): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
@@ -45,7 +47,15 @@ async function expectDecided(admin: Page, email: string, status: string) {
   await expect(admin.getByTestId("queue-decided").getByTestId(/^queue-row-/).filter({ hasText: email }).first()).toContainText(status);
 }
 
-async function requestBankWithdrawal(page: Page, amount: string) {
+/** Prepares a withdrawal code in the admin console, which every withdrawal request must carry. */
+async function prepareWithdrawCode(admin: Page, code: string) {
+  await admin.goto("/manage/withdrawals");
+  await admin.getByLabel("Code", { exact: true }).fill(code);
+  await admin.getByRole("button", { name: "Create code" }).click();
+  await expect(toast(admin)).toContainText("created");
+}
+
+async function requestBankWithdrawal(page: Page, amount: string, code: string) {
   await page.goto("/withdraw");
   await page.getByRole("button", { name: "Withdraw now" }).click();
   const dialog = page.getByTestId("withdraw-dialog");
@@ -53,6 +63,7 @@ async function requestBankWithdrawal(page: Page, amount: string) {
   await dialog.getByRole("button", { name: "Continue" }).click();
   await dialog.getByLabel("Bank details").fill("Account 12345678, Test Bank, SWIFT TESTGB2L");
   await dialog.getByLabel("Amount").fill(amount);
+  await dialog.getByLabel("Withdrawal code").fill(code);
   await dialog.getByRole("button", { name: "Request withdrawal" }).click();
   await expect(dialog.getByText("Withdrawal requested. The funds are locked until it is reviewed.")).toBeVisible();
   await dialog.getByRole("button", { name: "Done" }).click();
@@ -179,7 +190,8 @@ test("a withdrawal locks the funds, an approval removes them, and a decline give
   const admin = await adminPage(browser);
   await useRealAccount(page);
 
-  await requestBankWithdrawal(page, "100");
+  await prepareWithdrawCode(admin, `WD1-${run}`);
+  await requestBankWithdrawal(page, "100", `WD1-${run}`);
   await page.goto("/assets");
   await expect(page.getByTestId("holding-USD")).toHaveText("500 USD");
   await expect(page.getByTestId("asset-USD")).toContainText("100 locked");
@@ -194,7 +206,8 @@ test("a withdrawal locks the funds, an approval removes them, and a decline give
   await expect(page.getByTestId("asset-USD")).not.toContainText("locked");
   await expect(page.getByTestId("activity-list")).toContainText("Withdrawal");
 
-  await requestBankWithdrawal(page, "50");
+  await prepareWithdrawCode(admin, `WD2-${run}`);
+  await requestBankWithdrawal(page, "50", `WD2-${run}`);
   await admin.goto("/manage/withdrawals");
   await queueRow(admin, email).getByRole("button", { name: "Decline", exact: true }).click();
   await admin.getByLabel("Reason").fill("details incomplete");
@@ -236,6 +249,7 @@ test("a withdrawal lock refuses the request with its reason and locks nothing", 
   await dialog.getByRole("button", { name: "Continue" }).click();
   await dialog.getByLabel("Bank details").fill("Account 12345678, Test Bank, SWIFT TESTGB2L");
   await dialog.getByLabel("Amount").fill("50");
+  await dialog.getByLabel("Withdrawal code").fill(`LOCK-${run}`);
   await dialog.getByRole("button", { name: "Request withdrawal" }).click();
   await expect(dialog.locator("p[role='alert']")).toContainText("Withdrawals are locked: source of funds review");
   // The refused request created nothing: the funded balance is untouched and unlocked, and the history is empty.

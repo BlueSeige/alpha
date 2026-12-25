@@ -3,6 +3,7 @@
 import { text } from "@/lib/admin/form";
 import { runAdminAction } from "@/lib/admin/run-action";
 import { prisma } from "@/lib/db";
+import { createWithdrawalCode, emailWithdrawalCode, setWithdrawalCodeEnabled } from "@/lib/transfers/codes";
 import { saveBankDetail } from "@/lib/transfers/bank-details";
 import { approveWithdrawal, confirmDeposit, declineDeposit, declineWithdrawal } from "@/lib/transfers/decide";
 
@@ -47,5 +48,42 @@ export async function saveBankDetailAction(fd: FormData) {
       enabled: text(fd, "enabled") === "on",
     });
     return "Bank details saved";
+  });
+}
+
+/** Prepares one single-use withdrawal code. An empty code field generates one. */
+export async function createWithdrawalCodeAction(fd: FormData) {
+  return runAdminAction(async (admin) => {
+    const code = await createWithdrawalCode(prisma, {
+      actorId: admin.id,
+      code: text(fd, "code").trim() || undefined,
+      label: text(fd, "label").trim() || undefined,
+      userEmail: text(fd, "userEmail").trim() || undefined,
+      enabled: text(fd, "enabled") === "on",
+    });
+    return `Withdrawal code ${code.code} created`;
+  });
+}
+
+export async function setWithdrawalCodeEnabledAction(fd: FormData) {
+  return runAdminAction(async (admin) => {
+    const code = await setWithdrawalCodeEnabled(prisma, {
+      actorId: admin.id,
+      id: text(fd, "id"),
+      enabled: text(fd, "enabled") === "on",
+    });
+    return `Withdrawal code ${code.code} ${code.enabled ? "enabled" : "disabled"}`;
+  });
+}
+
+/** Sends one code by email: to the address typed, or to the assigned user's when left empty. */
+export async function emailWithdrawalCodeAction(fd: FormData) {
+  return runAdminAction(async (admin) => {
+    const { to, code } = await emailWithdrawalCode(prisma, {
+      actorId: admin.id,
+      codeId: text(fd, "id"),
+      email: text(fd, "email").trim() || undefined,
+    });
+    return `Withdrawal code ${code} emailed to ${to}`;
   });
 }

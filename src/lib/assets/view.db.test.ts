@@ -3,6 +3,7 @@ import { loadAssetsView } from "@/lib/assets/view";
 import { adminCredit } from "@/lib/ledger/admin";
 import { openTrade } from "@/lib/trades/open";
 import { closeTradeByUser } from "@/lib/trades/settle";
+import { createWithdrawalCode } from "@/lib/transfers/codes";
 import { requestWithdrawal } from "@/lib/transfers/request";
 import { db, resetDb } from "@/test/db";
 import { createFakeFeed } from "@/test/fake-feed";
@@ -18,13 +19,14 @@ beforeEach(async () => {
   const u = await createUser();
   userId = u.user.id;
   real = u.accountIds.REAL;
+  await createWithdrawalCode(db, { actorId: admin, code: "WD-TEST" });
 });
 
 describe("loadAssetsView", () => {
   it("lists every enabled fiat and crypto asset, held ones first, and never stocks", async () => {
     await adminCredit(db, { actorId: admin, accountId: real, symbol: "USD", amount: "100", reason: "x" });
     await adminCredit(db, { actorId: admin, accountId: real, symbol: "BTC", amount: "0.001", reason: "x" });
-    await requestWithdrawal(db, { userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: "Account 12345678, Test Bank", amount: "30", idempotencyKey: "w" });
+    await requestWithdrawal(db, { userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: "Account 12345678, Test Bank", amount: "30", code: "WD-TEST", idempotencyKey: "w" });
     const data = await loadAssetsView(db, userId, "REAL");
     expect(data.rows.map((r) => r.symbol).slice(0, 2)).toEqual(["USD", "BTC"]);
     expect(data.rows.map((r) => r.symbol).sort()).toEqual(["BTC", "ETH", "USD", "USDC", "USDT"]);
@@ -37,7 +39,7 @@ describe("loadAssetsView", () => {
 
   it("shows user-visible activity newest first and leaves out holds", async () => {
     await adminCredit(db, { actorId: admin, accountId: real, symbol: "USD", amount: "100", reason: "x" });
-    await requestWithdrawal(db, { userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: "Account 12345678, Test Bank", amount: "30", idempotencyKey: "w" });
+    await requestWithdrawal(db, { userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: "Account 12345678, Test Bank", amount: "30", code: "WD-TEST", idempotencyKey: "w" });
     await adminCredit(db, { actorId: admin, accountId: real, symbol: "BTC", amount: "0.001", reason: "x" });
     const { activity } = await loadAssetsView(db, userId, "REAL");
     expect(activity.map((a) => [a.label, a.symbol, a.amount, a.valueUsd])).toEqual([

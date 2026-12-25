@@ -40,11 +40,11 @@ describe("updateOwnProfile", () => {
 
 describe("updatePreferences", () => {
   it("stores the pop-up and marketing flags and the language", async () => {
-    await updatePreferences(db, { userId, language: "en", popupNotices: false, marketingEmails: true });
-    expect(await db.user.findUniqueOrThrow({ where: { id: userId } })).toMatchObject({ language: "en", popupNotices: false, marketingEmails: true });
+    await updatePreferences(db, { userId, language: "fr", popupNotices: false, marketingEmails: true });
+    expect(await db.user.findUniqueOrThrow({ where: { id: userId } })).toMatchObject({ language: "fr", popupNotices: false, marketingEmails: true });
   });
 
   it("refuses an unsupported language", async () => {
-    await expect(updatePreferences(db, { userId, language: "fr", popupNotices: true, marketingEmails: false })).rejects.toThrow(/supported language/);
+    await expect(updatePreferences(db, { userId, language: "xx", popupNotices: true, marketingEmails: false })).rejects.toThrow(/supported language/);
   });
 });

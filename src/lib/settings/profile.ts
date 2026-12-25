@@ -36,7 +36,7 @@ const preferencesSchema = z.object({
   marketingEmails: z.boolean(),
 });
 
-/** Stored preferences only. Language does not translate anything yet (English is the one option). */
+/** Stored preferences only. The chosen language is saved but does not translate the interface yet. */
 export async function updatePreferences(
   db: PrismaClient,
   input: { userId: string; language: string; popupNotices: boolean; marketingEmails: boolean },

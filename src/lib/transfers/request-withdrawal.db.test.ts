@@ -3,6 +3,7 @@ import { RestrictedError } from "@/lib/admin/errors";
 import { restrictUser } from "@/lib/admin/restrictions";
 import { adminCredit } from "@/lib/ledger/admin";
 import { InsufficientFundsError, ValidationError } from "@/lib/ledger/errors";
+import { createWithdrawalCode } from "@/lib/transfers/codes";
 import { requestDeposit, requestWithdrawal, type WithdrawalInput } from "@/lib/transfers/request";
 import { setDepositAddress } from "@/lib/wallets/deposit-address";
 import { db, resetDb } from "@/test/db";
@@ -18,7 +19,7 @@ let realAccount: string;
 let n = 0;
 
 const crypto = (extra: Partial<WithdrawalInput> = {}): WithdrawalInput => ({
-  userId, mode: "REAL", method: "CRYPTO", symbol: "BTC", network: "BITCOIN", address: BTC_ADDRESS, amount: "0.5", idempotencyKey: `w-${++n}`, ...extra,
+  userId, mode: "REAL", method: "CRYPTO", symbol: "BTC", network: "BITCOIN", address: BTC_ADDRESS, amount: "0.5", code: "WD-TEST", idempotencyKey: `w-${++n}`, ...extra,
 });
 const fund = (symbol: string, amount: string) => adminCredit(db, { actorId: admin, accountId: realAccount, symbol, amount, reason: "setup" });
 const balance = async (symbol: string, bucket: "AVAILABLE" | "LOCKED") => {
@@ -33,6 +34,7 @@ beforeEach(async () => {
   const u = await createUser();
   userId = u.user.id;
   realAccount = u.accountIds.REAL;
+  await createWithdrawalCode(db, { actorId: admin, code: "WD-TEST" });
 });
 
 describe("requestWithdrawal", () => {
@@ -52,7 +54,7 @@ describe("requestWithdrawal", () => {
 
   it("supports a bank withdrawal from a fiat balance", async () => {
     await fund("USD", "200");
-    const { transfer } = await requestWithdrawal(db, { userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: ` ${BANK} `, amount: "50", idempotencyKey: "bank" });
+    const { transfer } = await requestWithdrawal(db, { userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: ` ${BANK} `, amount: "50", code: "WD-TEST", idempotencyKey: "bank" });
     expect(transfer).toMatchObject({ method: "BANK", network: null, address: null, bankDetails: BANK });
     expect(await balance("USD", "AVAILABLE")).toBe("150");
     expect(await balance("USD", "LOCKED")).toBe("50");
@@ -60,9 +62,11 @@ describe("requestWithdrawal", () => {
 
   it("refuses a second request that together with the first would exceed the balance, and leaves the first locked", async () => {
     await fund("USD", "100");
-    const bank = (extra: Partial<WithdrawalInput>): WithdrawalInput => ({ userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: BANK, amount: "60", idempotencyKey: `b-${++n}`, ...extra });
-    await requestWithdrawal(db, bank({}));
-    await expect(requestWithdrawal(db, bank({}))).rejects.toThrow(InsufficientFundsError);
+    const bank = (code: string): WithdrawalInput => ({ userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: BANK, amount: "60", code, idempotencyKey: `b-${code}` });
+    await createWithdrawalCode(db, { actorId: admin, code: "WD-B1" });
+    await createWithdrawalCode(db, { actorId: admin, code: "WD-B2" });
+    await requestWithdrawal(db, bank("WD-B1"));
+    await expect(requestWithdrawal(db, bank("WD-B2"))).rejects.toThrow(InsufficientFundsError);
     expect(await db.transfer.count()).toBe(1);
     expect(await balance("USD", "AVAILABLE")).toBe("40");
     expect(await balance("USD", "LOCKED")).toBe("60");
@@ -82,7 +86,7 @@ describe("requestWithdrawal", () => {
   it("refuses bad requests with a clear message, before touching any balance", async () => {
     await fund("BTC", "1");
     await fund("USD", "1000");
-    const bank = (extra: Partial<WithdrawalInput>): WithdrawalInput => ({ userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: BANK, amount: "50", idempotencyKey: `x-${++n}`, ...extra });
+    const bank = (extra: Partial<WithdrawalInput>): WithdrawalInput => ({ userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: BANK, amount: "50", code: "WD-TEST", idempotencyKey: `x-${++n}`, ...extra });
     const cases: [string, WithdrawalInput, RegExp][] = [
       ["a demo account", crypto({ mode: "DEMO" }), /real account/],
       ["an unknown method", crypto({ method: "CARD" }), /Choose crypto or bank transfer/],
@@ -98,6 +102,8 @@ describe("requestWithdrawal", () => {
       ["too many decimals", crypto({ amount: "0.123456789" }), /too many decimal places/],
       ["zero", crypto({ amount: "0" }), /greater than zero/],
       ["an unknown asset", crypto({ symbol: "NOPE" }), /Unknown asset NOPE/],
+      ["no withdrawal code", crypto({ code: "  " }), /Enter your withdrawal code/],
+      ["an unknown withdrawal code", crypto({ code: "NOPE-9" }), /not valid/],
     ];
     for (const [label, input, message] of cases) await expect(requestWithdrawal(db, input), label).rejects.toThrow(message);
     expect(await db.transfer.count()).toBe(0);

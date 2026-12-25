@@ -74,6 +74,8 @@ model User {
   cards            Card[]
   earnPositions    EarnPosition[]
   supportThreads   SupportThread[]
+  withdrawalCodes    WithdrawalCode[] @relation("WithdrawalCodeOwner")
+  withdrawalCodesUsed WithdrawalCode[] @relation("WithdrawalCodeUsedBy")
 
   @@index([referredById])
   @@map("user")
@@ -391,6 +393,26 @@ model BankDetail {
   bankName         String
   enabled          Boolean  @default(true)
   updatedAt        DateTime @updatedAt
+}
+
+/// A code an admin prepares before a user can withdraw. One use each: a withdrawal request consumes its code.
+/// `userId` null means any user may use it; set, only that user may (the admin hands it over by support or email).
+model WithdrawalCode {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  label     String    @default("")
+  enabled   Boolean   @default(true)
+  userId    String?
+  usedById  String?
+  usedAt    DateTime?
+  createdBy String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User?     @relation("WithdrawalCodeOwner", fields: [userId], references: [id], onDelete: Cascade)
+  usedBy    User?     @relation("WithdrawalCodeUsedBy", fields: [usedById], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([userId])
 }
 
 enum InstrumentCategory {

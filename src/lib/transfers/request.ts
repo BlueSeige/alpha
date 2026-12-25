@@ -8,6 +8,7 @@ import { ValidationError } from "@/lib/ledger/errors";
 import { post } from "@/lib/ledger/post";
 import type { Db } from "@/lib/ledger/types";
 import { checkProof, type ProofInput } from "@/lib/transfers/proof";
+import { consumeWithdrawalCode } from "@/lib/transfers/codes";
 import { BANK_DETAILS_MAX, BANK_DETAILS_MIN, isMethod, isProvider } from "@/lib/transfers/labels";
 import { assertDepositWithinLimits, assertWithdrawalWithinLimits, newReference, usdValueOf } from "@/lib/transfers/rules";
 import { resolveDepositAddress } from "@/lib/wallets/deposit-address";
@@ -119,11 +120,14 @@ export type WithdrawalInput = {
   address?: string;
   bankDetails?: string;
   amount: string;
+  /** The single-use withdrawal code the admin prepared for this withdrawal. */
+  code: string;
   idempotencyKey: string;
 };
 
 /**
- * A user asks to withdraw. In one transaction this creates a PENDING transfer and moves the amount from AVAILABLE to LOCKED
+ * A user asks to withdraw. The withdrawal code the admin prepared is checked and consumed in the same transaction. In one
+ * transaction this creates a PENDING transfer and moves the amount from AVAILABLE to LOCKED
  * (a HOLD). The ledger's no-overdraft rule makes a request that exceeds the available balance fail, so two pending requests
  * can never together lock more than the user has. An admin later approves (the hold is settled) or declines (it is released).
  */
@@ -163,6 +167,7 @@ export async function requestWithdrawal(db: PrismaClient, input: WithdrawalInput
   try {
     const transfer = await db.$transaction(
       async (tx) => {
+        await consumeWithdrawalCode(tx, { userId: input.userId, code: input.code });
         const row = await tx.transfer.create({
           data: {
             userId: input.userId, kind: "WITHDRAWAL", method, assetId: asset.id, network, address, bankDetails,

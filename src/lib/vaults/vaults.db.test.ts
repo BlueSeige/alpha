@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InsufficientFundsError, ValidationError } from "@/lib/ledger/errors";
 import { reconcile } from "@/lib/ledger/reconcile";
+import { createWithdrawalCode } from "@/lib/transfers/codes";
 import { requestWithdrawal } from "@/lib/transfers/request";
 import { addToVault, OVER_VAULT, removeFromVault, vaultHoldings, type VaultInput } from "@/lib/vaults";
 import { db, resetDb } from "@/test/db";
 import { createUser, fund, seedTestAssets } from "@/test/fixtures";
 
+let admin: string;
 let userId: string;
 let real: string;
 let demo: string;
@@ -18,6 +20,7 @@ const bal = async (accountId: string, symbol: string, bucket: "AVAILABLE" | "LOC
 beforeEach(async () => {
   await resetDb();
   await seedTestAssets();
+  admin = (await createUser("ADMIN")).user.id;
   const u = await createUser();
   userId = u.user.id;
   real = u.accountIds.REAL;
@@ -101,8 +104,11 @@ describe("cold storage", () => {
 
   it("keeps vaulted funds out of a withdrawal until they are moved back", async () => {
     await addToVault(db, input({ amount: "100" }));
-    const withdraw = (amount: string, key: string) =>
-      requestWithdrawal(db, { userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: "Account 12345678, Test Bank, SWIFT TESTGB2L", amount, idempotencyKey: key });
+    const withdraw = async (amount: string, key: string) => {
+      const code = `WD-${key}`;
+      await createWithdrawalCode(db, { actorId: admin, code });
+      return requestWithdrawal(db, { userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: "Account 12345678, Test Bank, SWIFT TESTGB2L", amount, code, idempotencyKey: key });
+    };
     await expect(withdraw("10", "w-1")).rejects.toBeInstanceOf(InsufficientFundsError);
     await removeFromVault(db, input({ amount: "30" }));
     await expect(withdraw("40", "w-2")).rejects.toBeInstanceOf(InsufficientFundsError);

@@ -1,4 +1,4 @@
-import { SearchX } from "lucide-react";
+import { Eye, SearchX } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -67,6 +67,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               <th className="px-4 py-3 font-medium">Status</th>
               <th className="px-4 py-3 text-right font-medium">Real account</th>
               <th className="px-4 py-3 font-medium">Joined</th>
+              <th className="px-4 py-3 text-right font-medium">View as</th>
             </tr>
           </thead>
           <tbody>
@@ -81,10 +82,17 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <td className="px-4 py-3"><UserBadges row={row} /></td>
                 <td className="px-4 py-3 text-right tabular-nums">{formatUsd(row.realValueUsd)}</td>
                 <td className="px-4 py-3 text-muted-foreground">{formatDateTime(row.createdAt)}</td>
+                <td className="px-4 py-3 text-right">
+                  <Button asChild variant="ghost" size="icon" className="size-9">
+                    <Link href={`/view/${row.id}/dashboard`} aria-label={`View ${row.name} as user`} title="View as user (read-only)">
+                      <Eye className="size-4" />
+                    </Link>
+                  </Button>
+                </td>
               </tr>
             ))}
             {rows.length === 0 && (
-              <tr><td colSpan={6}><EmptyState icon={SearchX} title="No users match" description="Try a different name or email." /></td></tr>
+              <tr><td colSpan={7}><EmptyState icon={SearchX} title="No users match" description="Try a different name or email." /></td></tr>
             )}
           </tbody>
         </table>

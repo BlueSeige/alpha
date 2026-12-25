@@ -2,6 +2,7 @@ import { Eye } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { SimulationNotice } from "@/components/shell/simulation-notice";
+import { ViewMobileNav } from "@/components/shell/view-mobile-nav";
 import type { AccountBalances } from "@/lib/balances";
 import { DISPLAY_CURRENCY, formatMoney } from "@/lib/money";
 
@@ -33,13 +34,16 @@ export function ViewShell({ userId, name, balances, unread, children }: Props) {
           </nav>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <header className="flex h-[72px] shrink-0 items-center justify-end gap-3 rounded-2xl bg-card px-6">
-            <span className="rounded-xl bg-secondary px-4 py-2.5 text-sm font-semibold" data-testid="view-real">
-              Real {formatMoney(balances.REAL, DISPLAY_CURRENCY)}
-            </span>
-            <span className="rounded-xl bg-secondary px-4 py-2.5 text-sm font-semibold" data-testid="view-demo">
-              Demo {formatMoney(balances.DEMO, DISPLAY_CURRENCY)}
-            </span>
+          <header className="flex h-[72px] shrink-0 items-center justify-between gap-3 rounded-2xl bg-card px-4 sm:px-6">
+            <ViewMobileNav userId={userId} name={name} unread={unread} />
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <span className="rounded-xl bg-secondary px-3 py-2.5 text-sm font-semibold sm:px-4" data-testid="view-real">
+                Real {formatMoney(balances.REAL, DISPLAY_CURRENCY)}
+              </span>
+              <span className="rounded-xl bg-secondary px-3 py-2.5 text-sm font-semibold sm:px-4" data-testid="view-demo">
+                Demo {formatMoney(balances.DEMO, DISPLAY_CURRENCY)}
+              </span>
+            </div>
           </header>
           <main className="min-h-0 flex-1 overflow-y-auto rounded-2xl bg-card p-4 sm:p-6">{children}</main>
           <SimulationNotice className="shrink-0 px-2 text-center" />

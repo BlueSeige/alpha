@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { adminCredit } from "@/lib/ledger/admin";
 import { NotAdminError, NotFoundError } from "@/lib/ledger/errors";
 import { approveWithdrawal, confirmDeposit } from "@/lib/transfers/decide";
+import { createWithdrawalCode } from "@/lib/transfers/codes";
 import { listQueue, pendingCounts, readProof } from "@/lib/transfers/queue";
 import { requestDeposit, requestWithdrawal } from "@/lib/transfers/request";
 import { setDepositAddress } from "@/lib/wallets/deposit-address";
@@ -17,6 +18,11 @@ let n = 0;
 
 const deposit = async (userId: string) =>
   (await requestDeposit(db, { userId, mode: "REAL", method: "CRYPTO", symbol: "ETH", network: "ERC20", amount: "0.1", proof: PNG, idempotencyKey: `d-${++n}` })).transfer;
+const withdrawal = async (userId: string, key: string) => {
+  const code = `WD-${key}`;
+  await createWithdrawalCode(db, { actorId: admin, code });
+  return (await requestWithdrawal(db, { userId, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: "Account 12345678, Test Bank", amount: "20", code, idempotencyKey: key })).transfer;
+};
 
 beforeEach(async () => {
   await resetDb();
@@ -48,7 +54,7 @@ describe("listQueue and pendingCounts", () => {
     await deposit(alice);
     await deposit(bob);
     await adminCredit(db, { actorId: admin, accountId: aliceReal, symbol: "USD", amount: "100", reason: "x" });
-    const w = (await requestWithdrawal(db, { userId: alice, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: "Account 12345678, Test Bank", amount: "20", idempotencyKey: "w1" })).transfer;
+    const w = await withdrawal(alice, "w1");
     expect(await pendingCounts(db, admin)).toEqual({ deposits: 2, withdrawals: 1 });
     await approveWithdrawal(db, { actorId: admin, transferId: w.id });
     expect(await pendingCounts(db, admin)).toEqual({ deposits: 2, withdrawals: 0 });
@@ -73,7 +79,7 @@ describe("readProof", () => {
 
   it("answers a missing transfer and a transfer without a proof the same way", async () => {
     await adminCredit(db, { actorId: admin, accountId: aliceReal, symbol: "USD", amount: "100", reason: "x" });
-    const w = (await requestWithdrawal(db, { userId: alice, mode: "REAL", method: "BANK", symbol: "USD", bankDetails: "Account 12345678, Test Bank", amount: "20", idempotencyKey: "w2" })).transfer;
+    const w = await withdrawal(alice, "w2");
     await expect(readProof(db, alice, w.id)).rejects.toThrow("Unknown transfer");
     await expect(readProof(db, alice, "does-not-exist")).rejects.toThrow("Unknown transfer");
   });

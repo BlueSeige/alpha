@@ -47,6 +47,7 @@ export async function requestWithdrawalAction(fd: FormData) {
       address: optional(fd, "address"),
       bankDetails: optional(fd, "bankDetails"),
       amount: text(fd, "amount").trim(),
+      code: text(fd, "code").trim(),
       idempotencyKey: keyOf(fd) ?? "",
     });
     return replayed ? "This withdrawal was already requested." : "Withdrawal requested. The funds are locked until it is reviewed.";
